@@ -8,6 +8,9 @@ playwright-report/
 *.tgz
 .playwright-cli/
 evals/videos/
+evals/.agents/
+# Built by `npm run bundle`.
+/skills-dev/playwright-presenter/scripts/presenter.js
 /todo.txt
 # Visual baselines are macOS-only for now and stay local.
 /test-snapshots/

@@ -18,7 +18,7 @@ command), then view the new PNGs to confirm they show the intended result.
 ## Evals
 
 Run the evals in `evals/` (recording videos with the skill) only when the user explicitly asks: they are slow and
-leave recordings behind.
+leave recordings behind. `npm run evals:skill -- dev|prod` switches the skill the evals use (see `evals/AGENTS.md`).
 
 ## Adding tests
 
@@ -26,16 +26,14 @@ Always ask the user to confirm before you add a new test file, or a new type of 
 non-visual or unit test in a visual spec). Say what it would cover and why. Adding a test of the same type to an
 existing file needs no confirmation.
 
-## Bundle
+## Skill
 
-Never run `npm run copy-to-skill` unless the user explicitly asks: the skill's `scripts/presenter.js` and
-`scripts/post-process.mjs` are updated only on request. When you need a built bundle, run `npm run bundle` and use
-`dist-bundle/presenter.js`.
+Edit the skill only in `skills-dev/playwright-presenter/`, including `scripts/post-process.mjs`. Never edit
+`skills/playwright-presenter/`: it's the released skill that `npx skills add` installs, and it changes only through
+`npm run release:skill`, which copies the dev skill there. Run the release only when the user explicitly asks.
 
-## post-process
-
-Edit `scripts/post-process.mjs`, never the skill's copy in `skills/playwright-presenter/scripts/`:
-`npm run copy-to-skill` copies it there. Run it from `scripts/` to try a change.
+`npm run bundle` builds `dist-bundle/presenter.js` and copies it to the dev skill's `scripts/presenter.js`
+(gitignored). Never edit that copy.
 
 ## Utils
 

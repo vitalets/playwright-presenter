@@ -3,11 +3,11 @@
  * `async (page) => {…}` expression, which `playwright-cli run-code --filename` and Playwright MCP's
  * `browser_run_code_unsafe` evaluate as `(<code>)`. It's only evaluated at runtime, never imported, so it has no
  * types. Run `npm run bundle` to build it locally. npm also builds it before packing and exports it as
- * `playwright-presenter/presenter.js`. `npm run copy-to-skill` updates the skill's committed copies of
- * `presenter.js` and `post-process.mjs`. The bundle test also uses `buildBundle()`.
+ * `playwright-presenter/presenter.js`. It's also copied to the dev skill's `scripts/` (gitignored), where
+ * `npm run release:skill` takes it from. The bundle test also uses `buildBundle()`.
  */
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -15,13 +15,16 @@ import { build } from 'esbuild';
 const root = new URL('../', import.meta.url);
 const entryPoint = fileURLToPath(new URL('src/index.ts', root));
 const out = fileURLToPath(new URL('dist-bundle/presenter.js', root));
+const devSkillCopy = fileURLToPath(new URL('skills-dev/playwright-presenter/scripts/presenter.js', root));
 
-if (import.meta.main) await main();
+if (import.meta.main) await writeBundle();
 
-async function main(): Promise<void> {
+/** Builds `dist-bundle/presenter.js` and copies it into the dev skill. */
+export async function writeBundle(): Promise<void> {
   const code = await buildBundle();
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, code);
+  copyFileSync(out, devSkillCopy);
   console.log(`Bundled ${out} (${(code.length / 1024).toFixed(1)} KB).`);
 }
 

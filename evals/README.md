@@ -1,5 +1,7 @@
 # Evals
 
+By default, evals run over the dev version of the skill (`skills-dev`). To run over the released version, ask explicitly.
+
 ## Scenario: Add todo
 
 ```text
@@ -36,6 +38,6 @@ With `?empty-after-first`, server returns empty list of todos, from the second r
 /playwright-presenter 
 - start the fresh evals/app 
 - prepopulate 3 todos via api
-- for naviagtions always use query param ?empty-after-first 
+- for navigations always use query param ?empty-after-first 
 - record a video of adding todo.
 ```

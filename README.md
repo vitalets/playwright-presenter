@@ -195,6 +195,13 @@ Playwright's built-in [`page.screencast.showActions()`](https://playwright.dev/d
 debugging, but means little to viewers and has no captions. playwright-presenter adds a pointer and captions made for
 viewers, on top of Playwright's own recording and without touching the page.
 
+## Developing the skill
+
+`skills/playwright-presenter` is the released skill that `npx skills add` installs. Work on the next version in
+`skills-dev/playwright-presenter`, which the `skills` CLI doesn't scan, and test it with the [evals](evals/README.md).
+`npm run release:skill` copies it to `skills/` and sets `metadata.version` to the release date; review and commit the
+result.
+
 ## License
 
 [MIT](LICENSE)
