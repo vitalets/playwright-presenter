@@ -1,0 +1,86 @@
+<!doctype html>
+<!--
+  A long page with a 96px sticky <header> and its own <h1> ("Dashboard"), covered by a full-screen fixed backdrop
+  with a fixed dialog: an <h2> ("Welcome aboard") and #cards, a grid of 6 cards that ends below 648px (720px
+  viewport, END_GAP 72), so the helpers would scroll the window for it if they didn't know it's fixed.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Modal</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: sans-serif;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        height: 96px;
+        background: #1e293b;
+        color: white;
+        display: flex;
+        align-items: center;
+        padding: 0 32px;
+      }
+      main {
+        padding: 32px;
+      }
+      .filler {
+        height: 2400px;
+        background: linear-gradient(#f1f5f9, #e2e8f0);
+      }
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgb(15 23 42 / 0.6);
+      }
+      [role='dialog'] {
+        position: fixed;
+        top: 40px;
+        left: 240px;
+        right: 240px;
+        height: 640px;
+        box-sizing: border-box;
+        padding: 24px 32px;
+        background: white;
+        border-radius: 12px;
+      }
+      #cards {
+        position: absolute;
+        left: 32px;
+        right: 32px;
+        bottom: 24px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+      }
+      #cards div {
+        height: 96px;
+        background: #dbeafe;
+        border: 1px solid #2563eb;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+    </style>
+  </head>
+  <body>
+    <header><h1>Dashboard</h1></header>
+    <main><div class="filler"></div></main>
+    <div class="backdrop"></div>
+    <div role="dialog" aria-modal="true" aria-labelledby="title">
+      <h2 id="title">Welcome aboard</h2>
+      <p>Pick the areas you work in.</p>
+      <div id="cards">
+        <div>Purchasing</div>
+        <div>Invoices</div>
+        <div>Suppliers</div>
+        <div>Contracts</div>
+        <div>Budgets</div>
+        <div>Reports</div>
+      </div>
+    </div>
+  </body>
+</html>

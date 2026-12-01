@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- An h1, three .card invoices (1001: 120 EUR, 1002: 75 EUR, 1003: 310 EUR) in a row, and an Approve button
+     that increments #count and window.clicks. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Cards</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px 48px;
+        font-family: sans-serif;
+        background: #f8fafc;
+      }
+      .cards {
+        display: flex;
+        gap: 24px;
+        list-style: none;
+        padding: 0;
+      }
+      .card {
+        width: 260px;
+        padding: 24px;
+        background: white;
+        border: 1px solid #cbd5e1;
+        border-radius: 12px;
+      }
+      .card h2 {
+        margin: 0 0 8px;
+        font-size: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Pending approvals</h1>
+    <ul class="cards">
+      <li class="card">
+        <h2>Invoice 1001</h2>
+        <p>Amount: 120 EUR</p>
+      </li>
+      <li class="card">
+        <h2>Invoice 1002</h2>
+        <p>Amount: 75 EUR</p>
+      </li>
+      <li class="card">
+        <h2>Invoice 1003</h2>
+        <p>Amount: 310 EUR</p>
+      </li>
+    </ul>
+    <button type="button" id="approve" onclick="document.getElementById('count').textContent = ++window.clicks">Approve</button>
+    <p>Approved: <output id="count">0</output></p>
+    <script>
+      window.clicks = 0;
+    </script>
+  </body>
+</html>

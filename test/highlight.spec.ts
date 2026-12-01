@@ -1,0 +1,49 @@
+import { createPresenter, type HighlightOptions } from '../src/index.ts';
+import { expect, screenshotWithCaption, skipVisualOnCI, test } from './helpers.ts';
+
+test('ignores hidden duplicates without waiting for the timeout, and returns the number of elements', async ({
+  page,
+  open,
+}) => {
+  await open('duplicates');
+  const timeout = 10_000;
+  const presenter = await createPresenter(page, { timeout, startPauseMs: 0 });
+  const start = Date.now();
+  expect(await presenter.highlight(page.locator('.item'))).toBe('Highlighted 2 element(s).');
+  expect(Date.now() - start).toBeLessThan(timeout);
+  await presenter.dispose();
+});
+
+test('fails when no element is visible, and counts the hidden matches', async ({ page, open }) => {
+  await open('duplicates');
+  await page.locator('.desktop').evaluateAll((els) => {
+    for (const el of els) el.remove();
+  });
+  const presenter = await createPresenter(page, { timeout: 500 });
+  await expect(presenter.highlight(page.locator('.item'))).rejects.toThrow(
+    "highlight: no visible element matches locator('.item') after 0.5s (2 hidden matches)",
+  );
+  await presenter.dispose();
+});
+
+test.describe('looks', () => {
+  skipVisualOnCI();
+
+  const scenarios: { name: string; page: string; target: string; caption: string; options?: HighlightOptions }[] = [
+    { name: 'default', page: 'cards', target: '.card >> nth=1', caption: 'Amount: 75 EUR' },
+    { name: 'error-style', page: 'cards', target: '.card >> nth=1', caption: 'Wrong amount', options: { issue: true } },
+    { name: 'several-elements', page: 'paragraph', target: '#short, #other', caption: 'Two paragraphs' },
+    { name: 'text-only', page: 'paragraph', target: '#short', caption: 'Only the text' },
+    { name: 'box', page: 'paragraph', target: '#short', caption: 'The whole box', options: { box: true } },
+  ];
+
+  for (const { name, page: pageName, target, caption, options } of scenarios) {
+    test(name, async ({ page, open }) => {
+      await open(pageName);
+      const png = await screenshotWithCaption(page, caption, (p) =>
+        p.highlight(page.locator(target), caption, options),
+      );
+      expect(png).toMatchSnapshot(`${name}.png`);
+    });
+  }
+});

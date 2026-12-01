@@ -1,0 +1,148 @@
+:root {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #1f2937;
+  background: #f3f4f6;
+}
+
+body {
+  margin: 0;
+  padding: 64px 16px;
+}
+
+.card {
+  max-width: 400px;
+  margin: 0 auto;
+  padding: 28px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.08);
+}
+
+h1 {
+  margin: 0 0 24px;
+  font-size: 32px;
+}
+
+form {
+  display: flex;
+  gap: 8px;
+}
+
+input#title {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  font: inherit;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+}
+
+button {
+  padding: 8px 14px;
+  font: inherit;
+  color: #1f2937;
+  background: #e5e7eb;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+button[type="submit"] {
+  color: #fff;
+  background: #2563eb;
+}
+
+ul {
+  margin: 8px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 8px;
+  border-bottom: 1px solid #e5e7eb;
+  border-radius: 6px;
+  transition: background 0.15s;
+}
+
+li:hover {
+  background: #f9fafb;
+}
+
+li label {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  cursor: pointer;
+}
+
+li input {
+  width: 18px;
+  height: 18px;
+}
+
+li.done span {
+  color: #9ca3af;
+  text-decoration: line-through;
+}
+
+.remove {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0 0 2px;
+  font-size: 18px;
+  line-height: 1;
+  color: #9ca3af;
+  background: transparent;
+  border-radius: 6px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.remove:hover {
+  color: #dc2626;
+  background: #fee2e2;
+}
+
+footer {
+  font-size: 14px;
+  color: #6b7280;
+  text-align: center;
+}
+
+.filters {
+  display: flex;
+  margin-top: 16px;
+  padding: 4px;
+  background: #f3f4f6;
+  border-radius: 10px;
+}
+
+.filters button {
+  flex: 1;
+  padding: 6px 0;
+  font-size: 14px;
+  color: #4b5563;
+  background: transparent;
+  border-radius: 7px;
+}
+
+.filters button[aria-pressed="true"] {
+  color: #1f2937;
+  font-weight: 600;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}

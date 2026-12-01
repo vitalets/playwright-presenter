@@ -1,0 +1,44 @@
+<!doctype html>
+<!-- Responsive duplicates: hidden .mobile copies come first in the DOM, then visible .desktop ones. Two .item
+     and one "Save" button (increments window.clicks) are visible; two visible "Delete" buttons have no handler. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Responsive duplicates</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 32px;
+        font-family: sans-serif;
+      }
+      .mobile {
+        display: none;
+      }
+      .item {
+        margin: 8px 0;
+        padding: 8px;
+        border: 1px solid #64748b;
+        width: 300px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Orders</h1>
+    <!-- Mobile versions come first in the DOM and are hidden on desktop. -->
+    <nav class="mobile"><button type="button" onclick="window.clicks++">Save</button></nav>
+    <div class="mobile">
+      <div class="item">Order A</div>
+      <div class="item">Order B</div>
+    </div>
+    <nav class="desktop"><button type="button" onclick="window.clicks++">Save</button></nav>
+    <div class="desktop">
+      <div class="item">Order A</div>
+      <div class="item">Order B</div>
+    </div>
+    <button type="button">Delete</button>
+    <button type="button">Delete</button>
+    <script>
+      window.clicks = 0;
+    </script>
+  </body>
+</html>

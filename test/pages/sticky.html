@@ -1,0 +1,45 @@
+<!doctype html>
+<!-- A 96px sticky <header>, and #target ("Items per page: 3") 1600px down the page. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sticky header</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: sans-serif;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        height: 96px;
+        background: #1e293b;
+        color: white;
+        display: flex;
+        align-items: center;
+        padding: 0 32px;
+      }
+      main {
+        padding: 32px;
+      }
+      .filler {
+        height: 1600px;
+        background: linear-gradient(#f1f5f9, #e2e8f0);
+      }
+      #target {
+        display: inline-block;
+        padding: 12px 20px;
+        background: #dbeafe;
+        border: 1px solid #2563eb;
+      }
+    </style>
+  </head>
+  <body>
+    <header><h1>Settings</h1></header>
+    <main>
+      <div class="filler"></div>
+      <div id="target">Items per page: 3</div>
+      <div class="filler"></div>
+    </main>
+  </body>
+</html>

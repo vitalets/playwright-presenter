@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- A page that doesn't scroll, with one #target whose position each test sets, and a 96px fixed <header> shown
+     only when a test unhides it. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Positions</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        font-family: sans-serif;
+        background: #f8fafc;
+      }
+      header {
+        position: fixed;
+        inset: 0 0 auto;
+        height: 96px;
+        background: #1e293b;
+      }
+      #target {
+        position: absolute;
+        box-sizing: border-box;
+        background: #dbeafe;
+        border: 1px solid #2563eb;
+      }
+    </style>
+  </head>
+  <body>
+    <header hidden></header>
+    <div id="target"></div>
+  </body>
+</html>

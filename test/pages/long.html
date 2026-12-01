@@ -1,0 +1,47 @@
+<!doctype html>
+<!-- A long page: #below ("Version 2.0") sits 1400px down, followed by #rows, 20 rows of 60px, taller than the
+     720px viewport. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Long page</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 32px;
+        font-family: sans-serif;
+      }
+      .filler {
+        height: 1400px;
+        background: #f1f5f9;
+      }
+      #rows {
+        width: 600px;
+        border: 1px solid #94a3b8;
+      }
+      .row {
+        height: 60px;
+        border-bottom: 1px solid #cbd5e1;
+        padding: 0 16px;
+        display: flex;
+        align-items: center;
+      }
+      #below {
+        display: inline-block;
+        padding: 12px;
+        border: 1px solid #16a34a;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Release notes</h1>
+    <div class="filler"></div>
+    <div id="below">Version 2.0</div>
+    <div id="rows"></div>
+    <div class="filler"></div>
+    <script>
+      const rows = document.getElementById('rows');
+      for (let i = 1; i <= 20; i++) rows.insertAdjacentHTML('beforeend', `<div class="row">Change ${i}</div>`);
+    </script>
+  </body>
+</html>

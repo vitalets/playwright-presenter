@@ -1,0 +1,65 @@
+{
+  "name": "playwright-presenter",
+  "version": "0.1.0",
+  "description": "Presenter visuals for Playwright video recordings: a hand pointer, drag-selection highlights with captions, and click ripples.",
+  "keywords": [
+    "playwright",
+    "video",
+    "screencast",
+    "demo",
+    "cursor",
+    "highlight",
+    "agent-skill"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./test": {
+      "types": "./dist/playwright/fixtures.d.ts",
+      "import": "./dist/playwright/fixtures.js"
+    },
+    "./presenter.js": "./skills/playwright-presenter/scripts/presenter.js",
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "skills"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "playwright test",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "bundle": "node scripts/bundle.ts",
+    "copy-to-skill": "npm run bundle && cp dist-bundle/presenter.js scripts/trim-video.mjs skills/playwright-presenter/scripts/"
+  },
+  "peerDependencies": {
+    "@playwright/test": ">=1.59"
+  },
+  "peerDependenciesMeta": {
+    "@playwright/test": {
+      "optional": true
+    },
+    "playwright-core": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "typescript": "^6.0.3"
+  }
+}
