@@ -33,10 +33,10 @@
     "copy-to-skill": "npm run bundle && cp dist-bundle/presenter.js scripts/post-process.mjs skills/playwright-presenter/scripts/"
   },
   "peerDependencies": {
-    "@playwright/test": ">=1.59"
+    "playwright-core": ">=1.59"
   },
   "peerDependenciesMeta": {
-    "@playwright/test": {
+    "playwright-core": {
       "optional": true
     }
   },
@@ -45,6 +45,7 @@
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.11",
     "esbuild": "^0.28.2",
+    "playwright-core": "^1.65.1",
     "typescript": "^6.0.3"
   },
   "keywords": [
