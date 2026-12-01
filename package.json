@@ -2,16 +2,6 @@
   "name": "playwright-presenter",
   "version": "0.1.0",
   "description": "Presenter visuals for Playwright video recordings: a hand pointer, drag-selection highlights with captions, and click ripples.",
-  "keywords": [
-    "playwright",
-    "video",
-    "screencast",
-    "demo",
-    "cursor",
-    "highlight",
-    "agent-skill"
-  ],
-  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -61,5 +51,15 @@
     "@types/node": "^26.6.11",
     "esbuild": "^0.28.2",
     "typescript": "^6.0.3"
-  }
+  },
+  "keywords": [
+    "playwright",
+    "video",
+    "screencast",
+    "demo",
+    "cursor",
+    "highlight",
+    "agent-skill"
+  ],
+  "license": "MIT"
 }
