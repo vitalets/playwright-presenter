@@ -2,8 +2,10 @@
 
 import type { Locator } from 'playwright-core';
 import { holdTime, showCaption } from './caption.js';
+import { pauseAtStart } from './pause-at-start.js';
 import { scrollTo } from './scrolling.js';
-import { disposeOverlay, type Point, pauseAtStart, type Stage } from './stage.js';
+import { disposeOverlay, type PresenterState } from './state.js';
+import type { Point } from './types.js';
 
 /** Fingertip of the hand, relative to the top left corner of the SVG. */
 export const HAND_HOTSPOT = [12, 3] as const;
@@ -37,22 +39,22 @@ export function rippleHtml(id: string, x: number, y: number, color: string): str
 }
 
 /** Shows the pointer at `at`, kept inside the viewport, or at its center, unless it's already on screen. */
-export async function showPointer(stage: Stage, at?: Point): Promise<void> {
-  const { cursor } = stage;
-  if (cursor.overlay || stage.disposed) return;
-  const { width, height } = await stage.viewport();
+export async function showPointer(state: PresenterState, at?: Point): Promise<void> {
+  const { cursor } = state;
+  if (cursor.overlay || state.disposed) return;
+  const { width, height } = await state.viewport();
   if (at) Object.assign(cursor, { x: Math.min(Math.max(at.x, 0), width), y: Math.min(Math.max(at.y, 0), height) });
   else Object.assign(cursor, { x: width / 2, y: height / 2 });
-  cursor.overlay = await stage.show(cursorHtml(cursor.x, cursor.y));
+  cursor.overlay = await state.show(cursorHtml(cursor.x, cursor.y));
 }
 
-export async function moveTo(stage: Stage, x: number, y: number): Promise<void> {
-  const { cursor, settings } = stage;
-  await showPointer(stage);
-  const moving = await stage.show(moveHtml(stage.nextId('move'), cursor, { x, y }, settings.moveMs));
+export async function moveTo(state: PresenterState, x: number, y: number): Promise<void> {
+  const { cursor, options } = state;
+  await showPointer(state);
+  const moving = await state.show(moveHtml(state.nextId('move'), cursor, { x, y }, options.moveMs));
   await disposeOverlay(cursor.overlay);
-  await stage.wait(settings.moveMs);
-  cursor.overlay = await stage.show(cursorHtml(x, y));
+  await state.wait(options.moveMs);
+  cursor.overlay = await state.show(cursorHtml(x, y));
   await disposeOverlay(moving);
   Object.assign(cursor, { x, y });
 }
@@ -61,46 +63,46 @@ export async function moveTo(stage: Stage, x: number, y: number): Promise<void> 
  * Moves the pointer to the element. With a caption, shows it next to the element and waits until it has been read
  * and faded out, so it isn't left in a stale spot when the action changes the layout.
  */
-async function pointAt(stage: Stage, visible: Locator, method: string, caption?: string) {
-  await scrollTo(stage, visible, method);
+async function pointAt(state: PresenterState, visible: Locator, method: string, caption?: string) {
+  await scrollTo(state, visible, method);
   const box = await visible.boundingBox();
   if (!box) throw new Error(`${method}: ${visible.toString()} has no bounding box`);
-  await moveTo(stage, box.x + box.width / 2, box.y + box.height / 2);
-  await stage.wait(300);
+  await moveTo(state, box.x + box.width / 2, box.y + box.height / 2);
+  await state.wait(300);
   if (!caption) return;
   const holdMs = holdTime(caption);
-  await showCaption(stage, caption, [box], stage.settings.highlight, holdMs);
-  await stage.wait(holdMs);
+  await showCaption(state, caption, [box], state.options.highlight, holdMs);
+  await state.wait(holdMs);
 }
 
-export async function click(stage: Stage, visible: Locator, caption?: string): Promise<string> {
-  const { cursor, settings } = stage;
-  await showPointer(stage);
-  await pauseAtStart(stage);
-  await pointAt(stage, visible, 'click', caption);
-  const ripple = await stage.show(
-    rippleHtml(stage.nextId('ripple'), cursor.x, cursor.y, settings.ripple ?? settings.highlight.caption),
+export async function click(state: PresenterState, visible: Locator, caption?: string): Promise<string> {
+  const { cursor, options } = state;
+  await showPointer(state);
+  await pauseAtStart(state);
+  await pointAt(state, visible, 'click', caption);
+  const ripple = await state.show(
+    rippleHtml(state.nextId('ripple'), cursor.x, cursor.y, options.ripple ?? options.highlight.caption),
   );
-  stage.removeAfter(ripple, 850);
-  await stage.wait(200);
+  state.removeAfter(ripple, 850);
+  await state.wait(200);
   await visible.click();
-  await stage.wait(900);
+  await state.wait(900);
   return 'Clicked.';
 }
 
-export async function hover(stage: Stage, visible: Locator, caption?: string): Promise<string> {
-  await showPointer(stage);
-  await pauseAtStart(stage);
-  await pointAt(stage, visible, 'hover', caption);
+export async function hover(state: PresenterState, visible: Locator, caption?: string): Promise<string> {
+  await showPointer(state);
+  await pauseAtStart(state);
+  await pointAt(state, visible, 'hover', caption);
   await visible.hover();
-  await stage.wait(900);
+  await state.wait(900);
   return 'Hovered.';
 }
 
-export async function fill(stage: Stage, visible: Locator, text: string, caption?: string): Promise<string> {
-  await click(stage, visible, caption);
+export async function fill(state: PresenterState, visible: Locator, text: string, caption?: string): Promise<string> {
+  await click(state, visible, caption);
   await visible.fill('');
   await visible.pressSequentially(text, { delay: 100 });
-  await stage.wait(900);
+  await state.wait(900);
   return 'Filled.';
 }

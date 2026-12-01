@@ -1,6 +1,6 @@
 /**
- * What a presenter's helpers share on one page: the page, the current settings, the pointer, and the overlays. A
- * presenter has one stage per page of its browser context.
+ * What a presenter's helpers share on one page: the page, the current options, the pointer, and the overlays. A
+ * presenter has one state per page of its browser context.
  *
  * Everything is drawn with `page.screencast.showOverlay`, which shows in the recording but not in the page DOM or
  * aria snapshots, and doesn't receive pointer events. Overlays are positioned in viewport coordinates and can't follow
@@ -9,30 +9,12 @@
  */
 
 import type { Page } from 'playwright-core';
+import type { PresenterOptionsResolved } from './options.js';
+import type { Overlay, Point, Size } from './types.js';
 
-export type Box = { x: number; y: number; width: number; height: number };
-export type Point = { x: number; y: number };
-export type Size = { width: number; height: number };
-
-export type Palette = { caption: string; fill: string };
-
-export type Settings = {
-  highlight: Palette;
-  error: Palette;
-  ripple: string | undefined;
-  font: string;
-  moveMs: number;
-  fadeMs: number;
-  timeout: number;
-  startPauseMs: number;
-  enabled: boolean | 'auto';
-};
-
-export type Overlay = { dispose(): Promise<void> };
-
-export type Stage = {
+export type PresenterState = {
   readonly page: Page;
-  settings: Settings;
+  options: PresenterOptionsResolved;
   /**
    * The hand pointer. It's always on screen: each new overlay is shown before the previous one is removed, so it never
    * flickers.
@@ -76,13 +58,13 @@ function topInsetInPage(): number {
   return bottom;
 }
 
-export function createStage(page: Page, settings: Settings): Stage {
+export function createPresenterState(page: Page, options: PresenterOptionsResolved): PresenterState {
   const instance = Math.random().toString(36).slice(2, 8);
   let counter = 0;
   const pending = new Map<ReturnType<typeof setTimeout>, Overlay>();
-  const stage: Stage = {
+  const state: PresenterState = {
     page,
-    settings,
+    options,
     cursor: { x: 0, y: 0, overlay: null },
     started: false,
     disposed: false,
@@ -100,21 +82,13 @@ export function createStage(page: Page, settings: Settings): Stage {
     viewport: () => page.evaluate(() => ({ width: innerWidth, height: innerHeight })),
     topInset: () => page.evaluate(topInsetInPage),
     async dispose() {
-      stage.disposed = true;
-      const overlays = [...pending.values(), stage.cursor.overlay];
+      state.disposed = true;
+      const overlays = [...pending.values(), state.cursor.overlay];
       for (const timer of pending.keys()) clearTimeout(timer);
       pending.clear();
-      stage.cursor.overlay = null;
+      state.cursor.overlay = null;
       await Promise.all(overlays.map(disposeOverlay));
     },
   };
-  return stage;
-}
-
-/** Pauses before the first helper call acts, so viewers see the page first. */
-export async function pauseAtStart(stage: Stage): Promise<void> {
-  if (stage.started) return;
-  stage.started = true;
-  // Short: the time between starting the recording and the first helper call already shows the still page.
-  await stage.wait(stage.settings.startPauseMs);
+  return state;
 }

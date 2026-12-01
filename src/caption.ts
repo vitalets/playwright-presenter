@@ -1,18 +1,13 @@
 /** Captions: where they go next to a selection, how they look, and how long they stay on screen. */
 
-import type { Box, Palette, Point, Size, Stage } from './stage.js';
+import type { PresenterState } from './state.js';
+import type { Box, Palette, Point, Size } from './types.js';
 import { escapeHtml } from './utils.js';
 
 /** Room kept above highlighted elements for their caption. */
 export const CAPTION_ROOM = 72;
 /** Estimated height of the caption pill (20px semibold text, 28px line height, plus padding). */
 export const CAPTION_HEIGHT = 44;
-
-/**
- * Fallback fonts after the page's own body font. Linux runners may have no sans-serif system font, so
- * `system-ui, sans-serif` alone falls back to a serif one there.
- */
-export const DEFAULT_FONT = "system-ui, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif";
 
 /** How long a highlight stays on screen: long enough to read the caption, or a short beat without one. */
 export function holdTime(caption?: string): number {
@@ -120,26 +115,26 @@ export function captionHtml(
  * Linux runners may have no sans-serif system font. Use the site's own (already loaded) font first; overlays live in
  * the page, so its @font-face rules apply. Read per caption, as the page may have navigated since.
  */
-async function captionFont(stage: Stage): Promise<string> {
-  const site = await stage.page
+async function captionFont(state: PresenterState): Promise<string> {
+  const site = await state.page
     .evaluate(() => getComputedStyle(document.body).fontFamily)
     .then((font) => (font ? `${font.replace(/"/g, "'")}, ` : ''))
     .catch(() => '');
-  return site + stage.settings.font;
+  return site + state.options.font;
 }
 
 /** Shows the caption next to the boxes, fading in and out within `ms`. Doesn't wait. */
 export async function showCaption(
-  stage: Stage,
+  state: PresenterState,
   caption: string,
   boxes: Box[],
   colors: Palette,
   ms: number,
 ): Promise<void> {
-  const spot = captionPlacement(caption.length, boxes, await stage.viewport(), await stage.topInset());
-  const font = await captionFont(stage);
-  const id = stage.nextId('fade');
+  const spot = captionPlacement(caption.length, boxes, await state.viewport(), await state.topInset());
+  const font = await captionFont(state);
+  const id = state.nextId('fade');
   const html = captionHtml(caption, spot, colors, font, `${id}-rise`);
-  const overlay = await stage.show(fadedHtml(id, html, ms, stage.settings.fadeMs));
-  stage.removeAfter(overlay, ms);
+  const overlay = await state.show(fadedHtml(id, html, ms, state.options.fadeMs));
+  state.removeAfter(overlay, ms);
 }
