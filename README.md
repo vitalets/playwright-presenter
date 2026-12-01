@@ -2,40 +2,37 @@
 
 Agent skill and Playwright library for recording polished demo videos of web apps.
 
-```
-/playwright-presenter record a video of adding and filtering todos.
+Ask your agent:
+
+```text
+/playwright-presenter make a video of adding and filtering todo items.
 ```
 
 <!-- TODO: add a short GIF or WebM of a recording here. -->
 
 ## Use cases
 
-- Add video evidence to you pull request
-- 
-
-## Features
-
-- Hand pointer that moves to each target
-- Drag-selection highlights with captions
-- Click ripples
-- Works with Playwright Test, the library API, `playwright-cli` and Playwright MCP
+- ✅ **PR evidence**: show that a change works.
+- ✅ **Bug reports**: record the steps to reproduce a bug.
+- ✅ **Release notes**: a short clip demonstrating a new feature.
+- ✅ **Stakeholder demos**: share progress with your team and clients.
+- ✅ **Docs and tutorials**: step-by-step guides for users.
 
 ## Skill
 
-The agent skill includes `SKILL.md` and a self-contained `scripts/presenter.js`. The commands below install
-the skill directly, without installing the `playwright-presenter` npm package.
+Install:
 
 ```bash
-npx skills add <owner>/playwright-presenter --skill playwright-presenter          # latest
-npx skills add <owner>/playwright-presenter@v0.1.0 --skill playwright-presenter   # pinned
+npx skills add vitalets/playwright-presenter --skill playwright-presenter
 ```
 
-When using the skill with `playwright-cli`, the CLI brings its own Playwright. Load the bundled script from
-`.agents/skills/playwright-presenter/scripts/presenter.js` or `.claude/skills/playwright-presenter/scripts/presenter.js`.
-See [SKILL.md](skills/playwright-presenter/SKILL.md) for the full recording workflow with `playwright-cli` or
-Playwright MCP.
+Prompt:
 
-### Trim recordings
+```bash
+/playwright-presenter <request>
+```
+
+### Skill inputs
 
 Run `node <skill-dir>/scripts/trim-video.mjs demo.webm`, where `<skill-dir>` is the installed skill directory
 or `skills/playwright-presenter` in this repository. It cuts still stretches longer than 3 seconds to 3 seconds
