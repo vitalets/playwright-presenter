@@ -40,7 +40,14 @@ test.describe('looks', () => {
     },
     { name: 'several-elements', page: 'paragraph', target: '#short, #other', caption: 'Two paragraphs' },
     { name: 'text-only', page: 'paragraph', target: '#short', caption: 'Only the text' },
-    { name: 'box', page: 'paragraph', target: '#short', caption: 'The whole box', options: { box: true } },
+    {
+      name: 'text-of-box',
+      page: 'cards',
+      target: '.card >> nth=1',
+      caption: 'Only the contents',
+      options: { area: 'text' },
+    },
+    { name: 'box', page: 'paragraph', target: '#short', caption: 'The whole box', options: { area: 'box' } },
   ];
 
   for (const { name, page: pageName, target, caption, options } of scenarios) {

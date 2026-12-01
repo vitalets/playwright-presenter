@@ -42,6 +42,13 @@ Edit `scripts/post-process.mjs`, never the skill's copy in `skills/playwright-pr
 Put generic helpers that don't depend on the stage or Playwright (string formatting, small pure functions) in
 `src/utils.ts`, not inline in the module that first needs them.
 
+## In-page code
+
+Never extract code that runs in the page into a separate function passed by name (e.g.
+`page.evaluate(topInsetInPage)`). Write it inline in the `evaluate` / `evaluateAll` call, inside a helper that takes the
+page or locator and returns the result (e.g. `topInset()`, `isPositionFixed(locator)`), so callers never call
+`evaluate` themselves.
+
 ## Comments
 
 Write comments on files and declarations (functions, constants, types, fields) as JSDoc: `/** … */`, on one line when

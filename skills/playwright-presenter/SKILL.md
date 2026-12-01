@@ -99,7 +99,7 @@ All methods are async and return a short message. Call them with
 | `highlightPageHeading(caption, page?)` selects the heading | `await page.presenter.highlightPageHeading('Todos page')`                                              |
 | `highlight(locator, caption, options?)`                    | `await page.presenter.highlight(page.getByRole('listitem'), '3 todos, 1 done')`                        |
 | … with a wrong value                                       | `await page.presenter.highlight(page.getByText('0 items'), 'Should be 3 items', { style: 'error' })`   |
-| … an element without a box of its own                      | `await page.presenter.highlight(page.locator('.filters'), 'Filters', { box: true })`                   |
+| … an element without a box of its own                      | `await page.presenter.highlight(page.locator('.filters'), 'Filters', { area: 'box' })`                 |
 | `click(locator, caption?)` moves, clicks                   | `await page.presenter.click(page.getByRole('button', { name: 'Add' }))`                                |
 | … saying why, before the click                             | `await page.presenter.click(page.getByRole('button', { name: 'Active' }), 'Keep only active todos')`   |
 | `hover(locator, caption?)`                                 | `await page.presenter.hover(page.getByRole('link', { name: 'About' }))`                                |
@@ -114,9 +114,10 @@ All methods are async and return a short message. Call them with
   or next to it, so add no captions of your own. Options:
   - `{ style: 'error' }`: the selection and caption are red instead of yellow, for an element that shows a wrong
     value (see "Highlight a wrong value in red").
-  - `{ box: true }`: selects the whole element. Without it, a single matched element that draws no box of its own
-    (no border, background or shadow, e.g. a paragraph) is selected only where its text is, not across its full
-    width. Several matched elements are always selected whole.
+  - `{ area }`: what to select. By default (`'auto'`), a single matched element that draws no box of its own (no
+    border, background or shadow, e.g. a paragraph) is selected only where its text is, not across its full width,
+    and anything else whole. Several matched elements are always selected whole. `{ area: 'box' }` selects the whole
+    element; `{ area: 'text' }` only its text, even when it has a border or background (e.g. an underlined title).
 - `click`, `hover` and `fill` do the action, with the pointer moving there first and a ripple on clicks. With a
   caption, they rest the pointer on the element and show the caption next to it, without a selection, then act.
 - `highlight` takes any number of matches; `click`, `hover` and `fill` need exactly 1 visible match. Hidden

@@ -41,31 +41,29 @@ export function scrollDeltaForBox(box: Box, height: number, inset: number): numb
 }
 
 /**
- * Runs in the page. Scrolls along with the drag overlay, using the same formula as `dragState` in `highlight.ts`
- * (functions passed to `page.evaluate` can't import it).
+ * Scrolls the page along with the drag overlay over `ms`, using the same formula as `dragState` in `highlight.ts` (the
+ * function passed to `page.evaluate` can't import it).
  */
-export function scrollAlongInPage(args: {
-  scroll0: number;
-  maxScroll: number;
-  ms: number;
-  areaY: number;
-  areaHeight: number;
-  height: number;
-  endGap: number;
-}): Promise<void> {
-  const { scroll0, maxScroll, ms, areaY, areaHeight, height, endGap } = args;
-  return new Promise((resolve) => {
-    const start = performance.now();
-    const frame = (now: number) => {
-      const t = Math.max(0, Math.min(1, (now - start) / ms));
-      const yInPage = scroll0 + areaY + areaHeight * (1 - (1 - t) ** 3);
-      const scroll = Math.min(maxScroll, Math.max(scroll0, yInPage - height + endGap));
-      window.scrollTo({ top: scroll, behavior: 'instant' });
-      if (t < 1) requestAnimationFrame(frame);
-      else resolve();
-    };
-    requestAnimationFrame(frame);
-  });
+export async function scrollAlong(
+  presenterPage: PresenterPage,
+  args: { scroll0: number; maxScroll: number; ms: number; area: Box; height: number },
+): Promise<void> {
+  await presenterPage.page.evaluate(
+    ({ scroll0, maxScroll, ms, area, height, endGap }) =>
+      new Promise<void>((resolve) => {
+        const start = performance.now();
+        const frame = (now: number) => {
+          const t = Math.max(0, Math.min(1, (now - start) / ms));
+          const yInPage = scroll0 + area.y + area.height * (1 - (1 - t) ** 3);
+          const scroll = Math.min(maxScroll, Math.max(scroll0, yInPage - height + endGap));
+          window.scrollTo({ top: scroll, behavior: 'instant' });
+          if (t < 1) requestAnimationFrame(frame);
+          else resolve();
+        };
+        requestAnimationFrame(frame);
+      }),
+    { ...args, endGap: END_GAP },
+  );
 }
 
 const getScrollY = (presenterPage: PresenterPage) => presenterPage.page.evaluate(() => window.scrollY);
@@ -80,23 +78,19 @@ async function smoothScrollBy(presenterPage: PresenterPage, delta: number): Prom
 }
 
 /**
- * Runs in the page. Whether every element has `position: fixed` or sits inside an element that has it (e.g. a modal
- * dialog). Scrolling the window doesn't move them: scrolling for them would only move the page behind.
+ * Whether every match has `position: fixed` or sits inside an element that has it (e.g. a modal dialog). Scrolling the
+ * window doesn't move them: scrolling for them would only move the page behind.
  */
-function positionFixedInPage(elements: Element[]): boolean {
-  return (
-    elements.length > 0 &&
-    elements.every((el) => {
-      for (let a: Element | null = el; a; a = a.parentElement)
-        if (getComputedStyle(a).position === 'fixed') return true;
-      return false;
-    })
-  );
-}
-
-/** Whether every match has `position: fixed` or sits inside an element that has it, see `positionFixedInPage`. */
 export async function isPositionFixed(locator: Locator): Promise<boolean> {
-  return await locator.evaluateAll(positionFixedInPage);
+  return await locator.evaluateAll(
+    (elements) =>
+      elements.length > 0 &&
+      elements.every((el) => {
+        for (let a: Element | null = el; a; a = a.parentElement)
+          if (getComputedStyle(a).position === 'fixed') return true;
+        return false;
+      }),
+  );
 }
 
 /**
@@ -112,7 +106,7 @@ export async function scrollTo(presenterPage: PresenterPage, locator: Locator, m
 }
 
 /**
- * Smoothly scrolls the area into view unless it already is, or it's `positionFixed` (see `positionFixedInPage`).
+ * Smoothly scrolls the area into view unless it already is, or it's `positionFixed` (see `isPositionFixed`).
  * Returns the moved area.
  */
 export async function scrollToArea(

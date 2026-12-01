@@ -4,18 +4,22 @@ import type { Locator } from 'playwright-core';
 import { CAPTION_ROOM, holdTime, showCaption } from './caption.js';
 import { cursorHtml } from './cursor.js';
 import type { PresenterPage } from './presenter-page.js';
-import { END_GAP, isPositionFixed, scrollAlongInPage, scrollToArea } from './scrolling.js';
+import { END_GAP, isPositionFixed, scrollAlong, scrollToArea } from './scrolling.js';
 import type { Box, Palette } from './types.js';
 
 export type HighlightOptions = {
   /** `'error'` paints selection and caption red, for an element showing a wrong value. Default `'normal'`. */
   style?: 'normal' | 'error';
   /**
-   * Select the element's full box even when it has no visible box of its own. By default a single such element (e.g.
-   * a full-width paragraph) is selected only where its contents are. Several matched elements are always selected
-   * whole.
+   * What to select of each element:
+   * - `'auto'` (default): a single element that draws no box of its own (e.g. a full-width paragraph) only where its
+   *   contents are, so a short text isn't selected across the row; one that draws a box (background, border, shadow,
+   *   control) whole. Several matched elements are always selected whole: the union of their narrowed areas would be
+   *   a misleading strip (e.g. down the titles of a list of cards).
+   * - `'text'`: only the contents, even when the element draws a box (e.g. a title with a bottom border).
+   * - `'box'`: the element's full box, even when it draws none (e.g. a filter bar).
    */
-  box?: boolean;
+  area?: 'auto' | 'text' | 'box';
 };
 
 /** Gap kept around dragged areas, so the selection doesn't touch their content. */
@@ -62,8 +66,8 @@ export type DragState = {
 /**
  * Position at time t (0..1) of a drag selection: the pointer eases out to the bottom right corner, and the page
  * scrolls just enough to keep it END_GAP above the bottom of the screen. Content scrolled under the header hides the
- * selection there. `scrollAlongInPage` in `scrolling.ts` repeats the formula for `scroll`, because functions passed
- * to `page.evaluate` can't reference this module.
+ * selection there. `scrollAlong` in `scrolling.ts` repeats the formula for `scroll`, because functions passed to
+ * `page.evaluate` can't reference this module.
  */
 export function dragState(t: number, { area, scroll0, maxScroll, height, inset }: DragContext): DragState {
   const eased = 1 - (1 - t) ** 3;
@@ -102,53 +106,56 @@ export function dragHtml(
 }
 
 /**
- * Runs in the page. An element draws its own box when viewers can see its rectangle: a control the browser draws,
- * a background that differs from what's behind it, a visible border, a shadow or an outline. Otherwise only its
- * contents are visible, and their area (a Range around them: the rendered text lines and inline elements) is used,
- * so e.g. a short text in a full-width paragraph isn't selected across the row.
+ * The area to select of one element, in viewport coordinates. With `'text'`, the area of its contents (a Range around
+ * them: the rendered text lines and inline elements). With `'auto'`, the same unless the element draws its own box,
+ * i.e. viewers can see its rectangle: a control the browser draws, a background that differs from what's behind it, a
+ * visible border, a shadow or an outline; then its whole box. Falls back to the whole box when the contents have no
+ * area (e.g. an image).
  */
-function visibleArea(el: Element): Box | null {
-  const toBox = (r: DOMRect) =>
-    r.width > 0 && r.height > 0 ? { x: r.x, y: r.y, width: r.width, height: r.height } : null;
-  const elementBox = toBox(el.getBoundingClientRect());
-  const transparent = (color: string) => color === 'transparent' || /^rgba\(.*,\s*0\)$/.test(color);
-  // The background behind the element: the nearest ancestor's that isn't transparent, white by default.
-  const behind = () => {
-    for (let a = el.parentElement; a; a = a.parentElement) {
-      const bg = getComputedStyle(a).backgroundColor;
-      if (!transparent(bg)) return bg;
-    }
-    return 'rgb(255, 255, 255)';
-  };
-  const style = getComputedStyle(el);
-  const drawn = /^(input|textarea|select|button|img|svg|video|canvas|iframe)$/i.test(el.tagName);
-  const background =
-    style.backgroundImage !== 'none' || (!transparent(style.backgroundColor) && style.backgroundColor !== behind());
-  const border = (['Top', 'Right', 'Bottom', 'Left'] as const).some(
-    (side) =>
-      parseFloat(style[`border${side}Width`]) > 0 &&
-      !['none', 'hidden'].includes(style[`border${side}Style`]) &&
-      !transparent(style[`border${side}Color`]),
-  );
-  const outline = style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
-  if (drawn || background || border || outline || style.boxShadow !== 'none') return elementBox;
-  const range = document.createRange();
-  range.selectNodeContents(el);
-  return toBox(range.getBoundingClientRect()) ?? elementBox;
+async function elementArea(element: Locator, area: 'auto' | 'text'): Promise<Box | null> {
+  return await element.evaluate((el, area) => {
+    const toBox = (r: DOMRect) =>
+      r.width > 0 && r.height > 0 ? { x: r.x, y: r.y, width: r.width, height: r.height } : null;
+    const elementBox = toBox(el.getBoundingClientRect());
+    const transparent = (color: string) => color === 'transparent' || /^rgba\(.*,\s*0\)$/.test(color);
+    // The background behind the element: the nearest ancestor's that isn't transparent, white by default.
+    const behind = () => {
+      for (let a = el.parentElement; a; a = a.parentElement) {
+        const bg = getComputedStyle(a).backgroundColor;
+        if (!transparent(bg)) return bg;
+      }
+      return 'rgb(255, 255, 255)';
+    };
+    const drawsBox = () => {
+      const style = getComputedStyle(el);
+      const drawn = /^(input|textarea|select|button|img|svg|video|canvas|iframe)$/i.test(el.tagName);
+      const background =
+        style.backgroundImage !== 'none' || (!transparent(style.backgroundColor) && style.backgroundColor !== behind());
+      const border = (['Top', 'Right', 'Bottom', 'Left'] as const).some(
+        (side) =>
+          parseFloat(style[`border${side}Width`]) > 0 &&
+          !['none', 'hidden'].includes(style[`border${side}Style`]) &&
+          !transparent(style[`border${side}Color`]),
+      );
+      const outline = style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0;
+      return drawn || background || border || outline || style.boxShadow !== 'none';
+    };
+    if (area === 'auto' && drawsBox()) return elementBox;
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return toBox(range.getBoundingClientRect()) ?? elementBox;
+  }, area);
 }
 
-/**
- * The areas to select, in viewport coordinates. A single element is selected only where its contents are when it
- * draws no box of its own (unless `box`), so e.g. a short text in a full-width paragraph isn't selected across the
- * row. Several elements are always selected whole: the union of their narrowed areas would be a misleading strip
- * (e.g. down the titles of a list of cards), and selecting too much is better than too little.
- */
-async function boxesOf(visible: Locator, box: boolean): Promise<Box[]> {
+/** The areas to select, in viewport coordinates, see `HighlightOptions.area`. */
+async function boxesOf(visible: Locator, area: NonNullable<HighlightOptions['area']>): Promise<Box[]> {
   const elements = await visible.all();
-  const whole = box || elements.length > 1;
+  const whole = area === 'box' || (area === 'auto' && elements.length > 1);
   const boxes: Box[] = [];
   for (const el of elements) {
-    const elBox = whole ? await el.boundingBox() : await el.evaluate(visibleArea).catch(() => el.boundingBox());
+    const elBox = whole
+      ? await el.boundingBox()
+      : await elementArea(el, area === 'text' ? 'text' : 'auto').catch(() => el.boundingBox());
     if (elBox) boxes.push(elBox);
   }
   return boxes;
@@ -189,15 +196,7 @@ async function dragSelect(
   );
   const scrolling =
     end.scroll > scroll0
-      ? page.evaluate(scrollAlongInPage, {
-          scroll0,
-          maxScroll,
-          ms,
-          areaY: area.y,
-          areaHeight: area.height,
-          height,
-          endGap: END_GAP,
-        })
+      ? scrollAlong(presenterPage, { scroll0, maxScroll, ms, area, height })
       : presenterPage.wait(ms);
   const overlay = await drag;
   await cursor.hide();
@@ -212,7 +211,7 @@ async function dragSelect(
  * Scrolls the boxes into view (unless they're `positionFixed`, see `scrollToArea`), drag-selects their area and shows
  * the caption, if any. Returns how long the caption stays on screen; it doesn't wait for that.
  */
-export async function selectBoxes(
+async function selectBoxes(
   presenterPage: PresenterPage,
   boxes: Box[],
   caption: string | undefined,
@@ -232,11 +231,11 @@ export async function highlight(
   locator: Locator,
   visible: Locator,
   caption?: string,
-  { style = 'normal', box = false }: HighlightOptions = {},
+  { style = 'normal', area = 'auto' }: HighlightOptions = {},
 ): Promise<string> {
   await presenterPage.cursor.show();
   await presenterPage.pauseAtStart();
-  const boxes = await boxesOf(visible, box);
+  const boxes = await boxesOf(visible, area);
   if (!boxes.length) throw new Error(`highlight: no visible element matches ${locator.toString()}`);
   const { options } = presenterPage;
   const colors = style === 'error' ? options.error : options.highlight;

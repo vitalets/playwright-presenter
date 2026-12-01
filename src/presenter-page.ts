@@ -10,9 +10,9 @@
 
 import type { Locator, Page } from 'playwright-core';
 import { Cursor } from './cursor.js';
+import { findPageHeading } from './find-page-heading.js';
 import { type HighlightOptions, highlight } from './highlight.js';
 import type { PresenterOptionsResolved } from './options.js';
-import { highlightPageHeading } from './page-heading.js';
 import type { Overlay, Point, Size } from './types.js';
 import { disposeOverlay, plural } from './utils.js';
 
@@ -49,10 +49,16 @@ export class PresenterPage {
     if (wasEnabled && !this.enabled) void this.cursor.hide();
   }
 
+  /** Drag-selects the text of the page's main heading, then shows the caption. */
   async highlightPageHeading(caption?: string): Promise<string> {
     await this.#firstPointer;
     if (!this.enabled) return 'Skipped: the presenter is disabled.';
-    return await highlightPageHeading(this, caption);
+    await this.cursor.show();
+    await this.pauseAtStart();
+    const heading = await findPageHeading(this.page);
+    if (heading) return await highlight(this, heading, heading, caption, { area: 'text' });
+    await this.wait(1500);
+    return 'No heading found.';
   }
 
   async highlight(locator: Locator, caption?: string, options?: HighlightOptions): Promise<string> {
@@ -134,9 +140,23 @@ export class PresenterPage {
     return this.page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
   }
 
-  /** Height of fixed or sticky headers at the top of the page, which hide content scrolled under them. */
+  /**
+   * Height of fixed or sticky headers at the top of the page, which hide content scrolled under them. Goes from the
+   * topmost element down and stops at a fixed or sticky one at least half the screen tall: that's an overlay layer
+   * (e.g. a modal's backdrop), not a header, and whatever is under it is covered.
+   */
   topInset(): Promise<number> {
-    return this.page.evaluate(topInsetInPage);
+    return this.page.evaluate(() => {
+      let bottom = 0;
+      for (const el of document.elementsFromPoint(innerWidth / 2, 1)) {
+        const { position } = getComputedStyle(el);
+        if (position !== 'fixed' && position !== 'sticky') continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.height >= innerHeight / 2) break;
+        bottom = Math.max(bottom, rect.bottom);
+      }
+      return bottom;
+    });
   }
 
   /** Removes the pointer and any pending overlays. */
@@ -180,20 +200,4 @@ export class PresenterPage {
       );
     return visible;
   }
-}
-
-/**
- * Runs in the page. Goes from the topmost element down and stops at a fixed or sticky one at least half the screen
- * tall: that's an overlay layer (e.g. a modal's backdrop), not a header, and whatever is under it is covered.
- */
-function topInsetInPage(): number {
-  let bottom = 0;
-  for (const el of document.elementsFromPoint(innerWidth / 2, 1)) {
-    const { position } = getComputedStyle(el);
-    if (position !== 'fixed' && position !== 'sticky') continue;
-    const rect = el.getBoundingClientRect();
-    if (rect.height >= innerHeight / 2) break;
-    bottom = Math.max(bottom, rect.bottom);
-  }
-  return bottom;
 }
