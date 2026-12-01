@@ -2,13 +2,13 @@
 
 Agent skill and Playwright library for recording polished demo videos of web apps.
 
-Ask your agent:
+https://github.com/user-attachments/assets/52ea42c8-cf9a-4aba-8afa-4d8b41f2ef0b
+
+The prompt:
 
 ```text
 /playwright-presenter make a video of adding and filtering todo items.
 ```
-
-<!-- TODO: add a short GIF or WebM of a recording here. -->
 
 ## Use cases
 
@@ -20,7 +20,7 @@ Ask your agent:
 
 ## Skill
 
-Install:
+Install the `playwright-presenter` skill to your project:
 
 ```bash
 npx skills add vitalets/playwright-presenter --skill playwright-presenter
@@ -29,7 +29,7 @@ npx skills add vitalets/playwright-presenter --skill playwright-presenter
 Prompt:
 
 ```text
-/playwright-presenter <describe what to show>
+/playwright-presenter <what to present>
 ```
 
 ### Skill inputs
@@ -47,7 +47,7 @@ Everything except the request is optional; the agent infers the rest from your p
 | Video format | MP4 (`webm` also supported)                                                                                                |
 | Attempts     | 3                                                                                                                          |
 
-Example with inputs:
+Example prompt with inputs:
 
 ```text
 /playwright-presenter record adding and filtering todos at http://localhost:3000, 1920×1080, under 10 MB, save to docs/videos
