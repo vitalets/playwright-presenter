@@ -7,10 +7,8 @@ import { END_GAP, isPositionFixed, scrollAlongInPage, scrollToArea } from './scr
 import { type Box, disposeOverlay, type Palette, pauseAtStart, type Stage } from './stage.js';
 
 export type HighlightOptions = {
-  /** Paints selection and caption red, for an element showing a wrong value. */
-  issue?: boolean;
-  /** @deprecated Use `issue: true` instead of `tone: 'error'`. */
-  tone?: 'highlight' | 'error';
+  /** `'error'` paints selection and caption red, for an element showing a wrong value. Default `'normal'`. */
+  style?: 'normal' | 'error';
   /**
    * Select the element's full box even when it has no visible box of its own. By default a single such element (e.g.
    * a full-width paragraph) is selected only where its contents are. Several matched elements are always selected
@@ -232,14 +230,14 @@ export async function highlight(
   locator: Locator,
   visible: Locator,
   caption?: string,
-  { issue = false, tone, box = false }: HighlightOptions = {},
+  { style = 'normal', box = false }: HighlightOptions = {},
 ): Promise<string> {
   await showPointer(stage);
   await pauseAtStart(stage);
   const boxes = await boxesOf(visible, box);
   if (!boxes.length) throw new Error(`highlight: no visible element matches ${locator.toString()}`);
   const { settings } = stage;
-  const colors = issue || tone === 'error' ? settings.error : settings.highlight;
+  const colors = style === 'error' ? settings.error : settings.highlight;
   const holdMs = await selectBoxes(stage, boxes, caption, colors, await isPositionFixed(visible));
   await stage.wait(holdMs + 500);
   return `Highlighted ${boxes.length} element(s).`;

@@ -1,10 +1,10 @@
 <!doctype html>
-<!-- A long page: #below ("Version 2.0") sits 1400px down, followed by #rows, 20 rows of 60px, taller than the
+<!-- A long page: #below ("Groceries") sits 1400px down, followed by #rows, 20 todos of 60px, taller than the
      720px viewport. -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Long page</title>
+    <title>Long list</title>
     <style>
       body {
         margin: 0;
@@ -34,14 +34,14 @@
     </style>
   </head>
   <body>
-    <h1>Release notes</h1>
+    <h1>Todos</h1>
     <div class="filler"></div>
-    <div id="below">Version 2.0</div>
+    <div id="below">Groceries</div>
     <div id="rows"></div>
     <div class="filler"></div>
     <script>
       const rows = document.getElementById('rows');
-      for (let i = 1; i <= 20; i++) rows.insertAdjacentHTML('beforeend', `<div class="row">Change ${i}</div>`);
+      for (let i = 1; i <= 20; i++) rows.insertAdjacentHTML('beforeend', `<div class="row">Todo ${i}</div>`);
     </script>
   </body>
 </html>

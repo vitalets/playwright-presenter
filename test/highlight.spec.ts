@@ -30,8 +30,14 @@ test.describe('looks', () => {
   skipVisualOnCI();
 
   const scenarios: { name: string; page: string; target: string; caption: string; options?: HighlightOptions }[] = [
-    { name: 'default', page: 'cards', target: '.card >> nth=1', caption: 'Amount: 75 EUR' },
-    { name: 'error-style', page: 'cards', target: '.card >> nth=1', caption: 'Wrong amount', options: { issue: true } },
+    { name: 'default', page: 'cards', target: '.card >> nth=1', caption: 'Due tomorrow' },
+    {
+      name: 'error-style',
+      page: 'cards',
+      target: '.card >> nth=1',
+      caption: 'Wrong due date',
+      options: { style: 'error' },
+    },
     { name: 'several-elements', page: 'paragraph', target: '#short, #other', caption: 'Two paragraphs' },
     { name: 'text-only', page: 'paragraph', target: '#short', caption: 'Only the text' },
     { name: 'box', page: 'paragraph', target: '#short', caption: 'The whole box', options: { box: true } },

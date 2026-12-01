@@ -1,10 +1,10 @@
 <!doctype html>
-<!-- An h1, three .card invoices (1001: 120 EUR, 1002: 75 EUR, 1003: 310 EUR) in a row, and an Approve button
-     that increments #count and window.clicks. -->
+<!-- An h1, three .card todos (Buy milk: due today, Walk the dog: due tomorrow, Pay rent: due Friday) in a row, and a
+     Done button that increments #count and window.clicks. -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Cards</title>
+    <title>Todos</title>
     <style>
       body {
         margin: 0;
@@ -32,23 +32,23 @@
     </style>
   </head>
   <body>
-    <h1>Pending approvals</h1>
+    <h1>Todos</h1>
     <ul class="cards">
       <li class="card">
-        <h2>Invoice 1001</h2>
-        <p>Amount: 120 EUR</p>
+        <h2>Buy milk</h2>
+        <p>Due: today</p>
       </li>
       <li class="card">
-        <h2>Invoice 1002</h2>
-        <p>Amount: 75 EUR</p>
+        <h2>Walk the dog</h2>
+        <p>Due: tomorrow</p>
       </li>
       <li class="card">
-        <h2>Invoice 1003</h2>
-        <p>Amount: 310 EUR</p>
+        <h2>Pay rent</h2>
+        <p>Due: Friday</p>
       </li>
     </ul>
-    <button type="button" id="approve" onclick="document.getElementById('count').textContent = ++window.clicks">Approve</button>
-    <p>Approved: <output id="count">0</output></p>
+    <button type="button" id="done" onclick="document.getElementById('count').textContent = ++window.clicks">Done</button>
+    <p>Done: <output id="count">0</output></p>
     <script>
       window.clicks = 0;
     </script>

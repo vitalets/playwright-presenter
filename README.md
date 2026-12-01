@@ -92,12 +92,13 @@ import { createPresenter } from 'playwright-presenter';
 
 test.use({ video: 'on' });
 
-test('approve an invoice', async ({ page, context }) => {
+test('add a todo', async ({ page, context }) => {
   const presenter = await createPresenter(context);
-  await page.goto('/invoices');
-  await presenter.highlightPageHeading('Invoices overview page');
-  await presenter.highlight(page.getByRole('table'), 'Pending approvals');
-  await presenter.click(page.getByRole('button', { name: 'Approve' }));
+  await page.goto('/');
+  await presenter.highlightPageHeading('Todos page');
+  await presenter.fill(page.getByPlaceholder('What needs to be done?'), 'Buy milk');
+  await presenter.click(page.getByRole('button', { name: 'Add' }));
+  await presenter.highlight(page.getByRole('listitem'), 'New todo added');
 });
 ```
 
@@ -113,40 +114,43 @@ new tab), and shows a pointer on each. Helpers act on the page of their locator.
 the pointer starts where it was on that page, e.g. on the clicked link. See [options](#options).
 
 ```ts
-const opened = page.waitForEvent('popup');
-await presenter.click(page.getByRole('link', { name: 'About' }));
-const about = await opened;
-await presenter.highlightPageHeading('About page');
-await presenter.highlight(about.getByText('Version'), 'Current version');
+const presenter = await createPresenter(context, { moveMs: 600 });
 ```
 
 ### `highlightPageHeading(caption?, page?)`
 
-Highlights the page's main heading with a caption, e.g. `'Invoices overview page'`. Without `page`, it's the active
-page: the one opened last or the one the last helper acted on, whichever came later.
+Highlights the page's main heading with a caption, e.g. `'Todos page'`, so viewers know which page they
+are on. A shortcut for the call made on every page: it finds the heading itself (the highest-level, topmost visible
+one, e.g. a dialog's heading rather than the page's behind it). Without `page`, it's the active page: the one opened
+last or the one the last helper acted on, whichever came later.
 
 ### `highlight(locator, caption?, options?)`
 
-Highlights all visible matches with a caption, scrolling to them if needed. Options:
+Highlights all visible matches with a caption, scrolling to them if needed: the way to point viewers at what a step
+checks. Options:
 
-- `issue: boolean`: paints the highlight red, for an element that shows a wrong value. Default `false`.
+- `style: 'normal' | 'error'`: `'error'` paints the highlight red, for an element that shows a wrong value. Default
+  `'normal'`.
 - `box: boolean`: selects the element's full box instead of only its content. Default `false`.
 
 ### `click(locator, caption?)`
 
-Moves the pointer to the element, shows the caption, if any, and clicks with a ripple.
+Moves the pointer to the element, shows the caption, if any, and clicks with a ripple, so viewers see where the click
+happens and why.
 
 ### `hover(locator, caption?)`
 
-Moves the pointer to the element, shows the caption, if any, and hovers.
+Moves the pointer to the element, shows the caption, if any, and hovers, e.g. to open a menu or a tooltip on screen.
 
 ### `fill(locator, text, caption?)`
 
-Moves the pointer to the field, shows the caption, if any, and fills the text.
+Clicks the field like `click`, clears it, then types the text key by key, so viewers watch it being typed. Without a
+recording, it's a plain instant `fill()`, so the test stays fast.
 
 ### `configure(options)`
 
-Changes options after creation.
+Changes [options](#options) after creation. When using playwright-cli, it's the only way to set options: the bundle
+creates the presenter, and `run-code --filename` can't pass it arguments.
 
 ### `dispose()`
 

@@ -66,7 +66,7 @@ and report when they decline. Run its commands one at a time, never in parallel:
 and other data appear seconds later, and until then the page may show an empty state (e.g. "No items found") or a
 spinner. So every step waits for what it needs, up to 20 seconds, before you decide it's missing: wait for the
 content your plan expects, e.g.
-`playwright-cli run-code "async page => { await page.getByText(/of \d+ results/).filter({ visible: true }).waitFor({ timeout: 20000 }) }"`,
+`playwright-cli run-code "async page => { await page.getByText(/\d+ items?/).filter({ visible: true }).waitFor({ timeout: 20000 }) }"`,
 then take the `snapshot`. Wait with `.filter({ visible: true })`, not `.first()`: the first match may be a hidden
 copy (see step 2), and the wait then runs into its timeout. Playwright actions and the presenter helpers wait for
 their element the same way.
@@ -74,7 +74,7 @@ their element the same way.
 **With Playwright MCP** instead of the CLI, the same steps apply: load the helpers by calling
 `browser_run_code_unsafe` with `{ "filename": "<skill-dir>/scripts/presenter.js" }`, then call them with
 `browser_run_code_unsafe` and
-`{ "code": "async (page) => { await page.presenter.highlightPageHeading('Invoices page'); }" }`, and run the scenario
+`{ "code": "async (page) => { await page.presenter.highlightPageHeading('Todos page'); }" }`, and run the scenario
 with `{ "filename": "<scenario path>" }`.
 
 ## Presenter helpers
@@ -94,17 +94,17 @@ playwright-cli run-code --filename <skill-dir>/scripts/presenter.js
 All methods are async and return a short message. Call them with
 `playwright-cli run-code "async page => { … }"` (one line):
 
-| Method                                                     | Example                                                                                             |
-| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `highlightPageHeading(caption, page?)` selects the heading | `await page.presenter.highlightPageHeading('Invoices overview page')`                               |
-| `highlight(locator, caption, options?)`                    | `await page.presenter.highlight(page.getByRole('table'), '3 invoices pending')`                     |
-| … with a wrong value                                       | `await page.presenter.highlight(page.getByText('Total: 0'), 'Total should be 75', { issue: true })` |
-| … an element without a box of its own                      | `await page.presenter.highlight(page.locator('#summary'), 'Summary', { box: true })`                |
-| `click(locator, caption?)` moves, clicks                   | `await page.presenter.click(page.getByRole('button', { name: 'Approve' }))`                         |
-| … saying why, before the click                             | `await page.presenter.click(page.getByRole('button', { name: 'Approve' }), 'Approve invoice 1002')` |
-| `hover(locator, caption?)`                                 | `await page.presenter.hover(page.getByText('Help'))`                                                |
-| `fill(locator, text, caption?)`                            | `await page.presenter.fill(page.getByLabel('Name'), 'Ada', 'Rename the customer')`                  |
-| `configure(options)`                                       | `page.presenter.configure({ moveMs: 600, colors: { ripple: '#38bdf8' } })`                          |
+| Method                                                     | Example                                                                                                |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `highlightPageHeading(caption, page?)` selects the heading | `await page.presenter.highlightPageHeading('Todos page')`                                              |
+| `highlight(locator, caption, options?)`                    | `await page.presenter.highlight(page.getByRole('listitem'), '3 todos, 1 done')`                        |
+| … with a wrong value                                       | `await page.presenter.highlight(page.getByText('0 items'), 'Should be 3 items', { style: 'error' })`   |
+| … an element without a box of its own                      | `await page.presenter.highlight(page.locator('.filters'), 'Filters', { box: true })`                   |
+| `click(locator, caption?)` moves, clicks                   | `await page.presenter.click(page.getByRole('button', { name: 'Add' }))`                                |
+| … saying why, before the click                             | `await page.presenter.click(page.getByRole('button', { name: 'Active' }), 'Keep only active todos')`   |
+| `hover(locator, caption?)`                                 | `await page.presenter.hover(page.getByRole('link', { name: 'About' }))`                                |
+| `fill(locator, text, caption?)`                            | `await page.presenter.fill(page.getByPlaceholder('What needs to be done?'), 'Buy milk', 'Add a todo')` |
+| `configure(options)`                                       | `page.presenter.configure({ moveMs: 600, colors: { ripple: '#38bdf8' } })`                             |
 
 - `highlightPageHeading(caption, page?)` drags a selection over the page's main heading and shows the caption, so
   viewers see which page they're on. Pass the page when it's a new tab.
@@ -112,7 +112,7 @@ All methods are async and return a short message. Call them with
   don't fit on screen, and stopping a gap above the bottom), then shows the caption, and keeps the page still
   meanwhile. The caption goes above the selection when there's room, otherwise inside it when it's large enough,
   or next to it, so add no captions of your own. Options:
-  - `{ issue: true }`: the selection and caption are red instead of yellow, for an element that shows a wrong
+  - `{ style: 'error' }`: the selection and caption are red instead of yellow, for an element that shows a wrong
     value (see "Highlight a wrong value in red").
   - `{ box: true }`: selects the whole element. Without it, a single matched element that draws no box of its own
     (no border, background or shadow, e.g. a paragraph) is selected only where its text is, not across its full
@@ -155,9 +155,9 @@ On each page, **highlight what proves it**: the value that shows the result (e.g
 the elements it applies to (e.g. the list items, the changed button). Move between pages **through the app's own
 menus and links**, as a user would, so viewers see how they got there. Open a URL directly only for the first page.
 
-For example, for a default page size of 3 in the status lists: open `/status/pr`, highlight the counter ("3 items
-per page"), then the cards ("3 cards listed"); click page 2 and highlight the cards again; open the Status menu,
-click "Purchase Orders" and highlight the counter and cards there.
+For example, for the Active filter hiding done todos: open `/`, highlight the counter ("3 todos, 1 done"), then the
+done todo ("Done already"); click "Active" and highlight the counter and the todos again; click "Completed" and
+highlight the done todo there.
 
 Write the plan down in your reasoning:
 
@@ -177,21 +177,21 @@ follow-ups go into the report. No locators or code, and never credentials or tok
 [auth.md](references/auth.md)). For example:
 
 ```markdown
-# Default page size is 3
+# The Active filter hides done todos
 
 ## Setup
 
 - Browser window at 1280×720.
-- Signed in as a user who sees purchase requisitions.
+- 3 todos added: "Buy milk", "Walk the dog" (done) and "Pay rent".
 
 ## Steps
 
-1. Open `/status/pr` and show the page heading. Caption: "Purchase Requisitions Overview page".
-2. Highlight the counter, "3 of 225 results". Caption: "3 items per page".
-3. Highlight the cards, 3 of them. Caption: "3 cards listed".
-4. Click page 2, highlight the cards, 3 of them. Caption: "3 cards listed".
-5. Open the Status menu and click "Purchase Orders".
-6. Highlight the counter, "3 of … results". Caption: "3 items per page".
+1. Open `/` and show the page heading. Caption: "Todos page".
+2. Highlight the counter, "3 items". Caption: "3 todos, 1 done".
+3. Highlight "Walk the dog", checked. Caption: "Done already".
+4. Click "Active". Caption: "Keep only active todos".
+5. Highlight the counter, "2 active items". Caption: "Done todo hidden".
+6. Highlight the todos, 2 of them. Caption: "2 left to do".
 ```
 
 Keep the file in sync with the video: when exploring or recording changes the plan (a step dropped or
@@ -212,7 +212,7 @@ write it down as the scenario, a script that step 3 runs without searching.
 3. Follow the plan step by step. Look around with `snapshot` and plain Playwright in
    `playwright-cli run-code "async page => { … }"`, then write each step of the video with the helpers and run it
    right away, with its check, e.g.
-   `playwright-cli run-code "async page => { await page.presenter.click(page.getByRole('button', { name: 'Status' })) }"`.
+   `playwright-cli run-code "async page => { await page.presenter.click(page.getByRole('button', { name: 'Active' })) }"`.
    Do every step, including the ones that change data: step 3 runs them again in a new browser session. Debug freely:
    nothing is recorded.
 4. **Check every locator against the live page**: compare `await loc.count()` with
@@ -220,14 +220,14 @@ write it down as the scenario, a script that step 3 runs without searching.
    and a desktop layout), and a locator that also matches them makes the helpers wait for an invisible element.
    A locator for an action (click, hover, fill) must match exactly the one visible element to act on; a locator
    for a highlight must match exactly the visible elements that prove the point (e.g. the one counter, or all 3
-   cards). Narrow a locator that matches more, e.g. with `.filter({ visible: true })`, a container, an exact name
-   or `filter({ hasText })` on a row or card. Prefer role, label and text locators over `aria-ref` refs, which
+   todos). Narrow a locator that matches more, e.g. with `.filter({ visible: true })`, a container, an exact name
+   or `filter({ hasText })` on a row or list item. Prefer role, label and text locators over `aria-ref` refs, which
    change after a reload.
 5. Write a **check** for each step that changes the page (opening it, a click, typing): plain Playwright that
    waits for what the step should show (a text, a value, a count of elements) and throws when it's wrong.
    Playwright Test's `expect` isn't available in `run-code`, so wait with `waitFor` (timeout 20 seconds) and
    compare values yourself, e.g.
-   `const n = await cards.count(); if (n !== 3) throw new Error('expected 3 cards, got ' + n)`. A check only reads
+   `const n = await todos.count(); if (n !== 3) throw new Error('expected 3 todos, got ' + n)`. A check only reads
    the page: no clicks, scrolling or navigation. Run each check right after its step and make sure it passes.
 6. Write the **scenario** to `scenario.js` in the output dir: one function expression for `run-code`, with every
    step as a `step(title, action, check)` call, in order. `action` is the helper call you ran in point 3, with your
@@ -252,22 +252,26 @@ write it down as the scenario, a script that step 3 runs without searching.
        try { await check?.(); } catch (e) { e.message = `${name}, check: ${e.message}`; throw e; }
        ran.push(`${ran.length + 1}. ${title}: ${result}`);
      };
-     const counter = page.getByText('3 of 225 results').filter({ visible: true });
-     const cards = page.getByRole('listitem').filter({ visible: true });
+     const counter = page.getByRole('status').filter({ visible: true });
+     const todos = page.getByRole('listitem').filter({ visible: true });
 
      await step(
-       'Show the Purchase Requisitions page',
-       () => page.presenter.highlightPageHeading('Purchase Requisitions Overview page'),
+       'Show the Todos page',
+       () => page.presenter.highlightPageHeading('Todos page'),
        async () => {
-         await counter.waitFor({ timeout: 20000 });
-         const n = await cards.count();
-         if (n !== 3) throw new Error('expected 3 cards, got ' + n);
+         await counter.getByText('3 items').waitFor({ timeout: 20000 });
+         const n = await todos.count();
+         if (n !== 3) throw new Error('expected 3 todos, got ' + n);
        },
      );
-     await step('Highlight the counter', () => page.presenter.highlight(counter, '3 items per page'));
-     await step('Highlight the cards', () => page.presenter.highlight(cards, '3 cards listed'));
-     await step('Open the Status menu', () => page.presenter.click(page.getByRole('button', { name: 'Status' })), () =>
-       page.getByRole('menuitem', { name: 'Purchase Orders' }).filter({ visible: true }).waitFor({ timeout: 20000 }));
+     await step('Highlight the counter', () => page.presenter.highlight(counter, '3 todos, 1 done'));
+     const done = todos.filter({ hasText: 'Walk the dog' });
+     await step('Highlight the done todo', () => page.presenter.highlight(done, 'Done already'));
+     await step(
+       'Keep only active todos',
+       () => page.presenter.click(page.getByRole('button', { name: 'Active' }), 'Keep only active todos'),
+       () => counter.getByText('2 active items').waitFor({ timeout: 20000 }),
+     );
      return ran;
    }
    ```
@@ -318,8 +322,8 @@ recording: viewers wouldn't see the pointer.
 
 Call `highlightPageHeading('<caption>')` right after the first page opens and after each navigation. The caption
 names the page for a viewer who doesn't know the app: the heading plus "page" when it says that already (e.g.
-"Purchase Requisitions Overview page"), or a short description when the heading alone doesn't (e.g. "PR details page"
-for a heading that is just an ID). Choose whichever gives viewers more context.
+"Todos page"), or a short description when the heading alone doesn't (e.g. "Todo details page" for a heading that
+is just an ID). Choose whichever gives viewers more context.
 
 The helpers scroll smoothly to off-screen elements themselves, and only then, just far enough to show them: an
 element already on screen stays put, with its caption on whichever side has room. **Scroll only when the next
@@ -329,31 +333,31 @@ scenario so that elements on the same screen are shown before moving down. When 
 point, prefer one that is already on screen.
 
 - **Captions are short and say what the highlight proves**, in plain words for stakeholders, with the key value:
-  e.g. "3 items per page" rather than "Purchase Requisitions: the counter shows 3 of 225 results". No locators,
+  e.g. "2 left to do" rather than "Todos: the counter shows 2 active items". No locators,
   code or technical terms.
 - **Don't repeat the text inside the selection**: viewers can already read it. Say why this region matters at
-  this step. A cart total showing "$42.00" after a coupon was applied gets "$8 off with the coupon", not
-  "$42.00"; a newly added row "Invoice 1003" gets "New, still a draft", not "Invoice 1003". When the selection
-  covers several items, give their count and state ("5 invoices, 2 overdue"), not a list of their names.
-- **Caption the actions that move the scenario forward** with what the step does or why ("Approve invoice 1002",
+  this step. A counter showing "2 active items" after a todo was checked off gets "One less after checking it off",
+  not "2 active items"; a newly added todo "Buy milk" gets "New, not done yet", not "Buy milk". When the selection
+  covers several items, give their count and state ("5 todos, 2 done"), not a list of their names.
+- **Caption the actions that move the scenario forward** with what the step does or why ("Mark the todo as done",
   "Keep only active todos"). Don't caption routine actions, like focusing a field before typing, or an action
   whose result you highlight right after with a caption that already explains it.
 - **Highlight what the caption names, as viewers see it.** A check and a highlight may use different locators:
   the check proves the point with whatever is easiest to find and read (e.g. the title of each item in a list),
-  while the highlight shows the things the caption talks about as a whole (for "3 cards listed", the cards, not
+  while the highlight shows the things the caption talks about as a whole (for "2 left to do", the todos, not
   their titles). In the snapshot, find the element that holds each item (often a `listitem`, `row` or `article`,
   otherwise the parent that repeats once per item) and narrow it to the proven ones, e.g.
   `page.getByRole('listitem').filter({ has: <the check's locator> })`. Check while exploring that it matches as
   many elements as the check counted.
 - **Nothing moves while something is highlighted**, so viewers can focus on it: highlight one thing at a time
-  (e.g. first the counter, then the cards), and the smallest elements that prove the point (e.g. the counter,
-  not the whole pagination bar).
+  (e.g. first the counter, then the todos), and the smallest elements that prove the point (e.g. the counter,
+  not the whole footer).
 - **A caption never comes before its evidence.** Highlight only what a check has already confirmed (e.g. the
-  counter after the check waited for `3 of 225 results`), so the video never shows a claim before the page
+  counter after the check waited for `3 items`), so the video never shows a claim before the page
   supports it, e.g. while a list is still loading.
 - **Highlight a wrong value in red.** When a check fails because the element is there but shows a value that
-  doesn't meet the expectation (e.g. `5 of 225 results` instead of `3 of …`), highlight it with
-  `{ issue: true }` and a caption saying what's wrong, e.g. "5 items per page, expected 3". A missing element has
+  doesn't meet the expectation (e.g. `2 items` instead of `3 items`), highlight it with
+  `{ style: 'error' }` and a caption saying what's wrong, e.g. "2 todos, expected 3". A missing element has
   nothing to point at, so it gets no highlight.
 - Leave out chapters (`video-chapter`, `page.screencast.showChapter`), `video-show-actions`,
   `video-start --cursor` and `locator.highlight()`: they cover the page, show technical action names, or draw a
@@ -366,8 +370,8 @@ Each recording is an **attempt**; make at most as many as the attempts input say
 1. Starts in a new browser session, even when a reload would reset the app: run `playwright-cli close`, then the
    commands the scenario's header comment names, with the values from step 2 (the video size, the first page's URL),
    before starting the video, so the video starts from a
-   fresh page. When the new session still shows what exploring or an earlier attempt changed (e.g. an added item, an
-   empty cart), ask the user how to restore the starting state. Never delete or reset the app's data yourself: it can
+   fresh page. When the new session still shows what exploring or an earlier attempt changed (e.g. an added todo, an
+   empty list), ask the user how to restore the starting state. Never delete or reset the app's data yourself: it can
    harm the user's setup.
 2. Runs `playwright-cli video-start <video path> --size 1280x720`, with the same size as the viewport (another
    size when the user asks for one: then `resize` to it too). Without `--size`, the video is shrunk to fit
@@ -395,14 +399,14 @@ When no attempts are left, keep the last video and report the failure.
 
 When recording is done, mark every step in `plan.md` by the final video: put ✅ in front of each step that
 passed and ❌ in front of the step that failed, followed on the failed step by what the page showed, e.g.
-"**Failed:** shows 5 of 225 results". Steps that didn't run after a failure stay as written, without a mark.
+"**Failed:** shows 2 items". Steps that didn't run after a failure stay as written, without a mark.
 For example:
 
 ```markdown
-1. ✅ Open `/status/pr` and show the page heading. Caption: "Purchase Requisitions Overview page".
-2. ❌ Highlight the counter, "3 of 225 results". Caption: "3 items per page".
-   **Failed:** shows 5 of 225 results. Highlighted in red, caption: "5 items per page, expected 3".
-3. Highlight the cards, 3 of them. Caption: "3 cards listed".
+1. ✅ Open `/` and show the page heading. Caption: "Todos page".
+2. ❌ Highlight the counter, "3 items". Caption: "3 todos, 1 done".
+   **Failed:** shows 2 items. Highlighted in red, caption: "2 todos, expected 3".
+3. Highlight "Walk the dog", checked. Caption: "Done already".
 ```
 
 ## 4. Trim the video and convert it
@@ -423,8 +427,8 @@ that installing ffmpeg would fix it.
 
 Report to the caller:
 
-- **Test case:** a short name of what the video proves, e.g. "Default hits per page is 3".
-- **Steps:** what you did and checked, a few short items, e.g. "Open `/status/pr`", "Assert there are **2** cards
+- **Test case:** a short name of what the video proves, e.g. "The Active filter hides done todos".
+- **Steps:** what you did and checked, a few short items, e.g. "Open `/`", "Assert there are **2** todos
   in the list". Leave out signing in.
 - **Checks:** whether all passed; for a failed one, what it expected and what the page showed (from a `snapshot`
   or `run-code` after it failed), and whether the feature or the check itself looks wrong (e.g. a locator found
@@ -435,4 +439,4 @@ Report to the caller:
 - **Plan:** the path of `plan.md`, as a link.
 - **Scenario:** the path of `scenario.js`, as a link.
 - **Follow-up:** the coverage list's follow-ups, each as a short request the user can send for another video, e.g.
-  "show the default page size on the Invoices page". Leave it out when there are none.
+  "show the Completed filter". Leave it out when there are none.

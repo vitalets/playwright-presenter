@@ -51,9 +51,15 @@ export type Presenter = {
   click(locator: Locator, caption?: string): Promise<string>;
   /** Hovers with the hand pointer moving there first, showing the caption, if any. Needs exactly 1 visible match. */
   hover(locator: Locator, caption?: string): Promise<string>;
-  /** Clicks (showing the caption, if any), clears, then types the text key by key. Needs exactly 1 visible match. */
+  /**
+   * Clicks (showing the caption, if any), clears, then types the text key by key, so viewers watch it being typed.
+   * Disabled, it's a plain instant `fill()`. Needs exactly 1 visible match.
+   */
   fill(locator: Locator, text: string, caption?: string): Promise<string>;
-  /** Changes options after creation (used from run-code, which can't pass arguments to the file). */
+  /**
+   * Changes options after creation. When using playwright-cli, it's the only way to set them: `run-code --filename`
+   * can't pass arguments to the bundle.
+   */
   configure(options: PresenterOptions): void;
   /** Removes the pointers and any pending overlays, and stops following new pages. */
   dispose(): Promise<void>;

@@ -4,7 +4,7 @@ skipVisualOnCI();
 
 test('main-heading', async ({ page, open }) => {
   await open('cards');
-  const caption = 'Invoice overview';
+  const caption = 'Todos page';
   const png = await screenshotWithCaption(page, caption, (p) => p.highlightPageHeading(caption));
   expect(png).toMatchSnapshot('main-heading.png');
 });

@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  A long page with a 96px sticky <header> and its own <h1> ("Dashboard"), covered by a full-screen fixed backdrop
+  A long page with a 96px sticky <header> and its own <h1> ("Todos"), covered by a full-screen fixed backdrop
   with a fixed dialog: an <h2> ("Welcome aboard") and #cards, a grid of 6 cards that ends below 648px (720px
   viewport, END_GAP 72), so the helpers would scroll the window for it if they didn't know it's fixed.
 -->
@@ -67,19 +67,19 @@
     </style>
   </head>
   <body>
-    <header><h1>Dashboard</h1></header>
+    <header><h1>Todos</h1></header>
     <main><div class="filler"></div></main>
     <div class="backdrop"></div>
     <div role="dialog" aria-modal="true" aria-labelledby="title">
       <h2 id="title">Welcome aboard</h2>
-      <p>Pick the areas you work in.</p>
+      <p>Pick the lists you want.</p>
       <div id="cards">
-        <div>Purchasing</div>
-        <div>Invoices</div>
-        <div>Suppliers</div>
-        <div>Contracts</div>
-        <div>Budgets</div>
-        <div>Reports</div>
+        <div>Home</div>
+        <div>Work</div>
+        <div>Shopping</div>
+        <div>Errands</div>
+        <div>Health</div>
+        <div>Travel</div>
       </div>
     </div>
   </body>

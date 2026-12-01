@@ -7,7 +7,7 @@ test('highlight-in-modal: the selection shows over the backdrop, and the page be
   open,
 }) => {
   await open('modal');
-  const caption = 'Six areas to choose from';
+  const caption = 'Six lists to choose from';
   const png = await screenshotWithCaption(page, caption, (p) => p.highlight(page.locator('#cards'), caption));
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   expect(png).toMatchSnapshot('highlight-in-modal.png');
