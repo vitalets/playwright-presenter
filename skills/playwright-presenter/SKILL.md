@@ -10,6 +10,10 @@ Records **one video** of the main test case for the given context: a short prese
 viewer who has never opened the app, and proves it works. It may visit several pages; for more videos, the user
 asks again.
 
+**The app's source code is read-only.** The video shows the app as it is: when a step fails because the app is
+wrong, record the failure and report it. Never edit the app's code, data or config to make the scenario pass;
+only `scenario.js` and `setup.js` are yours to fix.
+
 The presenter visuals (a hand pointer that moves to each target, a yellow drag-selection with a caption, a ripple
 on clicks) are drawn with Playwright's screencast overlays, so they show in the video but not in the page DOM,
 snapshots or screenshots of the app's own code.
@@ -46,7 +50,7 @@ start it yourself; don't ask the user to:
    `Makefile`, `docker-compose.yml`, or the equivalent for its language. Use the documented command and port.
 2. Install dependencies first if they're missing (e.g. no `node_modules`), with the project's package manager.
 3. Start it in the background and wait until the URL responds, up to a minute or two. If it fails, read its output
-   and fix the cause (wrong port, missing env file), or report it.
+   and fix how you start it (e.g. the wrong port or command), or report it.
 4. When you're done recording, stop the app if you started it.
 
 ## Running the CLI
@@ -190,8 +194,8 @@ follow-ups go into the report. No locators or code, and never credentials or tok
 ```
 
 Keep the file in sync with the video: when exploring or recording changes the plan (a step dropped or
-changed, a value that differs, a check that fails), update it to match what the video shows, and mark each failed
-check with what the page showed, e.g. "**Failed:** shows 5 of 225 results".
+changed, a value that differs), update it to match what the video shows. Leave the steps unmarked until recording
+is done (step 3 marks them).
 
 ## 2. Explore
 
@@ -355,6 +359,18 @@ you may click and scroll.
   as step 2 says, delete the video and make the next attempt the last one, so the video shows the failure.
 
 When no attempts are left, keep the last video and report the failure.
+
+When recording is done, mark every step in `plan.md` by the final video: put ✅ in front of each step that
+passed and ❌ in front of the step that failed, followed on the failed step by what the page showed, e.g.
+"**Failed:** shows 5 of 225 results". Steps that didn't run after a failure stay as written, without a mark.
+For example:
+
+```markdown
+1. ✅ Open `/status/pr` and show the page heading. Caption: "Purchase Requisitions Overview page".
+2. ❌ Highlight the counter, "3 of 225 results". Caption: "3 items per page".
+   **Failed:** shows 5 of 225 results. Highlighted in red, caption: "5 items per page, expected 3".
+3. Highlight the cards, 3 of them. Caption: "3 cards listed".
+```
 
 ## 4. Trim the video and convert it
 

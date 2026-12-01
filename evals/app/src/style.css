@@ -146,3 +146,14 @@ footer {
   overflow: hidden;
   clip: rect(0 0 0 0);
 }
+
+#error {
+  margin: 8px 0 0;
+  color: #b91c1c;
+  font-size: 14px;
+}
+
+li.empty {
+  justify-content: center;
+  color: #6b7280;
+}

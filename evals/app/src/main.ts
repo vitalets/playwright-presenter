@@ -3,13 +3,9 @@ import './style.css';
 type Todo = { id: number; title: string; done: boolean };
 type Filter = 'all' | 'active' | 'completed';
 
-// Seeded on every load, without persistence, so each recording starts from the same state.
-let todos: Todo[] = [
-  { id: 1, title: 'Buy milk', done: false },
-  { id: 2, title: 'Book dentist appointment', done: true },
-  { id: 3, title: 'Water the plants', done: false },
-];
-let nextId = 4;
+// Loaded from the dev server's API (see server.ts). The list itself lives in the page, so each new
+// browser session starts from the same todos.
+let todos: Todo[] = [];
 let filter: Filter = 'all';
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector(selector) as T;
@@ -17,6 +13,7 @@ const form = $<HTMLFormElement>('#new-todo');
 const input = $<HTMLInputElement>('#title');
 const list = $<HTMLUListElement>('#list');
 const count = $<HTMLSpanElement>('#count');
+const error = $<HTMLParagraphElement>('#error');
 const filterButtons = document.querySelectorAll<HTMLButtonElement>('[data-filter]');
 
 function render() {
@@ -53,19 +50,41 @@ function render() {
     }),
   );
 
+  if (!visible.length) {
+    const empty = document.createElement('li');
+    empty.className = 'empty';
+    empty.textContent = 'No todos yet';
+    list.append(empty);
+  }
+
   const noun = visible.length === 1 ? 'item' : 'items';
   count.textContent = `${visible.length} ${filter === 'all' ? '' : `${filter} `}${noun}`;
   for (const button of filterButtons) button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
 }
 
-form.addEventListener('submit', (event) => {
+function showError(message: string) {
+  error.textContent = message;
+  error.hidden = !message;
+}
+
+form.addEventListener('submit', async (event) => {
   event.preventDefault();
   const title = input.value.trim();
   if (!title) return;
-  todos.push({ id: nextId++, title, done: false });
+  const res = await fetch('/api/todos', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title }),
+  });
+  const body = await res.json();
+  if (!res.ok) return showError(body.error);
+  showError('');
+  todos.push(body);
   input.value = '';
   render();
 });
+
+input.addEventListener('input', () => showError(''));
 
 for (const button of filterButtons) {
   button.addEventListener('click', () => {
@@ -74,4 +93,10 @@ for (const button of filterButtons) {
   });
 }
 
-render();
+async function load() {
+  const query = new URLSearchParams(location.search).has('empty-after-first') ? '?empty-after-first' : '';
+  todos = await (await fetch(`/api/todos${query}`)).json();
+  render();
+}
+
+load();
