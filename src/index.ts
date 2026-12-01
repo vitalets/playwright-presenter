@@ -95,8 +95,7 @@ export class Presenter {
   /** The pointer of a page opened from another one continues from where it was there, e.g. on the clicked link. */
   async #pointerOnOpener(page: Page): Promise<Point | undefined> {
     const opener = await page.opener();
-    const cursor = opener && this.#pages.get(opener)?.cursor;
-    return cursor?.overlay ? { x: cursor.x, y: cursor.y } : undefined;
+    return opener ? this.#pages.get(opener)?.cursor.position : undefined;
   }
 
   /** Returns the page's presenter page and makes the page the active one. */

@@ -1,7 +1,6 @@
 /** The page's main heading, highlighted by `highlightPageHeading` to tell viewers which page they are on. */
 
 import { selectBoxes } from './highlight.js';
-import { showPointer } from './pointer.js';
 import type { PresenterPage } from './presenter-page.js';
 import type { Box } from './types.js';
 
@@ -39,7 +38,7 @@ function mainHeadingInPage(): { box: Box; positionFixed: boolean } | null {
 
 /** Drag-selects the page's main heading, then shows the caption. */
 export async function highlightPageHeading(presenterPage: PresenterPage, caption?: string): Promise<string> {
-  await showPointer(presenterPage);
+  await presenterPage.cursor.show();
   await presenterPage.pauseAtStart();
   const heading = await presenterPage.page.evaluate(mainHeadingInPage);
   if (!heading) {

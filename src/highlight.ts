@@ -2,11 +2,10 @@
 
 import type { Locator } from 'playwright-core';
 import { CAPTION_ROOM, holdTime, showCaption } from './caption.js';
-import { cursorHtml, moveTo, showPointer } from './pointer.js';
+import { cursorHtml } from './cursor.js';
 import type { PresenterPage } from './presenter-page.js';
 import { END_GAP, isPositionFixed, scrollAlongInPage, scrollToArea } from './scrolling.js';
 import type { Box, Palette } from './types.js';
-import { disposeOverlay } from './utils.js';
 
 export type HighlightOptions = {
   /** `'error'` paints selection and caption red, for an element showing a wrong value. Default `'normal'`. */
@@ -170,7 +169,7 @@ async function dragSelect(
   positionFixed: boolean,
 ): Promise<Box> {
   const { cursor, options, page } = presenterPage;
-  await moveTo(presenterPage, area.x, area.y);
+  await cursor.moveTo(area.x, area.y);
   await presenterPage.wait(150);
   const { height } = await presenterPage.viewport();
   const inset = await presenterPage.topInset();
@@ -201,10 +200,9 @@ async function dragSelect(
         })
       : presenterPage.wait(ms);
   const overlay = await drag;
-  await disposeOverlay(cursor.overlay);
+  await cursor.hide();
   await scrolling;
-  cursor.overlay = await presenterPage.show(cursorHtml(end.x, end.y));
-  Object.assign(cursor, { x: end.x, y: end.y });
+  await cursor.drawAt(end.x, end.y);
   // The drag overlay also holds the pointer during the drag, which the static one above now replaces.
   presenterPage.removeAfter(overlay, fadeDelay - ms + options.fadeMs + 50);
   return { x: area.x, y: end.top, width: area.width, height: end.y - end.top };
@@ -236,7 +234,7 @@ export async function highlight(
   caption?: string,
   { style = 'normal', box = false }: HighlightOptions = {},
 ): Promise<string> {
-  await showPointer(presenterPage);
+  await presenterPage.cursor.show();
   await presenterPage.pauseAtStart();
   const boxes = await boxesOf(visible, box);
   if (!boxes.length) throw new Error(`highlight: no visible element matches ${locator.toString()}`);

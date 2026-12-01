@@ -9,21 +9,17 @@
  */
 
 import type { Locator, Page } from 'playwright-core';
+import { Cursor } from './cursor.js';
 import { type HighlightOptions, highlight } from './highlight.js';
 import type { PresenterOptionsResolved } from './options.js';
 import { highlightPageHeading } from './page-heading.js';
-import { click, fill, hover, showPointer } from './pointer.js';
 import type { Overlay, Point, Size } from './types.js';
 import { disposeOverlay, plural } from './utils.js';
 
 export class PresenterPage {
   readonly page: Page;
   options: PresenterOptionsResolved;
-  /**
-   * The hand pointer. It's always on screen: each new overlay is shown before the previous one is removed, so it never
-   * flickers.
-   */
-  readonly cursor: Point & { overlay: Overlay | null } = { x: 0, y: 0, overlay: null };
+  readonly cursor = new Cursor(this);
   disposed = false;
   #started = false;
   #counter = 0;
@@ -43,18 +39,14 @@ export class PresenterPage {
   /** Shows the pointer, if enabled: on a page opened from another one, `from` is where it was there. */
   showFirstPointer(from: Promise<Point | undefined>): void {
     if (!this.enabled) return;
-    this.#firstPointer = from.then((at) => showPointer(this, at)).catch(() => {});
+    this.#firstPointer = from.then((at) => this.cursor.show(at)).catch(() => {});
   }
 
   /** Changes the options. The pointer of a disabled presenter is removed; it comes back on the next helper call. */
   setOptions(options: PresenterOptionsResolved): void {
     const wasEnabled = this.enabled;
     this.options = options;
-    if (wasEnabled && !this.enabled) {
-      const overlay = this.cursor.overlay;
-      this.cursor.overlay = null;
-      void disposeOverlay(overlay);
-    }
+    if (wasEnabled && !this.enabled) void this.cursor.hide();
   }
 
   async highlightPageHeading(caption?: string): Promise<string> {
@@ -73,7 +65,7 @@ export class PresenterPage {
   async click(locator: Locator, caption?: string): Promise<string> {
     await this.#firstPointer;
     const visible = await this.#exactlyOne('click', locator);
-    if (this.enabled) return await click(this, visible, caption);
+    if (this.enabled) return await this.cursor.click(visible, caption);
     await visible.click();
     return 'Clicked.';
   }
@@ -81,7 +73,7 @@ export class PresenterPage {
   async hover(locator: Locator, caption?: string): Promise<string> {
     await this.#firstPointer;
     const visible = await this.#exactlyOne('hover', locator);
-    if (this.enabled) return await hover(this, visible, caption);
+    if (this.enabled) return await this.cursor.hover(visible, caption);
     await visible.hover();
     return 'Hovered.';
   }
@@ -89,7 +81,7 @@ export class PresenterPage {
   async fill(locator: Locator, text: string, caption?: string): Promise<string> {
     await this.#firstPointer;
     const visible = await this.#exactlyOne('fill', locator);
-    if (this.enabled) return await fill(this, visible, text, caption);
+    if (this.enabled) return await this.cursor.fill(visible, text, caption);
     await visible.fill(text);
     return 'Filled.';
   }
@@ -150,11 +142,10 @@ export class PresenterPage {
   /** Removes the pointer and any pending overlays. */
   async dispose(): Promise<void> {
     this.disposed = true;
-    const overlays = [...this.#pending.values(), this.cursor.overlay];
+    const overlays = [...this.#pending.values()];
     for (const timer of this.#pending.keys()) clearTimeout(timer);
     this.#pending.clear();
-    this.cursor.overlay = null;
-    await Promise.all(overlays.map(disposeOverlay));
+    await Promise.all([this.cursor.hide(), ...overlays.map(disposeOverlay)]);
   }
 
   /**
