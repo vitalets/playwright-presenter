@@ -14,7 +14,7 @@ Example prompt:
 
 Generated video:
 
-https://github.com/user-attachments/assets/52ea42c8-cf9a-4aba-8afa-4d8b41f2ef0b
+https://github.com/user-attachments/assets/ffe7abfd-2a7a-4f5d-ac77-3ad1ec57a13d
 
 ## Use cases
 

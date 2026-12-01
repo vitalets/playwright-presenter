@@ -3,6 +3,10 @@
   "description": "Presenter visuals for Playwright video recordings: a hand pointer, drag-selection highlights with captions, and click ripples.",
   "version": "0.1.1",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vitalets/playwright-presenter.git"
+  },
   "engines": {
     "node": ">=20"
   },
