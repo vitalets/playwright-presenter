@@ -155,6 +155,11 @@ recording, it's a plain instant `fill()`, so the test stays fast.
 Changes [options](#options) after creation. When using playwright-cli, it's the only way to set options: the bundle
 creates the presenter, and `run-code --filename` can't pass it arguments.
 
+### `options`
+
+The current [options](#options) with defaults applied, read-only. Handy to reuse `timeout` as Playwright's default:
+`page.setDefaultTimeout(presenter.options.timeout)`.
+
 ### `dispose()`
 
 Removes the pointers and overlays, and stops following new pages.

@@ -64,9 +64,12 @@ and report when they decline. Run its commands one at a time, never in parallel:
 
 **Wait like Playwright's auto-waiting.** Pages keep loading after `goto` and clicks return: lists, counters, menus
 and other data appear seconds later, and until then the page may show an empty state (e.g. "No items found") or a
-spinner. So every step waits for what it needs, up to 20 seconds, before you decide it's missing: wait for the
-content your plan expects, e.g.
-`playwright-cli run-code "async page => { await page.getByText(/\d+ items?/).filter({ visible: true }).waitFor({ timeout: 20000 }) }"`,
+spinner. So every step waits for what it needs, up to the presenter's timeout (`page.presenter.options.timeout`,
+20 seconds by default), before you decide it's missing. Right after loading the helpers, make it the page's default
+timeout, so `waitFor`, `waitForEvent` and actions all use it, with no hardcoded values:
+`playwright-cli run-code "async page => { page.setDefaultTimeout(page.presenter.options.timeout) }"`. Then wait for
+the content your plan expects, e.g.
+`playwright-cli run-code "async page => { await page.getByText(/\d+ items?/).filter({ visible: true }).waitFor() }"`,
 then take the `snapshot`. Wait with `.filter({ visible: true })`, not `.first()`: the first match may be a hidden
 copy (see step 2), and the wait then runs into its timeout. Playwright actions and the presenter helpers wait for
 their element the same way.
@@ -122,8 +125,8 @@ All methods are async and return a short message. Call them with
 - `click`, `hover` and `fill` do the action, with the pointer moving there first and a ripple on clicks. With a
   caption, they rest the pointer on the element and show the caption next to it, without a selection, then act.
 - `highlight` takes any number of matches; `click`, `hover` and `fill` need exactly 1 visible match. Hidden
-  matches (e.g. a mobile copy of a menu) are ignored. All of them throw if nothing visible matches within 20
-  seconds. The errors say what's wrong:
+  matches (e.g. a mobile copy of a menu) are ignored. All of them throw if nothing visible matches within the
+  timeout. The errors say what's wrong:
   - `no visible element matches … (2 hidden matches)`: the element exists but isn't shown. Open the menu, tab or
     section that shows it first, with a helper so the viewer sees it. Without a hidden count, nothing matched: fix
     the locator.
@@ -227,8 +230,8 @@ write it down as the scenario, a script that step 3 runs without searching.
    change after a reload.
 5. Write a **check** for each step that changes the page (opening it, a click, typing): plain Playwright that
    waits for what the step should show (a text, a value, a count of elements) and throws when it's wrong.
-   Playwright Test's `expect` isn't available in `run-code`, so wait with `waitFor` (timeout 20 seconds) and
-   compare values yourself, e.g.
+   Playwright Test's `expect` isn't available in `run-code`, so wait with `waitFor()` (it uses the default timeout
+   set after loading the helpers) and compare values yourself, e.g.
    `const n = await todos.count(); if (n !== 3) throw new Error('expected 3 todos, got ' + n)`. A check only reads
    the page: no clicks, scrolling or navigation. Run each check right after its step and make sure it passes.
 6. Write the **scenario** to `scenario.js` in the output dir: one function expression for `run-code`, with every
@@ -246,6 +249,7 @@ write it down as the scenario, a script that step 3 runs without searching.
    // Before the scenario, run the following playwright-cli commands:
    // open, resize, state-load, goto, run-code (presenter helpers).
    async (page) => {
+     page.setDefaultTimeout(page.presenter.options.timeout);
      const ran = [];
      const step = async (title, action, check) => {
        const name = `Step ${ran.length + 1} (${title})`;
@@ -261,7 +265,7 @@ write it down as the scenario, a script that step 3 runs without searching.
        'Show the Todos page',
        () => page.presenter.highlightPageHeading('Todos page'),
        async () => {
-         await counter.getByText('3 items').waitFor({ timeout: 20000 });
+         await counter.getByText('3 items').waitFor();
          const n = await todos.count();
          if (n !== 3) throw new Error('expected 3 todos, got ' + n);
        },
@@ -272,14 +276,14 @@ write it down as the scenario, a script that step 3 runs without searching.
      await step(
        'Keep only active todos',
        () => page.presenter.click(page.getByRole('button', { name: 'Active' }), 'Keep only active todos'),
-       () => counter.getByText('2 active items').waitFor({ timeout: 20000 }),
+       () => counter.getByText('2 active items').waitFor(),
      );
      return ran;
    }
    ```
 
-   Code outside the steps runs before the first one, so keep it to locators, which
-   do nothing until used. Don't end the file with `;`: `run-code` rejects that.
+   Code outside the steps runs before the first one, so keep it to the default timeout line
+   and locators, which do nothing until used. Don't end the file with `;`: `run-code` rejects that.
 
 ### A page in a new tab
 
@@ -291,12 +295,13 @@ let about;
 await step(
   'Open the About page',
   async () => {
-    const opened = page.waitForEvent('popup', { timeout: 20000 });
+    const opened = page.waitForEvent('popup');
     const result = await page.presenter.click(aboutLink, 'Open the About page');
     about = await opened;
+    about.setDefaultTimeout(page.presenter.options.timeout);
     return result;
   },
-  () => about.getByRole('heading', { name: 'About Todos' }).filter({ visible: true }).waitFor({ timeout: 20000 }),
+  () => about.getByRole('heading', { name: 'About Todos' }).filter({ visible: true }).waitFor(),
 );
 await step('Show the About page', () => page.presenter.highlightPageHeading('About page', about));
 await step('Highlight the version', () => page.presenter.highlight(about.getByText('1.4.0'), 'Current version'));

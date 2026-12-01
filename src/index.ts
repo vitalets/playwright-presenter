@@ -31,6 +31,11 @@ export class Presenter {
     for (const page of context.pages()) this.#addPage(page);
   }
 
+  /** The current options with defaults applied, e.g. `timeout` to pass to `page.setDefaultTimeout()`. */
+  get options(): Readonly<PresenterOptionsResolved> {
+    return this.#options;
+  }
+
   /**
    * Drag-selects the page's main heading, then shows the caption that tells viewers which page they are on. Without
    * `page`, it's the active page: the one opened last or the one the last helper acted on, whichever came later.
