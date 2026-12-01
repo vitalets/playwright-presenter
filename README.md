@@ -28,17 +28,36 @@ npx skills add vitalets/playwright-presenter --skill playwright-presenter
 
 Prompt:
 
-```bash
-/playwright-presenter <request>
+```text
+/playwright-presenter <describe what to show>
 ```
 
 ### Skill inputs
 
-Run `node <skill-dir>/scripts/trim-video.mjs demo.webm`, where `<skill-dir>` is the installed skill directory
-or `skills/playwright-presenter` in this repository. It cuts still stretches longer than 3 seconds to 3 seconds
-and shortens a still start to 1.5 seconds. By default, it writes an H.264 `demo.mp4` and deletes `demo.webm`.
-Add `--max-mb <MB>` to fit an attachment limit or `--format webm` to overwrite the WebM in place. The script
-requires a full `ffmpeg` installation on `PATH` since Playwright's bundled build lacks the required filters and encoders.
+Everything except the request is optional; the agent infers the rest from your project.
+
+| Input        | Default                                                                                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| What to show | Your request: a feature, user flow or bug. The agent inspects the app code to find the pages, navigation and data to show.     |
+| App URL      | Detected automatically from the project; the agent starts the app if it isn't running.                                          |
+| Auth         | Storage state file, test credentials, or found in the project.                                                                  |
+| Output dir   | `recordings/<date>/recording-<N>/`                                                                                              |
+| Video size   | 1280×720                                                                                                                        |
+| Size limit   | None. Give it in MB to fit an attachment limit.                                                                                 |
+| Video format | MP4 (`webm` also supported)                                                                                                     |
+| Attempts     | 3                                                                                                                               |
+
+Example with inputs:
+
+```text
+/playwright-presenter record adding and filtering todos at http://localhost:3000, 1920×1080, under 10 MB, save to docs/videos
+```
+
+### Video trimming
+
+The skill automatically cuts the pauses left by the agent thinking between steps and converts the video to MP4.
+This requires a full `ffmpeg` on `PATH`; without it, the video stays
+untrimmed WebM.
 
 ## Library
 
@@ -50,6 +69,14 @@ npm i -D playwright-presenter
 
 Requires Playwright 1.59 or later (`page.screencast.showOverlay`) and Node 20 or later. Playwright is a peer
 dependency that isn't installed for you: use the `playwright` or `@playwright/test` package your project already has.
+
+### Trim recordings
+
+Run `node <skill-dir>/scripts/trim-video.mjs demo.webm`, where `<skill-dir>` is the installed skill directory
+or `skills/playwright-presenter` in this repository. It cuts still stretches longer than 3 seconds to 3 seconds
+and shortens a still start to 1.5 seconds. By default, it writes an H.264 `demo.mp4` and deletes `demo.webm`.
+Add `--max-mb <MB>` to fit an attachment limit or `--format webm` to overwrite the WebM in place. The script
+requires a full `ffmpeg` installation on `PATH` since Playwright's bundled build lacks the required filters and encoders.
 
 ## Quick starts
 
