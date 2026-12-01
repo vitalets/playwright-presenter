@@ -6,13 +6,13 @@
 
 Agent skill and Playwright library for recording polished demo videos of web apps.
 
-Example prompt:
+**Example prompt:**
 
 ```text
 /playwright-presenter make a video of creating todo items.
 ```
 
-Generated video:
+**Generated video:**
 
 https://github.com/user-attachments/assets/ffe7abfd-2a7a-4f5d-ac77-3ad1ec57a13d
 
