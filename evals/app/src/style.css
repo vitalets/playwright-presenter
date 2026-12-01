@@ -10,6 +10,7 @@ body {
 }
 
 .card {
+  position: relative;
   max-width: 400px;
   margin: 0 auto;
   padding: 28px;
@@ -151,6 +152,50 @@ footer {
   margin: 8px 0 0;
   color: #b91c1c;
   font-size: 14px;
+}
+
+.about-link {
+  position: absolute;
+  top: 37px;
+  right: 28px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  font: 600 12px/1 Georgia, serif;
+  color: #6b7280;
+  text-decoration: none;
+  border: 1.5px solid #d1d5db;
+  border-radius: 50%;
+  transition:
+    color 0.15s,
+    border-color 0.15s;
+}
+
+.about-link:hover {
+  color: #2563eb;
+  border-color: #2563eb;
+}
+
+.about p {
+  margin: 0 0 20px;
+  line-height: 1.5;
+}
+
+.about dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.about dt {
+  color: #6b7280;
+}
+
+.about dd {
+  margin: 0;
 }
 
 li.empty {

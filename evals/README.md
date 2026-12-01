@@ -20,6 +20,14 @@ The scenario: prepopulate the list with 20 todos, so the scroll appears, and hig
 /playwright-presenter record a short walkthrough video showing the main features of evals/app.
 ```
 
+## Scenario: About page in a new tab
+
+The "About" link under the todo card opens `about.html` in a new tab, so the video has to follow the popup.
+
+```text
+/playwright-presenter in evals/app record a video checking the about page, opened from the main page.
+```
+
 ## Failed scenario
 
 With `?empty-after-first`, server returns empty list of todos, from the second request.
