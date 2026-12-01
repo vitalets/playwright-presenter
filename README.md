@@ -54,10 +54,14 @@ Everything except the request is optional; the agent infers the rest from your p
 Example prompt with inputs:
 
 ```text
-/playwright-presenter record adding and filtering todos at http://localhost:3000, 1920×1080, under 10 MB, save to docs/videos
+/playwright-presenter record creating and filtering todos
+- app: http://localhost:3000
+- screen: 1920×1080
+- max size 10 MB
+- save to docs/videos
 ```
 
-### Output artifacts
+### Output
 
 Each run writes its artifacts to the output dir:
 
@@ -203,13 +207,6 @@ Playwright's built-in [`page.screencast.showActions()`](https://playwright.dev/d
 (`video-show-actions` in playwright-cli) shows an arrow cursor and the locator of each action. That helps with
 debugging, but means little to viewers and has no captions. playwright-presenter adds a pointer and captions made for
 viewers, on top of Playwright's own recording and without touching the page.
-
-## Developing the skill
-
-`skills/playwright-presenter` is the released skill that `npx skills add` installs. Work on the next version in
-`skills-dev/playwright-presenter`, which the `skills` CLI doesn't scan, and test it with the [evals](evals/README.md).
-`npm run release:skill` copies it to `skills/` and sets `metadata.version` to the release date; review and commit the
-result.
 
 ## License
 
