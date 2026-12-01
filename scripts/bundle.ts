@@ -83,7 +83,7 @@ function buildCode(presenterCode: string): string {
 
 function buildInstalledMessage(): string {
   const helpers = [
-    'showPage(caption, page)',
+    'highlightPageHeading(caption, page)',
     'highlight(locator, caption, { issue, box })',
     'click(locator, caption)',
     'hover(locator, caption)',

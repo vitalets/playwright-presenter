@@ -230,11 +230,12 @@ var __presenter = (() => {
   function rippleHtml(id, x, y, color) {
     return `<style>@keyframes ${id} { from { transform: scale(.2); opacity: .9; } to { transform: scale(1); opacity: 0; } }</style><div style="position:absolute; left:${x - 28}px; top:${y - 28}px; width:56px; height:56px; border-radius:50%; background:${color}; animation:${id} 800ms ease-out both"></div>`;
   }
-  async function showPointer(stage) {
+  async function showPointer(stage, at) {
     const { cursor } = stage;
     if (cursor.overlay || stage.disposed) return;
     const { width, height } = await stage.viewport();
-    Object.assign(cursor, { x: width / 2, y: height / 2 });
+    if (at) Object.assign(cursor, { x: Math.min(Math.max(at.x, 0), width), y: Math.min(Math.max(at.y, 0), height) });
+    else Object.assign(cursor, { x: width / 2, y: height / 2 });
     cursor.overlay = await stage.show(cursorHtml(cursor.x, cursor.y));
   }
   async function moveTo(stage, x, y) {
@@ -401,7 +402,7 @@ var __presenter = (() => {
     return `Highlighted ${boxes.length} element(s).`;
   }
 
-  // src/page-header.ts
+  // src/page-heading.ts
   function mainHeadingInPage() {
     const covered = (el2, rect2) => {
       const x = rect2.x + rect2.width / 2;
@@ -424,7 +425,7 @@ var __presenter = (() => {
       positionFixed = getComputedStyle(a).position === "fixed";
     return { box: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }, positionFixed };
   }
-  async function showPage(stage, caption) {
+  async function highlightPageHeading(stage, caption) {
     await showPointer(stage);
     await pauseAtStart(stage);
     const heading = await stage.page.evaluate(mainHeadingInPage);
@@ -437,6 +438,23 @@ var __presenter = (() => {
     return "Shown.";
   }
 
+  // src/tabs-tracker.ts
+  function createTabsTracker() {
+    const recent = [];
+    const forget = (page) => {
+      const i = recent.indexOf(page);
+      if (i >= 0) recent.splice(i, 1);
+    };
+    return {
+      getActive: () => recent.at(-1),
+      activate(page) {
+        forget(page);
+        recent.push(page);
+      },
+      forget
+    };
+  }
+
   // src/index.ts
   var DEFAULTS = {
     highlight: { caption: "#facc15", fill: "rgba(250, 204, 21, .38)" },
@@ -447,7 +465,7 @@ var __presenter = (() => {
     fadeMs: 450,
     timeout: 2e4,
     startPauseMs: 500,
-    enabled: true
+    enabled: "auto"
   };
   function merge(settings, options) {
     const defined = (o) => Object.fromEntries(Object.entries(o ?? {}).filter(([, v]) => v !== void 0));
@@ -484,54 +502,109 @@ var __presenter = (() => {
       );
     return visible;
   }
-  async function createPresenter(page, options = {}) {
-    const stage = createStage(page, merge(DEFAULTS, options));
-    const enabled = () => stage.settings.enabled;
+  function isEnabled({ settings, page }) {
+    return settings.enabled === "auto" ? page.video() !== null : settings.enabled;
+  }
+  async function createPresenter(context, options = {}) {
+    let settings = merge(DEFAULTS, options);
+    const stages = /* @__PURE__ */ new Map();
+    const pointers = /* @__PURE__ */ new Map();
+    const tabs = createTabsTracker();
+    const addPage = (page) => {
+      const stage = createStage(page, settings);
+      stages.set(page, stage);
+      tabs.activate(page);
+      page.once("close", () => {
+        stages.delete(page);
+        pointers.delete(page);
+        tabs.forget(page);
+        void stage.dispose();
+      });
+      if (isEnabled(stage))
+        pointers.set(
+          page,
+          showPointerFromOpener(stage).catch(() => {
+          })
+        );
+      return stage;
+    };
+    const showPointerFromOpener = async (stage) => {
+      const opener = await stage.page.opener();
+      const from = opener && stages.get(opener)?.cursor;
+      await showPointer(stage, from?.overlay ? { x: from.x, y: from.y } : void 0);
+    };
+    const stageOf = async (page) => {
+      const stage = stages.get(page) ?? addPage(page);
+      tabs.activate(page);
+      await pointers.get(page);
+      return stage;
+    };
+    const onPage = (page) => void addPage(page);
+    context.on("page", onPage);
     const presenter = {
-      async showPage(caption) {
-        if (!enabled()) return "Skipped: the presenter is disabled.";
-        return await showPage(stage, caption);
+      async highlightPageHeading(caption, page = tabs.getActive()) {
+        if (!page) throw new Error("highlightPageHeading: the browser context has no open page");
+        const stage = await stageOf(page);
+        if (!isEnabled(stage)) return "Skipped: the presenter is disabled.";
+        return await highlightPageHeading(stage, caption);
       },
       async highlight(locator, caption, options2) {
+        const stage = await stageOf(locator.page());
         const visible = await visibleMatches(stage, "highlight", locator);
-        if (!enabled()) return `Highlighted ${await visible.count()} element(s).`;
+        if (!isEnabled(stage)) return `Highlighted ${await visible.count()} element(s).`;
         return await highlight(stage, locator, visible, caption, options2);
       },
       async click(locator, caption) {
+        const stage = await stageOf(locator.page());
         const visible = await exactlyOne(stage, "click", locator);
-        if (enabled()) return await click(stage, visible, caption);
+        if (isEnabled(stage)) return await click(stage, visible, caption);
         await visible.click();
         return "Clicked.";
       },
       async hover(locator, caption) {
+        const stage = await stageOf(locator.page());
         const visible = await exactlyOne(stage, "hover", locator);
-        if (enabled()) return await hover(stage, visible, caption);
+        if (isEnabled(stage)) return await hover(stage, visible, caption);
         await visible.hover();
         return "Hovered.";
       },
       async fill(locator, text, caption) {
+        const stage = await stageOf(locator.page());
         const visible = await exactlyOne(stage, "fill", locator);
-        if (enabled()) return await fill(stage, visible, text, caption);
+        if (isEnabled(stage)) return await fill(stage, visible, text, caption);
         await visible.fill(text);
         return "Filled.";
       },
       configure(options2) {
-        const wasEnabled = enabled();
-        stage.settings = merge(stage.settings, options2);
-        if (wasEnabled && !enabled()) {
-          const overlay = stage.cursor.overlay;
-          stage.cursor.overlay = null;
-          void disposeOverlay(overlay);
+        const wereEnabled = new Map([...stages.values()].map((stage) => [stage, isEnabled(stage)]));
+        settings = merge(settings, options2);
+        for (const [stage, wasEnabled] of wereEnabled) {
+          stage.settings = settings;
+          if (wasEnabled && !isEnabled(stage)) {
+            const overlay = stage.cursor.overlay;
+            stage.cursor.overlay = null;
+            void disposeOverlay(overlay);
+          }
         }
       },
-      dispose: () => stage.dispose()
+      async dispose() {
+        context.off("page", onPage);
+        await Promise.all([...stages.values()].map((stage) => stage.dispose()));
+      }
     };
-    if (enabled()) await showPointer(stage);
+    for (const page of context.pages()) addPage(page);
+    await Promise.all(pointers.values());
     return presenter;
   }
   return __toCommonJS(index_exports);
 })();
 await page.presenter?.dispose().catch(() => {});
-page.presenter = await __presenter.createPresenter(page);
-return "Installed page.presenter: showPage(caption), highlight(locator, caption, { issue, box }), click(locator, caption), hover(locator, caption), fill(locator, text, caption), configure(options).";
+const context = page.context();
+const presenter = await __presenter.createPresenter(context, { enabled: true });
+const attach = (p) => { p.presenter = presenter; };
+for (const p of context.pages()) attach(p);
+context.on('page', attach);
+const dispose = presenter.dispose;
+presenter.dispose = async () => { context.off('page', attach); await dispose(); };
+return "Installed page.presenter: highlightPageHeading(caption, page), highlight(locator, caption, { issue, box }), click(locator, caption), hover(locator, caption), fill(locator, text, caption), configure(options).";
 }

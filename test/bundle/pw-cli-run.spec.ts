@@ -24,7 +24,7 @@ test('runs the bundle with playwright cli run-code', async ({}, testInfo) => {
     const count = await cli.runCode(`async (page) => {
       const p = page.presenter;
       p.configure({ startPauseMs: 0, moveMs: 0, fadeMs: 0 });
-      await p.showPage('Invoice overview');
+      await p.highlightPageHeading('Invoice overview');
       await p.highlight(page.locator('.card'), 'Three invoices');
       await p.hover(page.getByRole('heading', { level: 1 }), 'Heading');
       await p.click(page.getByRole('button', { name: 'Approve' }), 'Approve');

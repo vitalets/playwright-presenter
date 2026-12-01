@@ -1,7 +1,7 @@
 import type { BrowserContext, Locator, Page } from 'playwright-core';
 import { DEFAULT_FONT } from './caption.js';
 import { type HighlightOptions, highlight } from './highlight.js';
-import { showPage } from './page-header.js';
+import { highlightPageHeading } from './page-heading.js';
 import { click, fill, hover, showPointer } from './pointer.js';
 import { createStage, disposeOverlay, type Palette, type Point, type Settings, type Stage } from './stage.js';
 import { createTabsTracker } from './tabs-tracker.js';
@@ -41,7 +41,7 @@ export type Presenter = {
    * Drag-selects the page's main heading, then shows the caption that tells viewers which page they are on. Without
    * `page`, it's the active page: the one opened last or the one the last helper acted on, whichever came later.
    */
-  showPage(caption?: string, page?: Page): Promise<string>;
+  highlightPageHeading(caption?: string, page?: Page): Promise<string>;
   /** Drags one selection over the area of all visible matches (scrolling along), then shows the caption. */
   highlight(locator: Locator, caption?: string, options?: HighlightOptions): Promise<string>;
   /**
@@ -170,11 +170,11 @@ export async function createPresenter(context: BrowserContext, options: Presente
   context.on('page', onPage);
 
   const presenter: Presenter = {
-    async showPage(caption, page = tabs.getActive()) {
-      if (!page) throw new Error('showPage: the browser context has no open page');
+    async highlightPageHeading(caption, page = tabs.getActive()) {
+      if (!page) throw new Error('highlightPageHeading: the browser context has no open page');
       const stage = await stageOf(page);
       if (!isEnabled(stage)) return 'Skipped: the presenter is disabled.';
-      return await showPage(stage, caption);
+      return await highlightPageHeading(stage, caption);
     },
 
     async highlight(locator, caption, options) {

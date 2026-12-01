@@ -73,8 +73,9 @@ their element the same way.
 
 **With Playwright MCP** instead of the CLI, the same steps apply: load the helpers by calling
 `browser_run_code_unsafe` with `{ "filename": "<skill-dir>/scripts/presenter.js" }`, then call them with
-`browser_run_code_unsafe` and `{ "code": "async (page) => { await page.presenter.showPage('Invoices page'); }" }`,
-and run the scenario with `{ "filename": "<scenario path>" }`.
+`browser_run_code_unsafe` and
+`{ "code": "async (page) => { await page.presenter.highlightPageHeading('Invoices page'); }" }`, and run the scenario
+with `{ "filename": "<scenario path>" }`.
 
 ## Presenter helpers
 
@@ -93,20 +94,20 @@ playwright-cli run-code --filename <skill-dir>/scripts/presenter.js
 All methods are async and return a short message. Call them with
 `playwright-cli run-code "async page => { … }"` (one line):
 
-| Method                                         | Example                                                                                             |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `showPage(caption, page?)` selects the heading | `await page.presenter.showPage('Invoices overview page')`                                           |
-| `highlight(locator, caption, options?)`        | `await page.presenter.highlight(page.getByRole('table'), '3 invoices pending')`                     |
-| … with a wrong value                           | `await page.presenter.highlight(page.getByText('Total: 0'), 'Total should be 75', { issue: true })` |
-| … an element without a box of its own          | `await page.presenter.highlight(page.locator('#summary'), 'Summary', { box: true })`                |
-| `click(locator, caption?)` moves, clicks       | `await page.presenter.click(page.getByRole('button', { name: 'Approve' }))`                         |
-| … saying why, before the click                 | `await page.presenter.click(page.getByRole('button', { name: 'Approve' }), 'Approve invoice 1002')` |
-| `hover(locator, caption?)`                     | `await page.presenter.hover(page.getByText('Help'))`                                                |
-| `fill(locator, text, caption?)`                | `await page.presenter.fill(page.getByLabel('Name'), 'Ada', 'Rename the customer')`                  |
-| `configure(options)`                           | `page.presenter.configure({ moveMs: 600, colors: { ripple: '#38bdf8' } })`                          |
+| Method                                                     | Example                                                                                             |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `highlightPageHeading(caption, page?)` selects the heading | `await page.presenter.highlightPageHeading('Invoices overview page')`                               |
+| `highlight(locator, caption, options?)`                    | `await page.presenter.highlight(page.getByRole('table'), '3 invoices pending')`                     |
+| … with a wrong value                                       | `await page.presenter.highlight(page.getByText('Total: 0'), 'Total should be 75', { issue: true })` |
+| … an element without a box of its own                      | `await page.presenter.highlight(page.locator('#summary'), 'Summary', { box: true })`                |
+| `click(locator, caption?)` moves, clicks                   | `await page.presenter.click(page.getByRole('button', { name: 'Approve' }))`                         |
+| … saying why, before the click                             | `await page.presenter.click(page.getByRole('button', { name: 'Approve' }), 'Approve invoice 1002')` |
+| `hover(locator, caption?)`                                 | `await page.presenter.hover(page.getByText('Help'))`                                                |
+| `fill(locator, text, caption?)`                            | `await page.presenter.fill(page.getByLabel('Name'), 'Ada', 'Rename the customer')`                  |
+| `configure(options)`                                       | `page.presenter.configure({ moveMs: 600, colors: { ripple: '#38bdf8' } })`                          |
 
-- `showPage(caption, page?)` drags a selection over the page's main heading and shows the caption, so viewers see
-  which page they're on. Pass the page when it's a new tab.
+- `highlightPageHeading(caption, page?)` drags a selection over the page's main heading and shows the caption, so
+  viewers see which page they're on. Pass the page when it's a new tab.
 - `highlight` drags one selection over the area of every element the locator matches (scrolling along when they
   don't fit on screen, and stopping a gap above the bottom), then shows the caption, and keeps the page still
   meanwhile. The caption goes above the selection when there's room, otherwise inside it when it's large enough,
@@ -233,7 +234,7 @@ write it down as the scenario, a script that step 3 runs without searching.
    checked locators, and `check` the check from point 5, for the steps that change the page. The titles say what
    each step does in plain words, like the steps of the plan. `step` numbers the steps, adds the step's number and
    title to an error, and the scenario returns the steps that ran with what their helpers returned (e.g.
-   `No heading found.` from `showPage`). Start the file with a two-line comment that names, in order, the
+   `No heading found.` from `highlightPageHeading`). Start the file with a two-line comment that names, in order, the
    `playwright-cli` commands expected to run before this file: `open`, `resize`, `state-load` when signing in,
    `goto`, `run-code (setup.js)` when there is a setup, and `run-code (presenter helpers)`. Only the command names,
    no values (sizes, URLs, file paths): they come from the inputs and the plan. Leave out the video commands (the
@@ -256,7 +257,7 @@ write it down as the scenario, a script that step 3 runs without searching.
 
      await step(
        'Show the Purchase Requisitions page',
-       () => page.presenter.showPage('Purchase Requisitions Overview page'),
+       () => page.presenter.highlightPageHeading('Purchase Requisitions Overview page'),
        async () => {
          await counter.waitFor({ timeout: 20000 });
          const n = await cards.count();
@@ -291,12 +292,12 @@ await step(
   },
   () => about.getByRole('heading', { name: 'About Todos' }).filter({ visible: true }).waitFor({ timeout: 20000 }),
 );
-await step('Show the About page', () => page.presenter.showPage('About page', about));
+await step('Show the About page', () => page.presenter.highlightPageHeading('About page', about));
 await step('Highlight the version', () => page.presenter.highlight(about.getByText('1.4.0'), 'Current version'));
 ```
 
 - Keep everything in one scenario file. Call the helpers through `page.presenter`, with locators from the new tab
-  (`about.getBy…`), and pass the tab to `showPage`.
+  (`about.getBy…`), and pass the tab to `highlightPageHeading`.
 - While exploring, `tab-list` and `tab-select <n>` switch the tab that `run-code` and `snapshot` see: after
   `tab-select 1`, `page` in `run-code` is the new tab, and `page.presenter` works there too.
 - Once the video moves to a new tab, it stays there: don't close the tab or go back to an earlier one. Each tab
@@ -315,10 +316,10 @@ Write the scenario in step 2 by the rules for the video below, then record it he
 Use the helpers for everything in the video. Don't use the CLI's `click`, `fill` and `hover` commands while
 recording: viewers wouldn't see the pointer.
 
-Call `showPage('<caption>')` right after the first page opens and after each navigation. The caption names the
-page for a viewer who doesn't know the app: the heading plus "page" when it says that already (e.g. "Purchase
-Requisitions Overview page"), or a short description when the heading alone doesn't (e.g. "PR details page" for a
-heading that is just an ID). Choose whichever gives viewers more context.
+Call `highlightPageHeading('<caption>')` right after the first page opens and after each navigation. The caption
+names the page for a viewer who doesn't know the app: the heading plus "page" when it says that already (e.g.
+"Purchase Requisitions Overview page"), or a short description when the heading alone doesn't (e.g. "PR details page"
+for a heading that is just an ID). Choose whichever gives viewers more context.
 
 The helpers scroll smoothly to off-screen elements themselves, and only then, just far enough to show them: an
 element already on screen stays put, with its caption on whichever side has room. **Scroll only when the next

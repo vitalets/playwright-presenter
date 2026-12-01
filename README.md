@@ -95,7 +95,7 @@ test.use({ video: 'on' });
 test('approve an invoice', async ({ page, context }) => {
   const presenter = await createPresenter(context);
   await page.goto('/invoices');
-  await presenter.showPage('Invoices overview page');
+  await presenter.highlightPageHeading('Invoices overview page');
   await presenter.highlight(page.getByRole('table'), 'Pending approvals');
   await presenter.click(page.getByRole('button', { name: 'Approve' }));
 });
@@ -116,11 +116,11 @@ the pointer starts where it was on that page, e.g. on the clicked link. See [opt
 const opened = page.waitForEvent('popup');
 await presenter.click(page.getByRole('link', { name: 'About' }));
 const about = await opened;
-await presenter.showPage('About page');
+await presenter.highlightPageHeading('About page');
 await presenter.highlight(about.getByText('Version'), 'Current version');
 ```
 
-### `showPage(caption?, page?)`
+### `highlightPageHeading(caption?, page?)`
 
 Highlights the page's main heading with a caption, e.g. `'Invoices overview page'`. Without `page`, it's the active
 page: the one opened last or the one the last helper acted on, whichever came later.
