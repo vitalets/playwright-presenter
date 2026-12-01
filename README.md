@@ -88,12 +88,12 @@ Requires Playwright 1.59+.
 
 ```ts
 import { test } from '@playwright/test';
-import { createPresenter } from 'playwright-presenter';
+import { Presenter } from 'playwright-presenter';
 
 test.use({ video: 'on' });
 
 test('add a todo', async ({ page, context }) => {
-  const presenter = await createPresenter(context);
+  const presenter = new Presenter(context);
   await page.goto('/');
   await presenter.highlightPageHeading('Todos page');
   await presenter.fill(page.getByPlaceholder('What needs to be done?'), 'Buy milk');
@@ -107,14 +107,14 @@ always show them, pass `{ enabled: true }`; other [options](#options) go there t
 
 ## API
 
-### `createPresenter(context, options?)`
+### `new Presenter(context, options?)`
 
 Creates a presenter for the pages of the browser context, including the ones opened later (e.g. a link that opens a
 new tab), and shows a pointer on each. Helpers act on the page of their locator. On a page opened from another one,
 the pointer starts where it was on that page, e.g. on the clicked link. See [options](#options).
 
 ```ts
-const presenter = await createPresenter(context, { moveMs: 600 });
+const presenter = new Presenter(context, { moveMs: 600 });
 ```
 
 ### `highlightPageHeading(caption?, page?)`

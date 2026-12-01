@@ -2,7 +2,7 @@
 
 import type { Locator } from 'playwright-core';
 import { CAPTION_ROOM } from './caption.js';
-import type { PresenterState } from './state.js';
+import type { PresenterPage } from './presenter-page.js';
 import type { Box } from './types.js';
 
 /**
@@ -68,15 +68,15 @@ export function scrollAlongInPage(args: {
   });
 }
 
-const getScrollY = (state: PresenterState) => state.page.evaluate(() => window.scrollY);
+const getScrollY = (presenterPage: PresenterPage) => presenterPage.page.evaluate(() => window.scrollY);
 
-async function smoothScrollBy(state: PresenterState, delta: number): Promise<number> {
-  const before = await getScrollY(state);
-  await state.page.evaluate((d) => {
+async function smoothScrollBy(presenterPage: PresenterPage, delta: number): Promise<number> {
+  const before = await getScrollY(presenterPage);
+  await presenterPage.page.evaluate((d) => {
     window.scrollBy({ top: d, behavior: 'smooth' });
   }, delta);
-  await state.wait(900);
-  return (await getScrollY(state)) - before;
+  await presenterPage.wait(900);
+  return (await getScrollY(presenterPage)) - before;
 }
 
 /**
@@ -103,12 +103,12 @@ export async function isPositionFixed(locator: Locator): Promise<boolean> {
  * Smoothly scrolls the element just into view, unless it's already fully visible or `isPositionFixed`. Content in a
  * fixed element's own scrollable body isn't scrolled into view yet.
  */
-export async function scrollTo(state: PresenterState, locator: Locator, method: string): Promise<void> {
+export async function scrollTo(presenterPage: PresenterPage, locator: Locator, method: string): Promise<void> {
   if (await isPositionFixed(locator)) return;
   const box = await locator.boundingBox();
   if (!box) throw new Error(`${method}: ${locator.toString()} has no bounding box`);
-  const delta = scrollDeltaForBox(box, (await state.viewport()).height, await state.topInset());
-  if (delta) await smoothScrollBy(state, delta);
+  const delta = scrollDeltaForBox(box, (await presenterPage.viewport()).height, await presenterPage.topInset());
+  if (delta) await smoothScrollBy(presenterPage, delta);
 }
 
 /**
@@ -116,14 +116,19 @@ export async function scrollTo(state: PresenterState, locator: Locator, method: 
  * Returns the moved area.
  */
 export async function scrollToArea(
-  state: PresenterState,
+  presenterPage: PresenterPage,
   area: Box,
   captionRoom: number,
   positionFixed: boolean,
 ): Promise<Box> {
   if (positionFixed) return area;
-  const delta = scrollDeltaForArea(area, (await state.viewport()).height, await state.topInset(), captionRoom);
+  const delta = scrollDeltaForArea(
+    area,
+    (await presenterPage.viewport()).height,
+    await presenterPage.topInset(),
+    captionRoom,
+  );
   if (!delta) return area;
-  const scrolled = await smoothScrollBy(state, delta);
+  const scrolled = await smoothScrollBy(presenterPage, delta);
   return { ...area, y: area.y - scrolled };
 }

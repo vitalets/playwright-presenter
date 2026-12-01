@@ -2,11 +2,11 @@
 
 import type { Locator } from 'playwright-core';
 import { CAPTION_ROOM, holdTime, showCaption } from './caption.js';
-import { pauseAtStart } from './pause-at-start.js';
 import { cursorHtml, moveTo, showPointer } from './pointer.js';
+import type { PresenterPage } from './presenter-page.js';
 import { END_GAP, isPositionFixed, scrollAlongInPage, scrollToArea } from './scrolling.js';
-import { disposeOverlay, type PresenterState } from './state.js';
 import type { Box, Palette } from './types.js';
+import { disposeOverlay } from './utils.js';
 
 export type HighlightOptions = {
   /** `'error'` paints selection and caption red, for an element showing a wrong value. Default `'normal'`. */
@@ -163,17 +163,17 @@ async function boxesOf(visible: Locator, box: boolean): Promise<Box[]> {
  * coordinates.
  */
 async function dragSelect(
-  state: PresenterState,
+  presenterPage: PresenterPage,
   area: Box,
   fadeOutAfter: number,
   colors: Palette,
   positionFixed: boolean,
 ): Promise<Box> {
-  const { cursor, options, page } = state;
-  await moveTo(state, area.x, area.y);
-  await state.wait(150);
-  const { height } = await state.viewport();
-  const inset = await state.topInset();
+  const { cursor, options, page } = presenterPage;
+  await moveTo(presenterPage, area.x, area.y);
+  await presenterPage.wait(150);
+  const { height } = await presenterPage.viewport();
+  const inset = await presenterPage.topInset();
   const { scroll0, maxScroll } = await page.evaluate((positionFixed) => {
     const scroll0 = window.scrollY;
     return { scroll0, maxScroll: positionFixed ? scroll0 : document.documentElement.scrollHeight - innerHeight };
@@ -185,7 +185,9 @@ async function dragSelect(
   const steps = Array.from({ length: 61 }, (_, i) => [i / 60, dragState(i / 60, context)] as [number, DragState]);
   const end = dragState(1, context);
   const fadeDelay = ms + Math.max(0, fadeOutAfter - options.fadeMs);
-  const drag = state.show(dragHtml(state.nextId('drag'), area, steps, ms, fadeDelay, options.fadeMs, colors));
+  const drag = presenterPage.show(
+    dragHtml(presenterPage.nextId('drag'), area, steps, ms, fadeDelay, options.fadeMs, colors),
+  );
   const scrolling =
     end.scroll > scroll0
       ? page.evaluate(scrollAlongInPage, {
@@ -197,14 +199,14 @@ async function dragSelect(
           height,
           endGap: END_GAP,
         })
-      : state.wait(ms);
+      : presenterPage.wait(ms);
   const overlay = await drag;
   await disposeOverlay(cursor.overlay);
   await scrolling;
-  cursor.overlay = await state.show(cursorHtml(end.x, end.y));
+  cursor.overlay = await presenterPage.show(cursorHtml(end.x, end.y));
   Object.assign(cursor, { x: end.x, y: end.y });
   // The drag overlay also holds the pointer during the drag, which the static one above now replaces.
-  state.removeAfter(overlay, fadeDelay - ms + options.fadeMs + 50);
+  presenterPage.removeAfter(overlay, fadeDelay - ms + options.fadeMs + 50);
   return { x: area.x, y: end.top, width: area.width, height: end.y - end.top };
 }
 
@@ -213,34 +215,34 @@ async function dragSelect(
  * the caption, if any. Returns how long the caption stays on screen; it doesn't wait for that.
  */
 export async function selectBoxes(
-  state: PresenterState,
+  presenterPage: PresenterPage,
   boxes: Box[],
   caption: string | undefined,
   colors: Palette,
   positionFixed: boolean,
 ) {
-  const area = await scrollToArea(state, areaOf(boxes), caption ? CAPTION_ROOM : 0, positionFixed);
+  const area = await scrollToArea(presenterPage, areaOf(boxes), caption ? CAPTION_ROOM : 0, positionFixed);
   const holdMs = holdTime(caption);
-  const selected = await dragSelect(state, area, holdMs, colors, positionFixed);
-  if (caption) await showCaption(state, caption, [selected], colors, holdMs);
+  const selected = await dragSelect(presenterPage, area, holdMs, colors, positionFixed);
+  if (caption) await showCaption(presenterPage, caption, [selected], colors, holdMs);
   return holdMs;
 }
 
 /** Highlights the visible matches of `locator`. */
 export async function highlight(
-  state: PresenterState,
+  presenterPage: PresenterPage,
   locator: Locator,
   visible: Locator,
   caption?: string,
   { style = 'normal', box = false }: HighlightOptions = {},
 ): Promise<string> {
-  await showPointer(state);
-  await pauseAtStart(state);
+  await showPointer(presenterPage);
+  await presenterPage.pauseAtStart();
   const boxes = await boxesOf(visible, box);
   if (!boxes.length) throw new Error(`highlight: no visible element matches ${locator.toString()}`);
-  const { options } = state;
+  const { options } = presenterPage;
   const colors = style === 'error' ? options.error : options.highlight;
-  const holdMs = await selectBoxes(state, boxes, caption, colors, await isPositionFixed(visible));
-  await state.wait(holdMs + 500);
+  const holdMs = await selectBoxes(presenterPage, boxes, caption, colors, await isPositionFixed(visible));
+  await presenterPage.wait(holdMs + 500);
   return `Highlighted ${boxes.length} element(s).`;
 }

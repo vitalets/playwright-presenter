@@ -1,6 +1,6 @@
 /** Captions: where they go next to a selection, how they look, and how long they stay on screen. */
 
-import type { PresenterState } from './state.js';
+import type { PresenterPage } from './presenter-page.js';
 import type { Box, Palette, Point, Size } from './types.js';
 import { escapeHtml } from './utils.js';
 
@@ -115,26 +115,26 @@ export function captionHtml(
  * Linux runners may have no sans-serif system font. Use the site's own (already loaded) font first; overlays live in
  * the page, so its @font-face rules apply. Read per caption, as the page may have navigated since.
  */
-async function captionFont(state: PresenterState): Promise<string> {
-  const site = await state.page
+async function captionFont(presenterPage: PresenterPage): Promise<string> {
+  const site = await presenterPage.page
     .evaluate(() => getComputedStyle(document.body).fontFamily)
     .then((font) => (font ? `${font.replace(/"/g, "'")}, ` : ''))
     .catch(() => '');
-  return site + state.options.font;
+  return site + presenterPage.options.font;
 }
 
 /** Shows the caption next to the boxes, fading in and out within `ms`. Doesn't wait. */
 export async function showCaption(
-  state: PresenterState,
+  presenterPage: PresenterPage,
   caption: string,
   boxes: Box[],
   colors: Palette,
   ms: number,
 ): Promise<void> {
-  const spot = captionPlacement(caption.length, boxes, await state.viewport(), await state.topInset());
-  const font = await captionFont(state);
-  const id = state.nextId('fade');
+  const spot = captionPlacement(caption.length, boxes, await presenterPage.viewport(), await presenterPage.topInset());
+  const font = await captionFont(presenterPage);
+  const id = presenterPage.nextId('fade');
   const html = captionHtml(caption, spot, colors, font, `${id}-rise`);
-  const overlay = await state.show(fadedHtml(id, html, ms, state.options.fadeMs));
-  state.removeAfter(overlay, ms);
+  const overlay = await presenterPage.show(fadedHtml(id, html, ms, presenterPage.options.fadeMs));
+  presenterPage.removeAfter(overlay, ms);
 }

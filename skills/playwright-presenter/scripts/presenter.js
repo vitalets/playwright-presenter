@@ -23,13 +23,42 @@ var __presenter = (() => {
   // src/index.ts
   var index_exports = {};
   __export(index_exports, {
-    createPresenter: () => createPresenter
+    Presenter: () => Presenter
   });
+
+  // src/options.ts
+  var DEFAULT_FONT = "system-ui, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif";
+  var DEFAULTS = {
+    highlight: { caption: "#facc15", fill: "rgba(250, 204, 21, .38)" },
+    error: { caption: "#f87171", fill: "rgba(248, 113, 113, .38)" },
+    ripple: void 0,
+    font: DEFAULT_FONT,
+    moveMs: 800,
+    fadeMs: 450,
+    timeout: 2e4,
+    startPauseMs: 500,
+    enabled: "auto"
+  };
+  function resolveOptions(base, options) {
+    const defined = (o) => Object.fromEntries(Object.entries(o ?? {}).filter(([, v]) => v !== void 0));
+    const { colors, ...rest } = options;
+    return {
+      ...base,
+      ...defined(rest),
+      highlight: { ...base.highlight, ...defined(colors?.highlight) },
+      error: { ...base.error, ...defined(colors?.error) },
+      ripple: colors?.ripple ?? base.ripple
+    };
+  }
 
   // src/utils.ts
   var plural = (n, word) => `${n} ${word}${n === 1 ? "" : word.endsWith("h") ? "es" : "s"}`;
   function escapeHtml(text) {
     return text.replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c] ?? c);
+  }
+  async function disposeOverlay(overlay) {
+    if (overlay) await overlay.dispose().catch(() => {
+    });
   }
 
   // src/caption.ts
@@ -83,24 +112,17 @@ var __presenter = (() => {
     const style = `position:absolute; padding:8px 16px; font:600 20px/28px ${font}; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,.3); max-width:${spot.maxWidth}px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; background:${palette.caption}; color:#111827;`;
     return `<div class="${riseClass}" style="${style} left:${spot.x}px; top:${spot.y}px">${escapeHtml(caption)}</div>`;
   }
-  async function captionFont(state) {
-    const site = await state.page.evaluate(() => getComputedStyle(document.body).fontFamily).then((font) => font ? `${font.replace(/"/g, "'")}, ` : "").catch(() => "");
-    return site + state.options.font;
+  async function captionFont(presenterPage) {
+    const site = await presenterPage.page.evaluate(() => getComputedStyle(document.body).fontFamily).then((font) => font ? `${font.replace(/"/g, "'")}, ` : "").catch(() => "");
+    return site + presenterPage.options.font;
   }
-  async function showCaption(state, caption, boxes, colors, ms) {
-    const spot = captionPlacement(caption.length, boxes, await state.viewport(), await state.topInset());
-    const font = await captionFont(state);
-    const id = state.nextId("fade");
+  async function showCaption(presenterPage, caption, boxes, colors, ms) {
+    const spot = captionPlacement(caption.length, boxes, await presenterPage.viewport(), await presenterPage.topInset());
+    const font = await captionFont(presenterPage);
+    const id = presenterPage.nextId("fade");
     const html = captionHtml(caption, spot, colors, font, `${id}-rise`);
-    const overlay = await state.show(fadedHtml(id, html, ms, state.options.fadeMs));
-    state.removeAfter(overlay, ms);
-  }
-
-  // src/pause-at-start.ts
-  async function pauseAtStart(state) {
-    if (state.started) return;
-    state.started = true;
-    await state.wait(state.options.startPauseMs);
+    const overlay = await presenterPage.show(fadedHtml(id, html, ms, presenterPage.options.fadeMs));
+    presenterPage.removeAfter(overlay, ms);
   }
 
   // src/scrolling.ts
@@ -134,14 +156,14 @@ var __presenter = (() => {
       requestAnimationFrame(frame);
     });
   }
-  var getScrollY = (state) => state.page.evaluate(() => window.scrollY);
-  async function smoothScrollBy(state, delta) {
-    const before = await getScrollY(state);
-    await state.page.evaluate((d) => {
+  var getScrollY = (presenterPage) => presenterPage.page.evaluate(() => window.scrollY);
+  async function smoothScrollBy(presenterPage, delta) {
+    const before = await getScrollY(presenterPage);
+    await presenterPage.page.evaluate((d) => {
       window.scrollBy({ top: d, behavior: "smooth" });
     }, delta);
-    await state.wait(900);
-    return await getScrollY(state) - before;
+    await presenterPage.wait(900);
+    return await getScrollY(presenterPage) - before;
   }
   function positionFixedInPage(elements) {
     return elements.length > 0 && elements.every((el) => {
@@ -153,70 +175,24 @@ var __presenter = (() => {
   async function isPositionFixed(locator) {
     return await locator.evaluateAll(positionFixedInPage);
   }
-  async function scrollTo(state, locator, method) {
+  async function scrollTo(presenterPage, locator, method) {
     if (await isPositionFixed(locator)) return;
     const box = await locator.boundingBox();
     if (!box) throw new Error(`${method}: ${locator.toString()} has no bounding box`);
-    const delta = scrollDeltaForBox(box, (await state.viewport()).height, await state.topInset());
-    if (delta) await smoothScrollBy(state, delta);
+    const delta = scrollDeltaForBox(box, (await presenterPage.viewport()).height, await presenterPage.topInset());
+    if (delta) await smoothScrollBy(presenterPage, delta);
   }
-  async function scrollToArea(state, area, captionRoom, positionFixed) {
+  async function scrollToArea(presenterPage, area, captionRoom, positionFixed) {
     if (positionFixed) return area;
-    const delta = scrollDeltaForArea(area, (await state.viewport()).height, await state.topInset(), captionRoom);
+    const delta = scrollDeltaForArea(
+      area,
+      (await presenterPage.viewport()).height,
+      await presenterPage.topInset(),
+      captionRoom
+    );
     if (!delta) return area;
-    const scrolled = await smoothScrollBy(state, delta);
+    const scrolled = await smoothScrollBy(presenterPage, delta);
     return { ...area, y: area.y - scrolled };
-  }
-
-  // src/state.ts
-  async function disposeOverlay(overlay) {
-    if (overlay) await overlay.dispose().catch(() => {
-    });
-  }
-  function topInsetInPage() {
-    let bottom = 0;
-    for (const el of document.elementsFromPoint(innerWidth / 2, 1)) {
-      const { position } = getComputedStyle(el);
-      if (position !== "fixed" && position !== "sticky") continue;
-      const rect = el.getBoundingClientRect();
-      if (rect.height >= innerHeight / 2) break;
-      bottom = Math.max(bottom, rect.bottom);
-    }
-    return bottom;
-  }
-  function createPresenterState(page, options) {
-    const instance = Math.random().toString(36).slice(2, 8);
-    let counter = 0;
-    const pending = /* @__PURE__ */ new Map();
-    const state = {
-      page,
-      options,
-      cursor: { x: 0, y: 0, overlay: null },
-      started: false,
-      disposed: false,
-      nextId: (kind) => `pw-presenter-${instance}-${kind}-${++counter}`,
-      // Overlays are shown without `duration` and removed by us: with a duration, `showOverlay` only returns after it ends.
-      show: (html) => page.screencast.showOverlay(html),
-      removeAfter(overlay, ms) {
-        const timer = setTimeout(() => {
-          pending.delete(timer);
-          void disposeOverlay(overlay);
-        }, ms);
-        pending.set(timer, overlay);
-      },
-      wait: (ms) => page.waitForTimeout(ms),
-      viewport: () => page.evaluate(() => ({ width: innerWidth, height: innerHeight })),
-      topInset: () => page.evaluate(topInsetInPage),
-      async dispose() {
-        state.disposed = true;
-        const overlays = [...pending.values(), state.cursor.overlay];
-        for (const timer of pending.keys()) clearTimeout(timer);
-        pending.clear();
-        state.cursor.overlay = null;
-        await Promise.all(overlays.map(disposeOverlay));
-      }
-    };
-    return state;
   }
 
   // src/pointer.ts
@@ -231,62 +207,62 @@ var __presenter = (() => {
   function rippleHtml(id, x, y, color) {
     return `<style>@keyframes ${id} { from { transform: scale(.2); opacity: .9; } to { transform: scale(1); opacity: 0; } }</style><div style="position:absolute; left:${x - 28}px; top:${y - 28}px; width:56px; height:56px; border-radius:50%; background:${color}; animation:${id} 800ms ease-out both"></div>`;
   }
-  async function showPointer(state, at) {
-    const { cursor } = state;
-    if (cursor.overlay || state.disposed) return;
-    const { width, height } = await state.viewport();
+  async function showPointer(presenterPage, at) {
+    const { cursor } = presenterPage;
+    if (cursor.overlay || presenterPage.disposed) return;
+    const { width, height } = await presenterPage.viewport();
     if (at) Object.assign(cursor, { x: Math.min(Math.max(at.x, 0), width), y: Math.min(Math.max(at.y, 0), height) });
     else Object.assign(cursor, { x: width / 2, y: height / 2 });
-    cursor.overlay = await state.show(cursorHtml(cursor.x, cursor.y));
+    cursor.overlay = await presenterPage.show(cursorHtml(cursor.x, cursor.y));
   }
-  async function moveTo(state, x, y) {
-    const { cursor, options } = state;
-    await showPointer(state);
-    const moving = await state.show(moveHtml(state.nextId("move"), cursor, { x, y }, options.moveMs));
+  async function moveTo(presenterPage, x, y) {
+    const { cursor, options } = presenterPage;
+    await showPointer(presenterPage);
+    const moving = await presenterPage.show(moveHtml(presenterPage.nextId("move"), cursor, { x, y }, options.moveMs));
     await disposeOverlay(cursor.overlay);
-    await state.wait(options.moveMs);
-    cursor.overlay = await state.show(cursorHtml(x, y));
+    await presenterPage.wait(options.moveMs);
+    cursor.overlay = await presenterPage.show(cursorHtml(x, y));
     await disposeOverlay(moving);
     Object.assign(cursor, { x, y });
   }
-  async function pointAt(state, visible, method, caption) {
-    await scrollTo(state, visible, method);
+  async function pointAt(presenterPage, visible, method, caption) {
+    await scrollTo(presenterPage, visible, method);
     const box = await visible.boundingBox();
     if (!box) throw new Error(`${method}: ${visible.toString()} has no bounding box`);
-    await moveTo(state, box.x + box.width / 2, box.y + box.height / 2);
-    await state.wait(300);
+    await moveTo(presenterPage, box.x + box.width / 2, box.y + box.height / 2);
+    await presenterPage.wait(300);
     if (!caption) return;
     const holdMs = holdTime(caption);
-    await showCaption(state, caption, [box], state.options.highlight, holdMs);
-    await state.wait(holdMs);
+    await showCaption(presenterPage, caption, [box], presenterPage.options.highlight, holdMs);
+    await presenterPage.wait(holdMs);
   }
-  async function click(state, visible, caption) {
-    const { cursor, options } = state;
-    await showPointer(state);
-    await pauseAtStart(state);
-    await pointAt(state, visible, "click", caption);
-    const ripple = await state.show(
-      rippleHtml(state.nextId("ripple"), cursor.x, cursor.y, options.ripple ?? options.highlight.caption)
+  async function click(presenterPage, visible, caption) {
+    const { cursor, options } = presenterPage;
+    await showPointer(presenterPage);
+    await presenterPage.pauseAtStart();
+    await pointAt(presenterPage, visible, "click", caption);
+    const ripple = await presenterPage.show(
+      rippleHtml(presenterPage.nextId("ripple"), cursor.x, cursor.y, options.ripple ?? options.highlight.caption)
     );
-    state.removeAfter(ripple, 850);
-    await state.wait(200);
+    presenterPage.removeAfter(ripple, 850);
+    await presenterPage.wait(200);
     await visible.click();
-    await state.wait(900);
+    await presenterPage.wait(900);
     return "Clicked.";
   }
-  async function hover(state, visible, caption) {
-    await showPointer(state);
-    await pauseAtStart(state);
-    await pointAt(state, visible, "hover", caption);
+  async function hover(presenterPage, visible, caption) {
+    await showPointer(presenterPage);
+    await presenterPage.pauseAtStart();
+    await pointAt(presenterPage, visible, "hover", caption);
     await visible.hover();
-    await state.wait(900);
+    await presenterPage.wait(900);
     return "Hovered.";
   }
-  async function fill(state, visible, text, caption) {
-    await click(state, visible, caption);
+  async function fill(presenterPage, visible, text, caption) {
+    await click(presenterPage, visible, caption);
     await visible.fill("");
     await visible.pressSequentially(text, { delay: 100 });
-    await state.wait(900);
+    await presenterPage.wait(900);
     return "Filled.";
   }
 
@@ -351,12 +327,12 @@ var __presenter = (() => {
     }
     return boxes;
   }
-  async function dragSelect(state, area, fadeOutAfter, colors, positionFixed) {
-    const { cursor, options, page } = state;
-    await moveTo(state, area.x, area.y);
-    await state.wait(150);
-    const { height } = await state.viewport();
-    const inset = await state.topInset();
+  async function dragSelect(presenterPage, area, fadeOutAfter, colors, positionFixed) {
+    const { cursor, options, page } = presenterPage;
+    await moveTo(presenterPage, area.x, area.y);
+    await presenterPage.wait(150);
+    const { height } = await presenterPage.viewport();
+    const inset = await presenterPage.topInset();
     const { scroll0, maxScroll } = await page.evaluate((positionFixed2) => {
       const scroll02 = window.scrollY;
       return { scroll0: scroll02, maxScroll: positionFixed2 ? scroll02 : document.documentElement.scrollHeight - innerHeight };
@@ -366,7 +342,9 @@ var __presenter = (() => {
     const steps = Array.from({ length: 61 }, (_, i) => [i / 60, dragState(i / 60, context)]);
     const end = dragState(1, context);
     const fadeDelay = ms + Math.max(0, fadeOutAfter - options.fadeMs);
-    const drag = state.show(dragHtml(state.nextId("drag"), area, steps, ms, fadeDelay, options.fadeMs, colors));
+    const drag = presenterPage.show(
+      dragHtml(presenterPage.nextId("drag"), area, steps, ms, fadeDelay, options.fadeMs, colors)
+    );
     const scrolling = end.scroll > scroll0 ? page.evaluate(scrollAlongInPage, {
       scroll0,
       maxScroll,
@@ -375,57 +353,32 @@ var __presenter = (() => {
       areaHeight: area.height,
       height,
       endGap: END_GAP
-    }) : state.wait(ms);
+    }) : presenterPage.wait(ms);
     const overlay = await drag;
     await disposeOverlay(cursor.overlay);
     await scrolling;
-    cursor.overlay = await state.show(cursorHtml(end.x, end.y));
+    cursor.overlay = await presenterPage.show(cursorHtml(end.x, end.y));
     Object.assign(cursor, { x: end.x, y: end.y });
-    state.removeAfter(overlay, fadeDelay - ms + options.fadeMs + 50);
+    presenterPage.removeAfter(overlay, fadeDelay - ms + options.fadeMs + 50);
     return { x: area.x, y: end.top, width: area.width, height: end.y - end.top };
   }
-  async function selectBoxes(state, boxes, caption, colors, positionFixed) {
-    const area = await scrollToArea(state, areaOf(boxes), caption ? CAPTION_ROOM : 0, positionFixed);
+  async function selectBoxes(presenterPage, boxes, caption, colors, positionFixed) {
+    const area = await scrollToArea(presenterPage, areaOf(boxes), caption ? CAPTION_ROOM : 0, positionFixed);
     const holdMs = holdTime(caption);
-    const selected = await dragSelect(state, area, holdMs, colors, positionFixed);
-    if (caption) await showCaption(state, caption, [selected], colors, holdMs);
+    const selected = await dragSelect(presenterPage, area, holdMs, colors, positionFixed);
+    if (caption) await showCaption(presenterPage, caption, [selected], colors, holdMs);
     return holdMs;
   }
-  async function highlight(state, locator, visible, caption, { style = "normal", box = false } = {}) {
-    await showPointer(state);
-    await pauseAtStart(state);
+  async function highlight(presenterPage, locator, visible, caption, { style = "normal", box = false } = {}) {
+    await showPointer(presenterPage);
+    await presenterPage.pauseAtStart();
     const boxes = await boxesOf(visible, box);
     if (!boxes.length) throw new Error(`highlight: no visible element matches ${locator.toString()}`);
-    const { options } = state;
+    const { options } = presenterPage;
     const colors = style === "error" ? options.error : options.highlight;
-    const holdMs = await selectBoxes(state, boxes, caption, colors, await isPositionFixed(visible));
-    await state.wait(holdMs + 500);
+    const holdMs = await selectBoxes(presenterPage, boxes, caption, colors, await isPositionFixed(visible));
+    await presenterPage.wait(holdMs + 500);
     return `Highlighted ${boxes.length} element(s).`;
-  }
-
-  // src/options.ts
-  var DEFAULT_FONT = "system-ui, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif";
-  var DEFAULTS = {
-    highlight: { caption: "#facc15", fill: "rgba(250, 204, 21, .38)" },
-    error: { caption: "#f87171", fill: "rgba(248, 113, 113, .38)" },
-    ripple: void 0,
-    font: DEFAULT_FONT,
-    moveMs: 800,
-    fadeMs: 450,
-    timeout: 2e4,
-    startPauseMs: 500,
-    enabled: "auto"
-  };
-  function resolveOptions(base, options) {
-    const defined = (o) => Object.fromEntries(Object.entries(o ?? {}).filter(([, v]) => v !== void 0));
-    const { colors, ...rest } = options;
-    return {
-      ...base,
-      ...defined(rest),
-      highlight: { ...base.highlight, ...defined(colors?.highlight) },
-      error: { ...base.error, ...defined(colors?.error) },
-      ripple: colors?.ripple ?? base.ripple
-    };
   }
 
   // src/page-heading.ts
@@ -451,164 +404,286 @@ var __presenter = (() => {
       positionFixed = getComputedStyle(a).position === "fixed";
     return { box: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }, positionFixed };
   }
-  async function highlightPageHeading(state, caption) {
-    await showPointer(state);
-    await pauseAtStart(state);
-    const heading = await state.page.evaluate(mainHeadingInPage);
+  async function highlightPageHeading(presenterPage, caption) {
+    await showPointer(presenterPage);
+    await presenterPage.pauseAtStart();
+    const heading = await presenterPage.page.evaluate(mainHeadingInPage);
     if (!heading) {
-      await state.wait(1500);
+      await presenterPage.wait(1500);
       return "No heading found.";
     }
-    const holdMs = await selectBoxes(state, [heading.box], caption, state.options.highlight, heading.positionFixed);
-    await state.wait(holdMs + 300);
+    const holdMs = await selectBoxes(
+      presenterPage,
+      [heading.box],
+      caption,
+      presenterPage.options.highlight,
+      heading.positionFixed
+    );
+    await presenterPage.wait(holdMs + 300);
     return "Shown.";
   }
 
-  // src/tabs-tracker.ts
-  function createTabsTracker() {
-    const recent = [];
-    const forget = (page) => {
-      const i = recent.indexOf(page);
-      if (i >= 0) recent.splice(i, 1);
-    };
-    return {
-      getActive: () => recent.at(-1),
-      activate(page) {
-        forget(page);
-        recent.push(page);
-      },
-      forget
-    };
+  // src/presenter-page.ts
+  var PresenterPage = class {
+    page;
+    options;
+    /**
+     * The hand pointer. It's always on screen: each new overlay is shown before the previous one is removed, so it never
+     * flickers.
+     */
+    cursor = { x: 0, y: 0, overlay: null };
+    disposed = false;
+    #started = false;
+    #counter = 0;
+    #pending = /* @__PURE__ */ new Map();
+    /** The pointer being shown on a page that just opened: a helper waits for it, so it isn't shown twice. */
+    #firstPointer;
+    constructor(page, options) {
+      this.page = page;
+      this.options = options;
+    }
+    get enabled() {
+      return this.options.enabled === "auto" ? this.page.video() !== null : this.options.enabled;
+    }
+    /** Shows the pointer, if enabled: on a page opened from another one, `from` is where it was there. */
+    showFirstPointer(from) {
+      if (!this.enabled) return;
+      this.#firstPointer = from.then((at) => showPointer(this, at)).catch(() => {
+      });
+    }
+    /** Changes the options. The pointer of a disabled presenter is removed; it comes back on the next helper call. */
+    setOptions(options) {
+      const wasEnabled = this.enabled;
+      this.options = options;
+      if (wasEnabled && !this.enabled) {
+        const overlay = this.cursor.overlay;
+        this.cursor.overlay = null;
+        void disposeOverlay(overlay);
+      }
+    }
+    async highlightPageHeading(caption) {
+      await this.#firstPointer;
+      if (!this.enabled) return "Skipped: the presenter is disabled.";
+      return await highlightPageHeading(this, caption);
+    }
+    async highlight(locator, caption, options) {
+      await this.#firstPointer;
+      const visible = await this.#visibleMatches("highlight", locator);
+      if (!this.enabled) return `Highlighted ${await visible.count()} element(s).`;
+      return await highlight(this, locator, visible, caption, options);
+    }
+    async click(locator, caption) {
+      await this.#firstPointer;
+      const visible = await this.#exactlyOne("click", locator);
+      if (this.enabled) return await click(this, visible, caption);
+      await visible.click();
+      return "Clicked.";
+    }
+    async hover(locator, caption) {
+      await this.#firstPointer;
+      const visible = await this.#exactlyOne("hover", locator);
+      if (this.enabled) return await hover(this, visible, caption);
+      await visible.hover();
+      return "Hovered.";
+    }
+    async fill(locator, text, caption) {
+      await this.#firstPointer;
+      const visible = await this.#exactlyOne("fill", locator);
+      if (this.enabled) return await fill(this, visible, text, caption);
+      await visible.fill(text);
+      return "Filled.";
+    }
+    /**
+     * A short pause before the presenter's first move on the page, so viewers take in the page before the pointer starts
+     * moving. Without it, the first helper call moves the pointer as soon as the page shows up, which is hard to follow.
+     * Later calls return right away.
+     *
+     * It lives in the presenter rather than as a wait in the scenario because:
+     * - It runs once per page, so a tab opened mid-scenario (e.g. by a link) gets its pause too, with no extra wait for
+     *   the scenario author to remember.
+     * - Helpers skip it with the rest of the visuals when the presenter is disabled (e.g. a test run without a video),
+     *   while a `page.waitForTimeout()` in the scenario would slow every run.
+     *
+     * It's short (`startPauseMs`, 500 ms by default): the time between starting the recording and the first helper call
+     * already shows the still page.
+     */
+    async pauseAtStart() {
+      if (this.#started) return;
+      this.#started = true;
+      await this.wait(this.options.startPauseMs);
+    }
+    /** An id for keyframe and class names, unique on the page while a single presenter draws on it. */
+    nextId(kind) {
+      return `pw-presenter-${kind}-${++this.#counter}`;
+    }
+    /** Shows an overlay until it's disposed. */
+    show(html) {
+      return this.page.screencast.showOverlay(html);
+    }
+    /** Removes the overlay after `ms`; `dispose()` removes it right away. */
+    removeAfter(overlay, ms) {
+      const timer = setTimeout(() => {
+        this.#pending.delete(timer);
+        void disposeOverlay(overlay);
+      }, ms);
+      this.#pending.set(timer, overlay);
+    }
+    wait(ms) {
+      return this.page.waitForTimeout(ms);
+    }
+    viewport() {
+      return this.page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+    }
+    /** Height of fixed or sticky headers at the top of the page, which hide content scrolled under them. */
+    topInset() {
+      return this.page.evaluate(topInsetInPage);
+    }
+    /** Removes the pointer and any pending overlays. */
+    async dispose() {
+      this.disposed = true;
+      const overlays = [...this.#pending.values(), this.cursor.overlay];
+      for (const timer of this.#pending.keys()) clearTimeout(timer);
+      this.#pending.clear();
+      this.cursor.overlay = null;
+      await Promise.all(overlays.map(disposeOverlay));
+    }
+    /**
+     * Playwright's actions auto-wait for their element, but `locator.all()` and `locator.count()` return what is there
+     * right away. On content that is still loading (e.g. a list after `goto`, a menu after a click) they would find
+     * nothing and fail at once, so the helpers first wait for a visible match like Playwright's actions do. Only
+     * visible matches count, so a hidden responsive duplicate matched first doesn't cost a timeout.
+     */
+    async #visibleMatches(method, locator) {
+      const { timeout } = this.options;
+      const visible = locator.filter({ visible: true });
+      try {
+        await visible.first().waitFor({ state: "visible", timeout });
+      } catch (error) {
+        if (this.page.isClosed()) throw error;
+        const hidden = await locator.count().catch(() => 0);
+        throw new Error(
+          `${method}: no visible element matches ${locator.toString()} after ${timeout / 1e3}s` + (hidden ? ` (${plural(hidden, "hidden match")})` : ""),
+          { cause: error }
+        );
+      }
+      return visible;
+    }
+    async #exactlyOne(method, locator) {
+      const visible = await this.#visibleMatches(method, locator);
+      const count = await visible.count();
+      if (count !== 1)
+        throw new Error(
+          `${method}: the locator must match exactly 1 visible element, it matches ${count} (${locator.toString()})`
+        );
+      return visible;
+    }
+  };
+  function topInsetInPage() {
+    let bottom = 0;
+    for (const el of document.elementsFromPoint(innerWidth / 2, 1)) {
+      const { position } = getComputedStyle(el);
+      if (position !== "fixed" && position !== "sticky") continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.height >= innerHeight / 2) break;
+      bottom = Math.max(bottom, rect.bottom);
+    }
+    return bottom;
   }
 
   // src/index.ts
-  async function visibleMatches(state, method, locator) {
-    const { timeout } = state.options;
-    const visible = locator.filter({ visible: true });
-    try {
-      await visible.first().waitFor({ state: "visible", timeout });
-    } catch (error) {
-      if (state.page.isClosed()) throw error;
-      const hidden = await locator.count().catch(() => 0);
-      throw new Error(
-        `${method}: no visible element matches ${locator.toString()} after ${timeout / 1e3}s` + (hidden ? ` (${plural(hidden, "hidden match")})` : ""),
-        { cause: error }
-      );
+  var Presenter = class {
+    #context;
+    #options;
+    /**
+     * The open pages, the active one last. Playwright has no notion of an active tab: every page reports itself visible
+     * and focused, and `bringToFront` changes nothing observable. So the active tab is emulated as the one opened last
+     * or the one the last helper acted on, whichever came later; closing it makes the previous one active again.
+     */
+    #pages = /* @__PURE__ */ new Map();
+    #onPage = (page) => void this.#addPage(page);
+    constructor(context, options = {}) {
+      this.#context = context;
+      this.#options = resolveOptions(DEFAULTS, options);
+      context.on("page", this.#onPage);
+      for (const page of context.pages()) this.#addPage(page);
     }
-    return visible;
-  }
-  async function exactlyOne(state, method, locator) {
-    const visible = await visibleMatches(state, method, locator);
-    const count = await visible.count();
-    if (count !== 1)
-      throw new Error(
-        `${method}: the locator must match exactly 1 visible element, it matches ${count} (${locator.toString()})`
-      );
-    return visible;
-  }
-  function isEnabled({ options, page }) {
-    return options.enabled === "auto" ? page.video() !== null : options.enabled;
-  }
-  async function createPresenter(context, options = {}) {
-    let resolved = resolveOptions(DEFAULTS, options);
-    const states = /* @__PURE__ */ new Map();
-    const pointers = /* @__PURE__ */ new Map();
-    const tabs = createTabsTracker();
-    const addPage = (page) => {
-      const state = createPresenterState(page, resolved);
-      states.set(page, state);
-      tabs.activate(page);
+    /**
+     * Drag-selects the page's main heading, then shows the caption that tells viewers which page they are on. Without
+     * `page`, it's the active page: the one opened last or the one the last helper acted on, whichever came later.
+     */
+    async highlightPageHeading(caption, page = [...this.#pages.keys()].at(-1)) {
+      if (!page) throw new Error("highlightPageHeading: the browser context has no open page");
+      return await this.#pageOf(page).highlightPageHeading(caption);
+    }
+    /** Drags one selection over the area of all visible matches (scrolling along), then shows the caption. */
+    async highlight(locator, caption, options) {
+      return await this.#pageOf(locator.page()).highlight(locator, caption, options);
+    }
+    /**
+     * Clicks with the hand pointer moving there first, and a ripple. With a caption, the pointer rests on the element
+     * while the caption is read, then clicks. Needs exactly 1 visible match.
+     */
+    async click(locator, caption) {
+      return await this.#pageOf(locator.page()).click(locator, caption);
+    }
+    /** Hovers with the hand pointer moving there first, showing the caption, if any. Needs exactly 1 visible match. */
+    async hover(locator, caption) {
+      return await this.#pageOf(locator.page()).hover(locator, caption);
+    }
+    /**
+     * Clicks (showing the caption, if any), clears, then types the text key by key, so viewers watch it being typed.
+     * Disabled, it's a plain instant `fill()`. Needs exactly 1 visible match.
+     */
+    async fill(locator, text, caption) {
+      return await this.#pageOf(locator.page()).fill(locator, text, caption);
+    }
+    /**
+     * Changes options after creation. When using playwright-cli, it's the only way to set them: `run-code --filename`
+     * can't pass arguments to the bundle.
+     */
+    configure(options) {
+      this.#options = resolveOptions(this.#options, options);
+      for (const presenterPage of this.#pages.values()) presenterPage.setOptions(this.#options);
+    }
+    /** Removes the pointers and any pending overlays, and stops following new pages. */
+    async dispose() {
+      this.#context.off("page", this.#onPage);
+      await Promise.all([...this.#pages.values()].map((presenterPage) => presenterPage.dispose()));
+    }
+    #addPage(page) {
+      const presenterPage = new PresenterPage(page, this.#options);
+      this.#pages.set(page, presenterPage);
       page.once("close", () => {
-        states.delete(page);
-        pointers.delete(page);
-        tabs.forget(page);
-        void state.dispose();
+        this.#pages.delete(page);
+        void presenterPage.dispose();
       });
-      if (isEnabled(state))
-        pointers.set(
-          page,
-          showPointerFromOpener(state).catch(() => {
-          })
-        );
-      return state;
-    };
-    const showPointerFromOpener = async (state) => {
-      const opener = await state.page.opener();
-      const from = opener && states.get(opener)?.cursor;
-      await showPointer(state, from?.overlay ? { x: from.x, y: from.y } : void 0);
-    };
-    const stateOf = async (page) => {
-      const state = states.get(page) ?? addPage(page);
-      tabs.activate(page);
-      await pointers.get(page);
-      return state;
-    };
-    const onPage = (page) => void addPage(page);
-    context.on("page", onPage);
-    const presenter = {
-      async highlightPageHeading(caption, page = tabs.getActive()) {
-        if (!page) throw new Error("highlightPageHeading: the browser context has no open page");
-        const state = await stateOf(page);
-        if (!isEnabled(state)) return "Skipped: the presenter is disabled.";
-        return await highlightPageHeading(state, caption);
-      },
-      async highlight(locator, caption, options2) {
-        const state = await stateOf(locator.page());
-        const visible = await visibleMatches(state, "highlight", locator);
-        if (!isEnabled(state)) return `Highlighted ${await visible.count()} element(s).`;
-        return await highlight(state, locator, visible, caption, options2);
-      },
-      async click(locator, caption) {
-        const state = await stateOf(locator.page());
-        const visible = await exactlyOne(state, "click", locator);
-        if (isEnabled(state)) return await click(state, visible, caption);
-        await visible.click();
-        return "Clicked.";
-      },
-      async hover(locator, caption) {
-        const state = await stateOf(locator.page());
-        const visible = await exactlyOne(state, "hover", locator);
-        if (isEnabled(state)) return await hover(state, visible, caption);
-        await visible.hover();
-        return "Hovered.";
-      },
-      async fill(locator, text, caption) {
-        const state = await stateOf(locator.page());
-        const visible = await exactlyOne(state, "fill", locator);
-        if (isEnabled(state)) return await fill(state, visible, text, caption);
-        await visible.fill(text);
-        return "Filled.";
-      },
-      configure(options2) {
-        const wereEnabled = new Map([...states.values()].map((state) => [state, isEnabled(state)]));
-        resolved = resolveOptions(resolved, options2);
-        for (const [state, wasEnabled] of wereEnabled) {
-          state.options = resolved;
-          if (wasEnabled && !isEnabled(state)) {
-            const overlay = state.cursor.overlay;
-            state.cursor.overlay = null;
-            void disposeOverlay(overlay);
-          }
-        }
-      },
-      async dispose() {
-        context.off("page", onPage);
-        await Promise.all([...states.values()].map((state) => state.dispose()));
-      }
-    };
-    for (const page of context.pages()) addPage(page);
-    await Promise.all(pointers.values());
-    return presenter;
-  }
+      presenterPage.showFirstPointer(this.#pointerOnOpener(page));
+      return presenterPage;
+    }
+    /** The pointer of a page opened from another one continues from where it was there, e.g. on the clicked link. */
+    async #pointerOnOpener(page) {
+      const opener = await page.opener();
+      const cursor = opener && this.#pages.get(opener)?.cursor;
+      return cursor?.overlay ? { x: cursor.x, y: cursor.y } : void 0;
+    }
+    /** Returns the page's presenter page and makes the page the active one. */
+    #pageOf(page) {
+      const presenterPage = this.#pages.get(page);
+      if (!presenterPage) return this.#addPage(page);
+      this.#pages.delete(page);
+      this.#pages.set(page, presenterPage);
+      return presenterPage;
+    }
+  };
   return __toCommonJS(index_exports);
 })();
 await page.presenter?.dispose().catch(() => {});
 const context = page.context();
-const presenter = await __presenter.createPresenter(context, { enabled: true });
+const presenter = new __presenter.Presenter(context, { enabled: true });
 const attach = (p) => { p.presenter = presenter; };
 for (const p of context.pages()) attach(p);
 context.on('page', attach);
-const dispose = presenter.dispose;
+const dispose = presenter.dispose.bind(presenter);
 presenter.dispose = async () => { context.off('page', attach); await dispose(); };
 return "Installed page.presenter: highlightPageHeading(caption, page), highlight(locator, caption, { style, box }), click(locator, caption), hover(locator, caption), fill(locator, text, caption), configure(options).";
 }

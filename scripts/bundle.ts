@@ -30,7 +30,7 @@ export async function buildBundle(): Promise<string> {
   return buildCode(await runEsbuild());
 }
 
-/** Returns the bundled library, `var __presenter = (() => { … })();`, exposing `createPresenter`. */
+/** Returns the bundled library, `var __presenter = (() => { … })();`, exposing `Presenter`. */
 async function runEsbuild(): Promise<string> {
   const result = await build({
     entryPoints: [entryPoint],
@@ -69,11 +69,11 @@ function buildCode(presenterCode: string): string {
     presenterCode,
     `await page.presenter?.dispose().catch(() => {});`,
     `const context = page.context();`,
-    `const presenter = await __presenter.createPresenter(context, { enabled: true });`,
+    `const presenter = new __presenter.Presenter(context, { enabled: true });`,
     `const attach = (p) => { p.presenter = presenter; };`,
     `for (const p of context.pages()) attach(p);`,
     `context.on('page', attach);`,
-    `const dispose = presenter.dispose;`,
+    `const dispose = presenter.dispose.bind(presenter);`,
     `presenter.dispose = async () => { context.off('page', attach); await dispose(); };`,
     `return ${JSON.stringify(buildInstalledMessage())};`,
     `}`,

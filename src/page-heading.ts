@@ -1,9 +1,8 @@
 /** The page's main heading, highlighted by `highlightPageHeading` to tell viewers which page they are on. */
 
 import { selectBoxes } from './highlight.js';
-import { pauseAtStart } from './pause-at-start.js';
 import { showPointer } from './pointer.js';
-import type { PresenterState } from './state.js';
+import type { PresenterPage } from './presenter-page.js';
 import type { Box } from './types.js';
 
 /**
@@ -39,16 +38,22 @@ function mainHeadingInPage(): { box: Box; positionFixed: boolean } | null {
 }
 
 /** Drag-selects the page's main heading, then shows the caption. */
-export async function highlightPageHeading(state: PresenterState, caption?: string): Promise<string> {
-  await showPointer(state);
-  await pauseAtStart(state);
-  const heading = await state.page.evaluate(mainHeadingInPage);
+export async function highlightPageHeading(presenterPage: PresenterPage, caption?: string): Promise<string> {
+  await showPointer(presenterPage);
+  await presenterPage.pauseAtStart();
+  const heading = await presenterPage.page.evaluate(mainHeadingInPage);
   if (!heading) {
-    await state.wait(1500);
+    await presenterPage.wait(1500);
     return 'No heading found.';
   }
-  const holdMs = await selectBoxes(state, [heading.box], caption, state.options.highlight, heading.positionFixed);
+  const holdMs = await selectBoxes(
+    presenterPage,
+    [heading.box],
+    caption,
+    presenterPage.options.highlight,
+    heading.positionFixed,
+  );
   // A bit longer, so the drag overlay is gone before the pointer moves on.
-  await state.wait(holdMs + 300);
+  await presenterPage.wait(holdMs + 300);
   return 'Shown.';
 }

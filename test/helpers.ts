@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { test as base, expect, type Page } from '@playwright/test';
-import { createPresenter, type Presenter } from '../src/index.ts';
+import { Presenter } from '../src/index.ts';
 
 export { expect };
 
@@ -60,7 +60,7 @@ export async function screenshotWithCaption(
   action: (presenter: Presenter) => Promise<unknown>,
 ): Promise<Buffer> {
   const spy = spyOverlays(page);
-  const presenter = await createPresenter(page.context(), { startPauseMs: 0, enabled: true });
+  const presenter = new Presenter(page.context(), { startPauseMs: 0, enabled: true });
   const running = action(presenter);
   // The action's remaining wait rejects when the page closes at the end of the test.
   running.catch(() => {});
