@@ -7,7 +7,6 @@ test-results/
 playwright-report/
 *.tgz
 .playwright-cli/
-handoff/
 evals/videos/
 /todo.txt
 # Visual baselines are macOS-only for now and stay local.
