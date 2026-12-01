@@ -1,6 +1,8 @@
 # playwright-presenter
 
 [![Lint and test](https://github.com/vitalets/playwright-presenter/actions/workflows/lint-and-test.yml/badge.svg)](https://github.com/vitalets/playwright-presenter/actions/workflows/lint-and-test.yml)
+[![npm version](https://img.shields.io/npm/v/playwright-presenter)](https://www.npmjs.com/package/playwright-presenter)
+[![license](https://img.shields.io/npm/l/playwright-presenter)](https://github.com/vitalets/playwright-presenter/blob/main/LICENSE)
 
 Agent skill and Playwright library for recording polished demo videos of web apps.
 
