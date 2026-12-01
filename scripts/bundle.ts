@@ -2,10 +2,9 @@
  * Writes `dist-bundle/presenter.js`: the whole library bundled into one
  * `async (page) => {…}` expression, which `playwright-cli run-code --filename` and Playwright MCP's
  * `browser_run_code_unsafe` evaluate as `(<code>)`. It's only evaluated at runtime, never imported, so it has no
- * types. It stays out of `dist/`, which `npm run build` clears. The skill's committed copy,
- * `skills/playwright-presenter/scripts/presenter.js`, is what users install (and the npm package ships as
- * `playwright-presenter/presenter.js`), so dev builds don't touch it: `npm run copy-to-skill` updates it for a
- * release, along with the skill's copy of `scripts/trim-video.mjs`. Run it with `npm run bundle`. `buildBundle()` is also used by `test/bundle/pw-cli-run.spec.ts`.
+ * types. Run `npm run bundle` to build it locally. npm also builds it before packing and exports it as
+ * `playwright-presenter/presenter.js`. `npm run copy-to-skill` updates the skill's committed copies of
+ * `presenter.js` and `trim-video.mjs`. The bundle test also uses `buildBundle()`.
  */
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';

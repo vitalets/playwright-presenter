@@ -1,7 +1,7 @@
 {
   "name": "playwright-presenter",
-  "version": "0.1.0",
   "description": "Presenter visuals for Playwright video recordings: a hand pointer, drag-selection highlights with captions, and click ripples.",
+  "version": "0.1.0",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -15,13 +15,14 @@
       "types": "./dist/playwright/fixtures.d.ts",
       "import": "./dist/playwright/fixtures.js"
     },
-    "./presenter.js": "./skills/playwright-presenter/scripts/presenter.js",
+    "./presenter.js": "./dist-bundle/presenter.js",
     "./package.json": "./package.json"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "files": [
     "dist",
+    "dist-bundle",
     "skills"
   ],
   "sideEffects": false,
@@ -32,6 +33,7 @@
     "test": "playwright test",
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "bundle": "node scripts/bundle.ts",
+    "prepack": "npm run bundle",
     "copy-to-skill": "npm run bundle && cp dist-bundle/presenter.js scripts/trim-video.mjs skills/playwright-presenter/scripts/"
   },
   "peerDependencies": {
@@ -39,9 +41,6 @@
   },
   "peerDependenciesMeta": {
     "@playwright/test": {
-      "optional": true
-    },
-    "playwright-core": {
       "optional": true
     }
   },

@@ -83,7 +83,7 @@ disabled, the helpers only perform the real actions, so the same spec runs fast 
 ```bash
 playwright-cli open
 playwright-cli goto https://example.com/invoices
-playwright-cli run-code --filename node_modules/playwright-presenter/skills/playwright-presenter/scripts/presenter.js
+playwright-cli run-code --filename "$(node -p "require.resolve('playwright-presenter/presenter.js')")"
 playwright-cli video-start demo.webm
 playwright-cli run-code "async page => {
   await page.presenter.showPage('Invoices overview page');
