@@ -11,10 +11,6 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./test": {
-      "types": "./dist/playwright/fixtures.d.ts",
-      "import": "./dist/playwright/fixtures.js"
-    },
     "./presenter.js": "./dist-bundle/presenter.js",
     "./package.json": "./package.json"
   },

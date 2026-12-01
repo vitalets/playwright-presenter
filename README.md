@@ -68,6 +68,7 @@ recordings/2026-12-01/recording-1/
 ### Video trimming
 
 The skill automatically cuts the pauses left by the agent thinking between steps and converts the video to MP4.
+When the scenario opens new tabs, each tab is recorded to its own file, and they are joined into one video.
 This requires a full `ffmpeg` on `PATH`; without it, the video stays
 untrimmed WebM.
 
@@ -86,14 +87,13 @@ Requires Playwright 1.59+.
 ### Usage
 
 ```ts
-import { test as base, mergeTests } from '@playwright/test';
-import { presenterTest } from 'playwright-presenter/test';
-
-export const test = mergeTests(base, presenterTest);
+import { test } from '@playwright/test';
+import { createPresenter } from 'playwright-presenter';
 
 test.use({ video: 'on' });
 
-test('approve an invoice', async ({ page, presenter }) => {
+test('approve an invoice', async ({ page, context }) => {
+  const presenter = await createPresenter(context);
   await page.goto('/invoices');
   await presenter.showPage('Invoices overview page');
   await presenter.highlight(page.getByRole('table'), 'Pending approvals');
@@ -101,18 +101,29 @@ test('approve an invoice', async ({ page, presenter }) => {
 });
 ```
 
-The fixture shows visuals only when the test records a video, so the same spec also runs fast as a normal test. To
-always show them, use `test.use({ presenterOptions: { enabled: true } })`; other [options](#options) go there too.
+The presenter shows visuals only on pages that record a video, so the same spec also runs fast as a normal test. To
+always show them, pass `{ enabled: true }`; other [options](#options) go there too.
 
 ## API
 
-### `createPresenter(page, options?)`
+### `createPresenter(context, options?)`
 
-Creates a presenter for the page and shows the pointer. See [options](#options).
+Creates a presenter for the pages of the browser context, including the ones opened later (e.g. a link that opens a
+new tab), and shows a pointer on each. Helpers act on the page of their locator. On a page opened from another one,
+the pointer starts where it was on that page, e.g. on the clicked link. See [options](#options).
 
-### `showPage(caption?)`
+```ts
+const opened = page.waitForEvent('popup');
+await presenter.click(page.getByRole('link', { name: 'About' }));
+const about = await opened;
+await presenter.showPage('About page');
+await presenter.highlight(about.getByText('Version'), 'Current version');
+```
 
-Highlights the page's main heading with a caption, e.g. `'Invoices overview page'`.
+### `showPage(caption?, page?)`
+
+Highlights the page's main heading with a caption, e.g. `'Invoices overview page'`. Without `page`, it's the active
+page: the one opened last or the one the last helper acted on, whichever came later.
 
 ### `highlight(locator, caption?, options?)`
 
@@ -139,7 +150,7 @@ Changes options after creation.
 
 ### `dispose()`
 
-Removes the pointer and overlays.
+Removes the pointers and overlays, and stops following new pages.
 
 ### Matching
 
@@ -148,15 +159,15 @@ Helpers wait up to `timeout` for a visible match and ignore hidden ones. `highli
 
 ## Options
 
-| Option         | Default                              | Description                                                             |
-| -------------- | ------------------------------------ | ----------------------------------------------------------------------- |
-| `colors`       | yellow highlight, red error          | `{ highlight?: { caption, fill }, error?: { caption, fill }, ripple? }` |
-| `font`         | system sans-serif                    | Fallback caption font, used after the page's own font.                  |
-| `moveMs`       | `800`                                | Pointer move duration.                                                  |
-| `fadeMs`       | `450`                                | Fade in/out duration.                                                   |
-| `timeout`      | `20000`                              | How long helpers wait for a visible match.                              |
-| `startPauseMs` | `500`                                | Pause before the first helper, so viewers see the page first.           |
-| `enabled`      | `true` (fixture: `'when-recording'`) | When `false`, helpers only perform the actions, without visuals.        |
+| Option         | Default                     | Description                                                                                                                                                      |
+| -------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `colors`       | yellow highlight, red error | `{ highlight?: { caption, fill }, error?: { caption, fill }, ripple? }`                                                                                          |
+| `font`         | system sans-serif           | Fallback caption font, used after the page's own font.                                                                                                           |
+| `moveMs`       | `800`                       | Pointer move duration.                                                                                                                                           |
+| `fadeMs`       | `450`                       | Fade in/out duration.                                                                                                                                            |
+| `timeout`      | `20000`                     | How long helpers wait for a visible match.                                                                                                                       |
+| `startPauseMs` | `500`                       | Pause before the first helper on a page, so viewers see the page first.                                                                                          |
+| `enabled`      | `'auto'`                    | `'auto'`: visuals on pages that record a video (`page.video()`). `false`: helpers only perform the actions. `true`: always, e.g. with `page.screencast.start()`. |
 
 ## How it works
 

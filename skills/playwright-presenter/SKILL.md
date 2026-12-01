@@ -86,27 +86,27 @@ playwright-cli run-code --filename <skill-dir>/scripts/presenter.js
 ```
 
 - Load it after `goto` and before `video-start`. It prints `Installed page.presenter: …`.
-- It survives navigations, but not new pages: after a click opens a popup or tab, load it again on that page before
-  calling helpers there (otherwise `page.presenter` is undefined). Loading it twice is safe: the old pointer is
-  removed.
+- Load it once, on the first page. It survives navigations and follows new tabs: a tab the app opens (a link with
+  `target="_blank"`, `window.open`) gets its own pointer, and the helpers act there when given its locators (see
+  "A page in a new tab"). Loading it twice is safe: the old pointers are removed.
 
 All methods are async and return a short message. Call them with
 `playwright-cli run-code "async page => { … }"` (one line):
 
-| Method                                   | Example                                                                                             |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `showPage(caption)` selects the heading  | `await page.presenter.showPage('Invoices overview page')`                                           |
-| `highlight(locator, caption, options?)`  | `await page.presenter.highlight(page.getByRole('table'), '3 invoices pending')`                     |
-| … with a wrong value                     | `await page.presenter.highlight(page.getByText('Total: 0'), 'Total should be 75', { issue: true })` |
-| … an element without a box of its own    | `await page.presenter.highlight(page.locator('#summary'), 'Summary', { box: true })`                |
-| `click(locator, caption?)` moves, clicks | `await page.presenter.click(page.getByRole('button', { name: 'Approve' }))`                         |
-| … saying why, before the click           | `await page.presenter.click(page.getByRole('button', { name: 'Approve' }), 'Approve invoice 1002')` |
-| `hover(locator, caption?)`               | `await page.presenter.hover(page.getByText('Help'))`                                                |
-| `fill(locator, text, caption?)`          | `await page.presenter.fill(page.getByLabel('Name'), 'Ada', 'Rename the customer')`                  |
-| `configure(options)`                     | `page.presenter.configure({ moveMs: 600, colors: { ripple: '#38bdf8' } })`                          |
+| Method                                         | Example                                                                                             |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `showPage(caption, page?)` selects the heading | `await page.presenter.showPage('Invoices overview page')`                                           |
+| `highlight(locator, caption, options?)`        | `await page.presenter.highlight(page.getByRole('table'), '3 invoices pending')`                     |
+| … with a wrong value                           | `await page.presenter.highlight(page.getByText('Total: 0'), 'Total should be 75', { issue: true })` |
+| … an element without a box of its own          | `await page.presenter.highlight(page.locator('#summary'), 'Summary', { box: true })`                |
+| `click(locator, caption?)` moves, clicks       | `await page.presenter.click(page.getByRole('button', { name: 'Approve' }))`                         |
+| … saying why, before the click                 | `await page.presenter.click(page.getByRole('button', { name: 'Approve' }), 'Approve invoice 1002')` |
+| `hover(locator, caption?)`                     | `await page.presenter.hover(page.getByText('Help'))`                                                |
+| `fill(locator, text, caption?)`                | `await page.presenter.fill(page.getByLabel('Name'), 'Ada', 'Rename the customer')`                  |
+| `configure(options)`                           | `page.presenter.configure({ moveMs: 600, colors: { ripple: '#38bdf8' } })`                          |
 
-- `showPage(caption)` drags a selection over the page's main heading and shows the caption, so viewers see which
-  page they're on.
+- `showPage(caption, page?)` drags a selection over the page's main heading and shows the caption, so viewers see
+  which page they're on. Pass the page when it's a new tab.
 - `highlight` drags one selection over the area of every element the locator matches (scrolling along when they
   don't fit on screen, and stopping a gap above the bottom), then shows the caption, and keeps the page still
   meanwhile. The caption goes above the selection when there's room, otherwise inside it when it's large enough,
@@ -274,6 +274,35 @@ write it down as the scenario, a script that step 3 runs without searching.
    Code outside the steps runs before the first one, so keep it to locators, which
    do nothing until used. Don't end the file with `;`: `run-code` rejects that.
 
+### A page in a new tab
+
+When a step opens a new tab, wait for the tab in that step's action, starting before the click, and keep it in a
+variable for the steps that follow:
+
+```js
+let about;
+await step(
+  'Open the About page',
+  async () => {
+    const opened = page.waitForEvent('popup', { timeout: 20000 });
+    const result = await page.presenter.click(aboutLink, 'Open the About page');
+    about = await opened;
+    return result;
+  },
+  () => about.getByRole('heading', { name: 'About Todos' }).filter({ visible: true }).waitFor({ timeout: 20000 }),
+);
+await step('Show the About page', () => page.presenter.showPage('About page', about));
+await step('Highlight the version', () => page.presenter.highlight(about.getByText('1.4.0'), 'Current version'));
+```
+
+- Keep everything in one scenario file. Call the helpers through `page.presenter`, with locators from the new tab
+  (`about.getBy…`), and pass the tab to `showPage`.
+- While exploring, `tab-list` and `tab-select <n>` switch the tab that `run-code` and `snapshot` see: after
+  `tab-select 1`, `page` in `run-code` is the new tab, and `page.presenter` works there too.
+- Once the video moves to a new tab, it stays there: don't close the tab or go back to an earlier one. Each tab
+  records its own video, and step 4 joins them in the order the tabs opened. If the plan needs to go back, open
+  that page again in the new tab with `goto`.
+
 When the feature is broken (the expected element is missing or shows a wrong value after waiting, so a check
 fails), end the scenario at that step. For a wrong value, the last step highlights it in red (see "Highlight a
 wrong value in red"). For a missing element, leave out the failing check: the video ends on the page without it,
@@ -346,7 +375,10 @@ Each recording is an **attempt**; make at most as many as the attempts input say
 3. Runs the whole scenario in one call, `playwright-cli run-code --filename <scenario path>`, so the video has no
    pauses between steps. It returns the steps that ran, or an error naming the step that failed and whether its
    action or its check did.
-4. Runs `playwright-cli video-stop`, then checks that the video file exists.
+4. Runs `playwright-cli video-stop`, then checks that the video file exists. Each tab the scenario opened has its
+   own video next to it: the first tab records to `video.webm`, and the tabs it opens to `video-1.webm`,
+   `video-2.webm`, … in the order they opened. Leave them there for step 4, and delete them with the video when an
+   attempt is dropped.
 
 When the scenario passes, that video is the one: run `playwright-cli close`. When it fails, telling a real bug
 from a broken script is your job. Before closing the browser, look at the page as the failure left it: `snapshot`,
@@ -377,7 +409,9 @@ For example:
 Unless the caller trims it, and only when `ffmpeg` is on the PATH, run
 `node <skill-dir>/scripts/trim-video.mjs <video path>`, adding `--max-mb <size limit>` when there is one and
 `--format webm` when the video format is WebM. It shortens the still stretches (e.g. while the first page loads),
-fits the size limit and converts the video to the video format (see the script's header). The WebM recording is
+fits the size limit and converts the video to the video format (see the script's header). Pass only the first
+video: the script joins the videos of the other tabs, `video-<N>.webm`, into it, each from where its tab opened, and
+deletes them. The WebM recording is
 replaced by e.g. `<video name>.mp4`, the path the script prints first: that's the video path from now
 on. Run it once per video: a second run would cut the shortened stills again. Use the `ffmpeg` on the PATH, not the
 build in Playwright's browser cache (`ms-playwright/ffmpeg-*`): it's stripped down for recording and lacks the

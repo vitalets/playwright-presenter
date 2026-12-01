@@ -1,5 +1,6 @@
 /**
- * The context shared by a presenter's helpers: the page, the current settings, the pointer, and the overlays.
+ * What a presenter's helpers share on one page: the page, the current settings, the pointer, and the overlays. A
+ * presenter has one stage per page of its browser context.
  *
  * Everything is drawn with `page.screencast.showOverlay`, which shows in the recording but not in the page DOM or
  * aria snapshots, and doesn't receive pointer events. Overlays are positioned in viewport coordinates and can't follow
@@ -24,7 +25,7 @@ export type Settings = {
   fadeMs: number;
   timeout: number;
   startPauseMs: number;
-  enabled: boolean;
+  enabled: boolean | 'auto';
 };
 
 export type Overlay = { dispose(): Promise<void> };

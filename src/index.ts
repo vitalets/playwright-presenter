@@ -1,9 +1,10 @@
-import type { Locator, Page } from 'playwright-core';
+import type { BrowserContext, Locator, Page } from 'playwright-core';
 import { DEFAULT_FONT } from './caption.js';
 import { type HighlightOptions, highlight } from './highlight.js';
 import { showPage } from './page-header.js';
 import { click, fill, hover, showPointer } from './pointer.js';
-import { createStage, disposeOverlay, type Palette, type Settings, type Stage } from './stage.js';
+import { createStage, disposeOverlay, type Palette, type Point, type Settings, type Stage } from './stage.js';
+import { createTabsTracker } from './tabs-tracker.js';
 import { plural } from './utils.js';
 
 export type { HighlightOptions } from './highlight.js';
@@ -26,13 +27,21 @@ export type PresenterOptions = {
   timeout?: number;
   /** Pause before the first helper call, ms, so viewers see the page first. Default 500. */
   startPauseMs?: number;
-  /** When false, helpers only perform the real actions (click/hover/fill) and skip all visuals and waits. Default true. */
-  enabled?: boolean;
+  /**
+   * When false, helpers only perform the real actions (click/hover/fill) and skip all visuals and waits. `'auto'`
+   * (default) shows the visuals on the pages that record a video (`page.video()`, e.g. Playwright Test's `video`
+   * option), so the same test also runs fast without recording. Recording with `page.screencast.start()` (e.g.
+   * playwright-cli's `video-start`) leaves `page.video()` null: pass `true` then.
+   */
+  enabled?: boolean | 'auto';
 };
 
 export type Presenter = {
-  /** Drag-selects the page's main heading, then shows the caption that tells viewers which page they are on. */
-  showPage(caption?: string): Promise<string>;
+  /**
+   * Drag-selects the page's main heading, then shows the caption that tells viewers which page they are on. Without
+   * `page`, it's the active page: the one opened last or the one the last helper acted on, whichever came later.
+   */
+  showPage(caption?: string, page?: Page): Promise<string>;
   /** Drags one selection over the area of all visible matches (scrolling along), then shows the caption. */
   highlight(locator: Locator, caption?: string, options?: HighlightOptions): Promise<string>;
   /**
@@ -46,7 +55,7 @@ export type Presenter = {
   fill(locator: Locator, text: string, caption?: string): Promise<string>;
   /** Changes options after creation (used from run-code, which can't pass arguments to the file). */
   configure(options: PresenterOptions): void;
-  /** Removes the pointer and any pending overlays. */
+  /** Removes the pointers and any pending overlays, and stops following new pages. */
   dispose(): Promise<void>;
 };
 
@@ -59,7 +68,7 @@ const DEFAULTS: Settings = {
   fadeMs: 450,
   timeout: 20000,
   startPauseMs: 500,
-  enabled: true,
+  enabled: 'auto',
 };
 
 function merge(settings: Settings, options: PresenterOptions): Settings {
@@ -108,61 +117,118 @@ async function exactlyOne(stage: Stage, method: string, locator: Locator): Promi
   return visible;
 }
 
+function isEnabled({ settings, page }: Stage): boolean {
+  return settings.enabled === 'auto' ? page.video() !== null : settings.enabled;
+}
+
 /**
- * Creates a presenter for the page. The hand pointer appears at the center of the viewport right away (unless
- * `enabled` is false) and stays on screen until `dispose()`. Nothing is added to `page`.
+ * Creates a presenter for the pages of the browser context: the open ones and those opened later (e.g. a link to a
+ * new tab). Each page gets its own hand pointer, shown right away (unless disabled), at the center of the viewport or,
+ * on a page opened from another one, where the pointer was there. Helpers act on the page of their locator. Nothing
+ * is added to the pages.
  */
-export async function createPresenter(page: Page, options: PresenterOptions = {}): Promise<Presenter> {
-  const stage = createStage(page, merge(DEFAULTS, options));
-  const enabled = () => stage.settings.enabled;
+export async function createPresenter(context: BrowserContext, options: PresenterOptions = {}): Promise<Presenter> {
+  let settings = merge(DEFAULTS, options);
+  const stages = new Map<Page, Stage>();
+  /** The pointers being shown on pages that just opened: a helper waits for its page's, so it isn't shown twice. */
+  const pointers = new Map<Page, Promise<void>>();
+  const tabs = createTabsTracker();
+
+  const addPage = (page: Page): Stage => {
+    const stage = createStage(page, settings);
+    stages.set(page, stage);
+    tabs.activate(page);
+    page.once('close', () => {
+      stages.delete(page);
+      pointers.delete(page);
+      tabs.forget(page);
+      void stage.dispose();
+    });
+    if (isEnabled(stage))
+      pointers.set(
+        page,
+        showPointerFromOpener(stage).catch(() => {}),
+      );
+    return stage;
+  };
+
+  /** The pointer of a page opened from another one continues from where it was there, e.g. on the clicked link. */
+  const showPointerFromOpener = async (stage: Stage) => {
+    const opener = await stage.page.opener();
+    const from = opener && stages.get(opener)?.cursor;
+    await showPointer(stage, from?.overlay ? ({ x: from.x, y: from.y } satisfies Point) : undefined);
+  };
+
+  const stageOf = async (page: Page): Promise<Stage> => {
+    const stage = stages.get(page) ?? addPage(page);
+    tabs.activate(page);
+    await pointers.get(page);
+    return stage;
+  };
+
+  const onPage = (page: Page) => void addPage(page);
+  context.on('page', onPage);
 
   const presenter: Presenter = {
-    async showPage(caption) {
-      if (!enabled()) return 'Skipped: the presenter is disabled.';
+    async showPage(caption, page = tabs.getActive()) {
+      if (!page) throw new Error('showPage: the browser context has no open page');
+      const stage = await stageOf(page);
+      if (!isEnabled(stage)) return 'Skipped: the presenter is disabled.';
       return await showPage(stage, caption);
     },
 
     async highlight(locator, caption, options) {
+      const stage = await stageOf(locator.page());
       const visible = await visibleMatches(stage, 'highlight', locator);
-      if (!enabled()) return `Highlighted ${await visible.count()} element(s).`;
+      if (!isEnabled(stage)) return `Highlighted ${await visible.count()} element(s).`;
       return await highlight(stage, locator, visible, caption, options);
     },
 
     async click(locator, caption) {
+      const stage = await stageOf(locator.page());
       const visible = await exactlyOne(stage, 'click', locator);
-      if (enabled()) return await click(stage, visible, caption);
+      if (isEnabled(stage)) return await click(stage, visible, caption);
       await visible.click();
       return 'Clicked.';
     },
 
     async hover(locator, caption) {
+      const stage = await stageOf(locator.page());
       const visible = await exactlyOne(stage, 'hover', locator);
-      if (enabled()) return await hover(stage, visible, caption);
+      if (isEnabled(stage)) return await hover(stage, visible, caption);
       await visible.hover();
       return 'Hovered.';
     },
 
     async fill(locator, text, caption) {
+      const stage = await stageOf(locator.page());
       const visible = await exactlyOne(stage, 'fill', locator);
-      if (enabled()) return await fill(stage, visible, text, caption);
+      if (isEnabled(stage)) return await fill(stage, visible, text, caption);
       await visible.fill(text);
       return 'Filled.';
     },
 
     configure(options) {
-      const wasEnabled = enabled();
-      stage.settings = merge(stage.settings, options);
-      // The pointer of a disabled presenter is removed; it comes back on the next helper call when re-enabled.
-      if (wasEnabled && !enabled()) {
-        const overlay = stage.cursor.overlay;
-        stage.cursor.overlay = null;
-        void disposeOverlay(overlay);
+      const wereEnabled = new Map([...stages.values()].map((stage) => [stage, isEnabled(stage)]));
+      settings = merge(settings, options);
+      for (const [stage, wasEnabled] of wereEnabled) {
+        stage.settings = settings;
+        // The pointer of a disabled presenter is removed; it comes back on the next helper call when re-enabled.
+        if (wasEnabled && !isEnabled(stage)) {
+          const overlay = stage.cursor.overlay;
+          stage.cursor.overlay = null;
+          void disposeOverlay(overlay);
+        }
       }
     },
 
-    dispose: () => stage.dispose(),
+    async dispose() {
+      context.off('page', onPage);
+      await Promise.all([...stages.values()].map((stage) => stage.dispose()));
+    },
   };
 
-  if (enabled()) await showPointer(stage);
+  for (const page of context.pages()) addPage(page);
+  await Promise.all(pointers.values());
   return presenter;
 }

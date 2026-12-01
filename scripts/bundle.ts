@@ -57,7 +57,9 @@ async function runEsbuild(): Promise<string> {
  * be bundled: `@playwright/test` and other packages slipping in fail `test/bundle/pw-cli-run.spec.ts`.
  *
  * Each run-code call runs in a fresh context where only `page` carries state between calls, so the presenter is
- * attached to it as `page.presenter`. Loading the file again disposes the old presenter first, removing its pointer.
+ * attached to every page of the browser context as `page.presenter`, including pages opened later: run-code gets the
+ * tab selected in the CLI. It's created enabled, as `video-start` records with the screencast API, which `'auto'`
+ * can't see. Loading the file again disposes the old presenter first, removing its pointers and its listener.
  * run-code prints the return value, so loading the file confirms it worked and lists the helpers for the agent.
  */
 function buildCode(presenterCode: string): string {
@@ -66,7 +68,13 @@ function buildCode(presenterCode: string): string {
     `async (page) => {`,
     presenterCode,
     `await page.presenter?.dispose().catch(() => {});`,
-    `page.presenter = await __presenter.createPresenter(page);`,
+    `const context = page.context();`,
+    `const presenter = await __presenter.createPresenter(context, { enabled: true });`,
+    `const attach = (p) => { p.presenter = presenter; };`,
+    `for (const p of context.pages()) attach(p);`,
+    `context.on('page', attach);`,
+    `const dispose = presenter.dispose;`,
+    `presenter.dispose = async () => { context.off('page', attach); await dispose(); };`,
     `return ${JSON.stringify(buildInstalledMessage())};`,
     `}`,
     '',
@@ -75,7 +83,7 @@ function buildCode(presenterCode: string): string {
 
 function buildInstalledMessage(): string {
   const helpers = [
-    'showPage(caption)',
+    'showPage(caption, page)',
     'highlight(locator, caption, { issue, box })',
     'click(locator, caption)',
     'hover(locator, caption)',

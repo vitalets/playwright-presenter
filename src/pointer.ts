@@ -36,12 +36,13 @@ export function rippleHtml(id: string, x: number, y: number, color: string): str
   );
 }
 
-/** Shows the pointer at the center of the viewport, unless it's already on screen. */
-export async function showPointer(stage: Stage): Promise<void> {
+/** Shows the pointer at `at`, kept inside the viewport, or at its center, unless it's already on screen. */
+export async function showPointer(stage: Stage, at?: Point): Promise<void> {
   const { cursor } = stage;
   if (cursor.overlay || stage.disposed) return;
   const { width, height } = await stage.viewport();
-  Object.assign(cursor, { x: width / 2, y: height / 2 });
+  if (at) Object.assign(cursor, { x: Math.min(Math.max(at.x, 0), width), y: Math.min(Math.max(at.y, 0), height) });
+  else Object.assign(cursor, { x: width / 2, y: height / 2 });
   cursor.overlay = await stage.show(cursorHtml(cursor.x, cursor.y));
 }
 

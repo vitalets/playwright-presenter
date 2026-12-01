@@ -1,5 +1,10 @@
 /**
  * Prepares a recorded presentation video for sharing, in place:
+ * - Joins the videos of the tabs opened while recording: playwright-cli's `video-start <video>.webm` records each new
+ *   tab to `<video>-1.webm`, `<video>-2.webm`, … next to it. All of them end at `video-stop`, so a tab opened when
+ *   the first video was at `t` is that much shorter: each video is played until the next tab opened, then the next
+ *   one, in order. That holds while every tab stays open until the end. The joined video replaces `<video>.webm`, and
+ *   the tabs' videos are deleted.
  * - Shortens still stretches: while the agent thinks between its commands, the recording shows a still page for as
  *   long as it takes. Every still stretch longer than MAX_STILL_S is cut to its first MAX_STILL_S, which keeps the
  *   presenter helpers' deliberate pauses (e.g. a caption hold) intact. A still start of the video (the loaded page
@@ -79,17 +84,77 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
  * @param {{ maxMb?: number; format?: 'mp4' | 'webm' }} [options]
  */
 export function main(file, { maxMb, format = 'mp4' } = {}) {
+  const joined = joinTabs(file);
   const out = outputPath(file, format);
   const maxBytes = sizeLimit(maxMb);
   const { stills, duration } = findStills(file);
   const work = planWork({ file, out, maxMb, stills, duration });
-  if (typeof work === 'string') return `${file}: ${work}`;
+  if (typeof work === 'string') return `${file}: ${joined ? `joined ${joined} tabs; ` : ''}${work}`;
   // Written next to the output and renamed, so a failed encode leaves the original in place.
   const tmp = `${out}.trimmed.${format}`;
   const encode = createEncoder(file, tmp, videoFilter(work.trim ? stills : undefined, format), format);
   const { size, reencoded } = encodeToFit(encode, format, maxBytes, work);
   replaceOriginal(file, tmp, out);
-  return summarize({ out, format, maxMb, maxBytes, stills, work, size, reencoded });
+  return summarize({ out, format, maxMb, maxBytes, stills, work, size, reencoded, joined });
+}
+
+/**
+ * The videos of the tabs opened while recording `file`, in order: `<name>-1.<ext>`, `<name>-2.<ext>`, …
+ * @param {string} file
+ */
+function tabVideos(file) {
+  const [, base = file, ext = ''] = /^(.*?)(\.[^./\\]+)?$/.exec(file) ?? [];
+  const videos = [];
+  for (let n = 1; fs.existsSync(`${base}-${n}${ext}`); n++) videos.push(`${base}-${n}${ext}`);
+  return videos;
+}
+
+/**
+ * Joins the tabs' videos into `file` (see the file's description). Returns how many videos were joined, 0 when the
+ * recording had one tab.
+ * @param {string} file
+ */
+function joinTabs(file) {
+  const tabs = tabVideos(file);
+  if (!tabs.length) return 0;
+  const videos = [file, ...tabs];
+  const infos = videos.map(videoInfo);
+  const first = infos[0];
+  const starts = infos.map(({ duration }) => first.duration - duration);
+  starts.forEach((start, i) => {
+    if (i && start < starts[i - 1])
+      throw new Error(`${videos[i]} is longer than the video before it: was a tab closed before video-stop?`);
+  });
+  const parts = infos.map(
+    (_, i) =>
+      `[${i}:v]${i < infos.length - 1 ? `trim=duration=${(starts[i + 1] - starts[i]).toFixed(3)},` : ''}` +
+      `setpts=PTS-STARTPTS,scale=${first.width}:${first.height},setsar=1[v${i}]`,
+  );
+  const filter = `${parts.join(';')};${infos.map((_, i) => `[v${i}]`).join('')}concat=n=${infos.length}:v=1:a=0[out]`;
+  const tmp = `${file}.joined.webm`;
+  execFileSync(
+    'ffmpeg',
+    [
+      ...['-hide_banner', '-loglevel', 'error', '-y', ...videos.flatMap((video) => ['-i', video])],
+      ...['-filter_complex', filter, '-map', '[out]', ...FORMATS.webm.codec, '-crf', '24', '-b:v', '0', tmp],
+    ],
+    { stdio: 'inherit' },
+  );
+  fs.renameSync(tmp, file);
+  for (const tab of tabs) fs.rmSync(tab);
+  return videos.length;
+}
+
+/**
+ * The video's duration in seconds and its frame size, from ffmpeg's input info.
+ * @param {string} file
+ */
+function videoInfo(file) {
+  const { stderr } = spawnSync('ffmpeg', ['-hide_banner', '-i', file], { encoding: 'utf8' });
+  const duration = parseDuration(stderr);
+  const [, width, height] = /Video: .*?, (\d+)x(\d+)/.exec(stderr) ?? [];
+  if (duration === undefined || !width) throw new Error(`can't read the duration and size of ${file}:\n${stderr}`);
+  return { duration, width: Number(width), height: Number(height) };
 }
 
 /** @returns {{ file: string; maxMb?: number; format: 'mp4' | 'webm' }} */
@@ -332,11 +397,12 @@ function replaceOriginal(file, tmp, out) {
 /**
  * The output path, what was done, and the resulting size.
  * @param {{ out: string; format: string; maxMb?: number; maxBytes: number; stills: Still[]; work: Work; size: number;
- *   reencoded: boolean }} result
+ *   reencoded: boolean; joined: number }} result
  */
-function summarize({ out, format, maxMb, maxBytes, stills, work, size, reencoded }) {
+function summarize({ out, format, maxMb, maxBytes, stills, work, size, reencoded, joined }) {
   const saved = work.saved === Infinity ? '?' : work.saved.toFixed(1);
   const what = [
+    joined ? `joined ${joined} tabs` : '',
     work.convert ? `converted to ${format.toUpperCase()}` : '',
     work.trim ? `shortened still stretches ${describeStills(stills)} (saved ${saved}s)` : '',
     reencoded ? `re-encoded to fit ${maxMb} MB` : '',
