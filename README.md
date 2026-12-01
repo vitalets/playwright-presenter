@@ -1,33 +1,58 @@
 # playwright-presenter
 
-Presenter visuals for Playwright video recordings: a hand pointer that moves to each target, drag-selection
-highlights with captions, and click ripples. Works with Playwright Test, the library API, `playwright-cli` and
-Playwright MCP, and ships as an [agent skill](skills/playwright-presenter/SKILL.md).
+Agent skill and Playwright library for recording polished demo videos of web apps.
+
+```
+/playwright-presenter record a video of adding and filtering todos.
+```
 
 <!-- TODO: add a short GIF or WebM of a recording here. -->
 
-```ts
-await presenter.showPage('Invoices overview page');
-await presenter.highlight(page.getByRole('table'), '3 invoices pending');
-await presenter.click(page.getByRole('button', { name: 'Approve' }));
-```
+## Use cases
 
-## Install
+- Add video evidence to you pull request
+- 
 
-```bash
-npm i -D playwright-presenter
-```
+## Features
 
-As an agent skill (SKILL.md plus a self-contained `scripts/presenter.js`; no npm install needed):
+- Hand pointer that moves to each target
+- Drag-selection highlights with captions
+- Click ripples
+- Works with Playwright Test, the library API, `playwright-cli` and Playwright MCP
+
+## Skill
+
+The agent skill includes `SKILL.md` and a self-contained `scripts/presenter.js`. The commands below install
+the skill directly, without installing the `playwright-presenter` npm package.
 
 ```bash
 npx skills add <owner>/playwright-presenter --skill playwright-presenter          # latest
 npx skills add <owner>/playwright-presenter@v0.1.0 --skill playwright-presenter   # pinned
 ```
 
+When using the skill with `playwright-cli`, the CLI brings its own Playwright. Load the bundled script from
+`.agents/skills/playwright-presenter/scripts/presenter.js` or `.claude/skills/playwright-presenter/scripts/presenter.js`.
+See [SKILL.md](skills/playwright-presenter/SKILL.md) for the full recording workflow with `playwright-cli` or
+Playwright MCP.
+
+### Trim recordings
+
+Run `node <skill-dir>/scripts/trim-video.mjs demo.webm`, where `<skill-dir>` is the installed skill directory
+or `skills/playwright-presenter` in this repository. It cuts still stretches longer than 3 seconds to 3 seconds
+and shortens a still start to 1.5 seconds. By default, it writes an H.264 `demo.mp4` and deletes `demo.webm`.
+Add `--max-mb <MB>` to fit an attachment limit or `--format webm` to overwrite the WebM in place. The script
+requires a full `ffmpeg` installation on `PATH` since Playwright's bundled build lacks the required filters and encoders.
+
+## Library
+
+### Install
+
+```bash
+npm i -D playwright-presenter
+```
+
 Requires Playwright 1.59 or later (`page.screencast.showOverlay`) and Node 20 or later. Playwright is a peer
 dependency that isn't installed for you: use the `playwright` or `@playwright/test` package your project already has.
-The `playwright-cli` skill needs neither, because `playwright-cli` brings its own Playwright.
 
 ## Quick starts
 
@@ -93,17 +118,8 @@ playwright-cli run-code "async page => {
 playwright-cli video-stop
 ```
 
-When installed as a skill, the file is at `.agents/skills/playwright-presenter/scripts/presenter.js` (or
-`.claude/skills/...`). `require.resolve('playwright-presenter/presenter.js')` returns its path in a project.
 `page.presenter` survives navigations; a new page or tab needs its own load. Loading it again replaces the old
 presenter.
-
-To shorten the still stretches in the recording (the time between commands: every still over 3 seconds is cut to
-3 seconds, a still start to 1.5 seconds), run `node skills/playwright-presenter/scripts/trim-video.mjs demo.webm`.
-Add `--max-mb <MB>` to fit the video into a size limit, e.g. an attachment limit. It also converts the video to
-H.264 MP4, which plays nearly everywhere (e.g. Jira previews it, not WebM): it writes `demo.mp4` and deletes
-`demo.webm`. Add `--format webm` to keep it WebM, overwritten in place. It needs `ffmpeg` on PATH (Playwright's
-bundled ffmpeg lacks the filters and encoders).
 
 ### Playwright MCP
 
@@ -190,8 +206,6 @@ inject a DOM element into the page change the page under test and show up in sna
 produce polished videos, but they own the recording pipeline instead of layering on `video-start` or Playwright Test's
 `video` option. playwright-presenter sits in between: a viewer-friendly pointer and captions, drawn outside the DOM,
 on top of Playwright's own recorder.
-
-
 
 ## License
 
