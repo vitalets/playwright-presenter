@@ -8,8 +8,20 @@ jobs:
   lint-and-test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: changes
+        with:
+          base: ${{ github.ref }}
+          predicate-quantifier: every
+          filters: |
+            run_tests:
+              - '**'
+              - '!**/*.md'
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -19,10 +31,13 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm run bundle
+        if: steps.changes.outputs.run_tests == 'true'
       - run: npx playwright install --with-deps chromium
+        if: steps.changes.outputs.run_tests == 'true'
       - run: npx playwright test
+        if: steps.changes.outputs.run_tests == 'true'
       - name: Upload test results
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.changes.outputs.run_tests == 'true' }}
         uses: actions/upload-artifact@v7
         with:
           name: test-results
