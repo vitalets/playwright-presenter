@@ -390,13 +390,13 @@ var __presenter = (() => {
     if (caption) await showCaption(stage, caption, [selected], colors, holdMs);
     return holdMs;
   }
-  async function highlight(stage, locator, visible, caption, { issue = false, tone, box = false } = {}) {
+  async function highlight(stage, locator, visible, caption, { style = "normal", box = false } = {}) {
     await showPointer(stage);
     await pauseAtStart(stage);
     const boxes = await boxesOf(visible, box);
     if (!boxes.length) throw new Error(`highlight: no visible element matches ${locator.toString()}`);
     const { settings } = stage;
-    const colors = issue || tone === "error" ? settings.error : settings.highlight;
+    const colors = style === "error" ? settings.error : settings.highlight;
     const holdMs = await selectBoxes(stage, boxes, caption, colors, await isPositionFixed(visible));
     await stage.wait(holdMs + 500);
     return `Highlighted ${boxes.length} element(s).`;
@@ -606,5 +606,5 @@ for (const p of context.pages()) attach(p);
 context.on('page', attach);
 const dispose = presenter.dispose;
 presenter.dispose = async () => { context.off('page', attach); await dispose(); };
-return "Installed page.presenter: highlightPageHeading(caption, page), highlight(locator, caption, { issue, box }), click(locator, caption), hover(locator, caption), fill(locator, text, caption), configure(options).";
+return "Installed page.presenter: highlightPageHeading(caption, page), highlight(locator, caption, { style, box }), click(locator, caption), hover(locator, caption), fill(locator, text, caption), configure(options).";
 }

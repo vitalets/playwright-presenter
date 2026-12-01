@@ -30,7 +30,7 @@
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "bundle": "node scripts/bundle.ts",
     "prepack": "npm run bundle",
-    "copy-to-skill": "npm run bundle && cp dist-bundle/presenter.js scripts/trim-video.mjs skills/playwright-presenter/scripts/"
+    "copy-to-skill": "npm run bundle && cp dist-bundle/presenter.js scripts/post-process.mjs skills/playwright-presenter/scripts/"
   },
   "peerDependencies": {
     "@playwright/test": ">=1.59"

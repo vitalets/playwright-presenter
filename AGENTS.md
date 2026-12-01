@@ -29,12 +29,12 @@ existing file needs no confirmation.
 ## Bundle
 
 Never run `npm run copy-to-skill` unless the user explicitly asks: the skill's `scripts/presenter.js` and
-`scripts/trim-video.mjs` are updated only on request. When you need a built bundle, run `npm run bundle` and use
+`scripts/post-process.mjs` are updated only on request. When you need a built bundle, run `npm run bundle` and use
 `dist-bundle/presenter.js`.
 
-## trim-video
+## post-process
 
-Edit `scripts/trim-video.mjs`, never the skill's copy in `skills/playwright-presenter/scripts/`:
+Edit `scripts/post-process.mjs`, never the skill's copy in `skills/playwright-presenter/scripts/`:
 `npm run copy-to-skill` copies it there. Run it from `scripts/` to try a change.
 
 ## Utils

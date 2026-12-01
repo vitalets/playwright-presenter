@@ -412,7 +412,7 @@ For example:
 ## 4. Trim the video and convert it
 
 Unless the caller trims it, and only when `ffmpeg` is on the PATH, run
-`node <skill-dir>/scripts/trim-video.mjs <video path>`, adding `--max-mb <size limit>` when there is one and
+`node <skill-dir>/scripts/post-process.mjs <video path>`, adding `--max-mb <size limit>` when there is one and
 `--format webm` when the video format is WebM. It shortens the still stretches (e.g. while the first page loads),
 fits the size limit and converts the video to the video format (see the script's header). Pass only the first
 video: the script joins the videos of the other tabs, `video-<N>.webm`, into it, each from where its tab opened, and

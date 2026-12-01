@@ -18,7 +18,7 @@
  *   extension, and the original is deleted. The output path is the first thing the script prints.
  * Self-contained (Node built-ins and FFmpeg on the PATH), so it runs with plain Node and no install:
  *
- *   node trim-video.mjs <video.webm> [--max-mb <MB>] [--format mp4|webm]
+ *   node post-process.mjs <video.webm> [--max-mb <MB>] [--format mp4|webm]
  *
  * Uses `ffmpeg` from PATH, not Playwright's bundled build, which lacks the filters this needs.
  * Run it once per video: the re-encode smooths small motion, so a second run would find and cut new stills.
@@ -175,7 +175,7 @@ function parseCliArgs() {
     (maxMb !== undefined && !(maxMb > 0)) ||
     !(format === 'mp4' || format === 'webm')
   ) {
-    console.error('Usage: node trim-video.mjs <video.webm> [--max-mb <MB>] [--format mp4|webm]');
+    console.error('Usage: node post-process.mjs <video.webm> [--max-mb <MB>] [--format mp4|webm]');
     process.exit(1);
   }
   return { file, maxMb, format };

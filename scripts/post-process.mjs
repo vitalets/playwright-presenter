@@ -8,7 +8,8 @@
  * - Shortens still stretches: while the agent thinks between its commands, the recording shows a still page for as
  *   long as it takes. Every still stretch longer than MAX_STILL_S is cut to its first MAX_STILL_S, which keeps the
  *   presenter helpers' deliberate pauses (e.g. a caption hold) intact. A still start of the video (the loaded page
- *   while the agent prepares its first command) is cut to START_STILL_S. When that would make the video less than
+ *   while the agent prepares its first command) is cut to START_STILL_S, and a still end (the last page while the
+ *   agent stops the recording) to END_STILL_S. When that would make the video less than
  *   MIN_SAVED_S shorter, it isn't worth re-encoding for.
  * - With `--max-mb`, fits the video into that size limit (e.g. an attachment limit: GitHub allows 10 MB on free
  *   plans, 100 MB on paid ones) by re-encoding it at a lower bitrate. No limit without it.
@@ -17,7 +18,7 @@
  *   extension, and the original is deleted. The output path is the first thing the script prints.
  * Self-contained (Node built-ins and FFmpeg on the PATH), so it runs with plain Node and no install:
  *
- *   node trim-video.mjs <video.webm> [--max-mb <MB>] [--format mp4|webm]
+ *   node post-process.mjs <video.webm> [--max-mb <MB>] [--format mp4|webm]
  *
  * Uses `ffmpeg` from PATH, not Playwright's bundled build, which lacks the filters this needs.
  * Run it once per video: the re-encode smooths small motion, so a second run would find and cut new stills.
@@ -33,6 +34,8 @@ const MAX_STILL_S = 3;
 const START_STILL_S = 1.5;
 // Motion before this counts as part of the start still (see parseStills); must stay below START_STILL_S.
 const START_SETTLE_S = 1;
+// Shorter at the end: the last helper call already held its result, the rest is the agent stopping the recording.
+const END_STILL_S = 1;
 const MIN_SAVED_S = 2;
 /**
  * How to encode each output format, tuned for speed on CI runners: the codec, constant quality (used unless the
@@ -172,7 +175,7 @@ function parseCliArgs() {
     (maxMb !== undefined && !(maxMb > 0)) ||
     !(format === 'mp4' || format === 'webm')
   ) {
-    console.error('Usage: node trim-video.mjs <video.webm> [--max-mb <MB>] [--format mp4|webm]');
+    console.error('Usage: node post-process.mjs <video.webm> [--max-mb <MB>] [--format mp4|webm]');
     process.exit(1);
   }
   return { file, maxMb, format };
@@ -257,7 +260,7 @@ function stillsBetween(kept, duration) {
   const stills = [];
   kept.forEach((start, i) => {
     const end = kept[i + 1];
-    const keep = i === 0 ? START_STILL_S : MAX_STILL_S;
+    const keep = i === 0 ? START_STILL_S : end === undefined ? END_STILL_S : MAX_STILL_S;
     if ((end ?? duration ?? Infinity) - start > keep) stills.push({ start, end, keep });
   });
   return stills;
