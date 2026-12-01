@@ -40,6 +40,7 @@ test.describe('looks', () => {
     },
     { name: 'several-elements', page: 'paragraph', target: '#short, #other', caption: 'Two paragraphs' },
     { name: 'text-only', page: 'paragraph', target: '#short', caption: 'Only the text' },
+    { name: 'underlined', page: 'underlined', target: '#title', caption: 'A bottom border is not a box' },
     {
       name: 'text-of-box',
       page: 'cards',

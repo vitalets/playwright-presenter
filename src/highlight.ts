@@ -13,10 +13,10 @@ export type HighlightOptions = {
   /**
    * What to select of each element:
    * - `'auto'` (default): a single element that draws no box of its own (e.g. a full-width paragraph) only where its
-   *   contents are, so a short text isn't selected across the row; one that draws a box (background, border, shadow,
-   *   control) whole. Several matched elements are always selected whole: the union of their narrowed areas would be
-   *   a misleading strip (e.g. down the titles of a list of cards).
-   * - `'text'`: only the contents, even when the element draws a box (e.g. a title with a bottom border).
+   *   contents are, so a short text isn't selected across the row; one that draws a box (background, left or right
+   *   border, shadow, control) whole. Several matched elements are always selected whole: the union of their
+   *   narrowed areas would be a misleading strip (e.g. down the titles of a list of cards).
+   * - `'text'`: only the contents, even when the element draws a box (e.g. a card).
    * - `'box'`: the element's full box, even when it draws none (e.g. a filter bar).
    */
   area?: 'auto' | 'text' | 'box';
@@ -109,8 +109,9 @@ export function dragHtml(
  * The area to select of one element, in viewport coordinates. With `'text'`, the area of its contents (a Range around
  * them: the rendered text lines and inline elements). With `'auto'`, the same unless the element draws its own box,
  * i.e. viewers can see its rectangle: a control the browser draws, a background that differs from what's behind it, a
- * visible border, a shadow or an outline; then its whole box. Falls back to the whole box when the contents have no
- * area (e.g. an image).
+ * visible left or right border, a shadow or an outline; then its whole box. A top or bottom border alone (an
+ * underline, a divider) reads as a line, not a box. Falls back to the whole box when the contents have no area (e.g.
+ * an image).
  */
 async function elementArea(element: Locator, area: 'auto' | 'text'): Promise<Box | null> {
   return await element.evaluate((el, area) => {
@@ -131,7 +132,9 @@ async function elementArea(element: Locator, area: 'auto' | 'text'): Promise<Box
       const drawn = /^(input|textarea|select|button|img|svg|video|canvas|iframe)$/i.test(el.tagName);
       const background =
         style.backgroundImage !== 'none' || (!transparent(style.backgroundColor) && style.backgroundColor !== behind());
-      const border = (['Top', 'Right', 'Bottom', 'Left'] as const).some(
+      // Only a side border gives the element visible sides: a top or bottom one alone reads as a line (an underline,
+      // a divider), not a box.
+      const border = (['Left', 'Right'] as const).some(
         (side) =>
           parseFloat(style[`border${side}Width`]) > 0 &&
           !['none', 'hidden'].includes(style[`border${side}Style`]) &&

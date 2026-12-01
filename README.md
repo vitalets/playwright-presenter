@@ -132,9 +132,9 @@ checks. Options:
 - `style: 'normal' | 'error'`: `'error'` paints the highlight red, for an element that shows a wrong value. Default
   `'normal'`.
 - `area: 'auto' | 'text' | 'box'`: what to select of each element. Default `'auto'`: a single element that draws no
-  box of its own (no border, background or shadow, e.g. a paragraph) only where its text is, otherwise the whole
-  element; several matches always whole. `'text'` selects only the text, even of an element with a border or
-  background. `'box'` selects the whole element, even one that draws no box.
+  box of its own (no background, shadow, or left or right border, e.g. a paragraph or an underlined title) only where
+  its text is, otherwise the whole element; several matches always whole. `'text'` selects only the text, even of an
+  element with a border or background. `'box'` selects the whole element, even one that draws no box.
 
 ### `click(locator, caption?)`
 
