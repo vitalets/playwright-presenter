@@ -3,11 +3,11 @@
  * `async (page) => {…}` expression, which `playwright-cli run-code --filename` and Playwright MCP's
  * `browser_run_code_unsafe` evaluate as `(<code>)`. It's only evaluated at runtime, never imported, so it has no
  * types. Run `npm run bundle` to build it locally. npm also builds it before packing and exports it as
- * `playwright-presenter/presenter.js`. It's also copied to the dev skill's `scripts/` (gitignored), where
+ * `playwright-presenter/presenter.js`. It's also written to the dev skill's `scripts/` (gitignored), where
  * `npm run release:skill` takes it from. The bundle test also uses `buildBundle()`.
  */
 
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -19,12 +19,12 @@ const devSkillCopy = fileURLToPath(new URL('skills-dev/playwright-presenter/scri
 
 if (import.meta.main) await writeBundle();
 
-/** Builds `dist-bundle/presenter.js` and copies it into the dev skill. */
+/** Builds `dist-bundle/presenter.js` and writes the same code into the dev skill. */
 export async function writeBundle(): Promise<void> {
   const code = await buildBundle();
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, code);
-  copyFileSync(out, devSkillCopy);
+  writeFileSync(devSkillCopy, code);
   console.log(`Bundled ${out} (${(code.length / 1024).toFixed(1)} KB).`);
 }
 
