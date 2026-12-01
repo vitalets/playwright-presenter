@@ -1,5 +1,7 @@
 # playwright-presenter
 
+[![Lint and test](https://github.com/vitalets/playwright-presenter/actions/workflows/lint-and-test.yml/badge.svg)](https://github.com/vitalets/playwright-presenter/actions/workflows/lint-and-test.yml)
+
 Agent skill and Playwright library for recording polished demo videos of web apps.
 
 https://github.com/user-attachments/assets/52ea42c8-cf9a-4aba-8afa-4d8b41f2ef0b
