@@ -9,7 +9,7 @@ Agent skill and Playwright library for recording polished demo videos of web app
 Example prompt:
 
 ```text
-/playwright-presenter make a video of creating and filtering todo items.
+/playwright-presenter make a video of creating todo items.
 ```
 
 Generated video:
@@ -56,7 +56,7 @@ Everything except the request is optional; the agent infers the rest from your p
 Example prompt with inputs:
 
 ```text
-/playwright-presenter record creating and filtering todos
+/playwright-presenter record creating todo items.
 - app: http://localhost:3000
 - screen: 1920×1080
 - max size 10 MB

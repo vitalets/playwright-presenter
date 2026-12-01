@@ -21,7 +21,7 @@ jobs:
       - run: npm run bundle
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
-      - name: Upload test videos
+      - name: Upload test results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
@@ -29,4 +29,4 @@ jobs:
           path: |
             test-results/
             playwright-report/
-          retention-days: 14
+          retention-days: 2
