@@ -141,20 +141,22 @@ var __presenter = (() => {
     if (box.y + box.height > height) return box.y + box.height - height + POINTER_MARGIN;
     return box.y - inset - CAPTION_ROOM;
   }
-  function scrollAlongInPage(args) {
-    const { scroll0, maxScroll, ms, areaY, areaHeight, height, endGap } = args;
-    return new Promise((resolve) => {
-      const start = performance.now();
-      const frame = (now) => {
-        const t = Math.max(0, Math.min(1, (now - start) / ms));
-        const yInPage = scroll0 + areaY + areaHeight * (1 - (1 - t) ** 3);
-        const scroll = Math.min(maxScroll, Math.max(scroll0, yInPage - height + endGap));
-        window.scrollTo({ top: scroll, behavior: "instant" });
-        if (t < 1) requestAnimationFrame(frame);
-        else resolve();
-      };
-      requestAnimationFrame(frame);
-    });
+  async function scrollAlong(presenterPage, args) {
+    await presenterPage.page.evaluate(
+      ({ scroll0, maxScroll, ms, area, height, endGap }) => new Promise((resolve) => {
+        const start = performance.now();
+        const frame = (now) => {
+          const t = Math.max(0, Math.min(1, (now - start) / ms));
+          const yInPage = scroll0 + area.y + area.height * (1 - (1 - t) ** 3);
+          const scroll = Math.min(maxScroll, Math.max(scroll0, yInPage - height + endGap));
+          window.scrollTo({ top: scroll, behavior: "instant" });
+          if (t < 1) requestAnimationFrame(frame);
+          else resolve();
+        };
+        requestAnimationFrame(frame);
+      }),
+      { ...args, endGap: END_GAP }
+    );
   }
   var getScrollY = (presenterPage) => presenterPage.page.evaluate(() => window.scrollY);
   async function smoothScrollBy(presenterPage, delta) {
@@ -165,15 +167,14 @@ var __presenter = (() => {
     await presenterPage.wait(900);
     return await getScrollY(presenterPage) - before;
   }
-  function positionFixedInPage(elements) {
-    return elements.length > 0 && elements.every((el) => {
-      for (let a = el; a; a = a.parentElement)
-        if (getComputedStyle(a).position === "fixed") return true;
-      return false;
-    });
-  }
   async function isPositionFixed(locator) {
-    return await locator.evaluateAll(positionFixedInPage);
+    return await locator.evaluateAll(
+      (elements) => elements.length > 0 && elements.every((el) => {
+        for (let a = el; a; a = a.parentElement)
+          if (getComputedStyle(a).position === "fixed") return true;
+        return false;
+      })
+    );
   }
   async function scrollTo(presenterPage, locator, method) {
     if (await isPositionFixed(locator)) return;
@@ -195,7 +196,7 @@ var __presenter = (() => {
     return { ...area, y: area.y - scrolled };
   }
 
-  // src/pointer.ts
+  // src/cursor.ts
   var HAND_HOTSPOT = [12, 3];
   var HAND_SVG = '<svg style="position:static; width:30px; height:30px; overflow:visible" viewBox="0 0 24 24" fill="white" stroke="black" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 4a1.5 1.5 0 0 1 3 0v6.3a1.5 1.5 0 0 1 3 .2a1.5 1.5 0 0 1 3 .3a1.5 1.5 0 0 1 3 .5V16c0 3.5-2.5 6-6 6h-2.2c-1.9 0-3.2-.7-4.4-1.9L3.9 16.1a1.4 1.4 0 0 1 2-2L8.5 16.5Z"/><path d="M11.5 10.3V13M14.5 10.5V13M17.5 10.8V13"/></svg>';
   function cursorHtml(x, y, animation = "") {
@@ -207,63 +208,125 @@ var __presenter = (() => {
   function rippleHtml(id, x, y, color) {
     return `<style>@keyframes ${id} { from { transform: scale(.2); opacity: .9; } to { transform: scale(1); opacity: 0; } }</style><div style="position:absolute; left:${x - 28}px; top:${y - 28}px; width:56px; height:56px; border-radius:50%; background:${color}; animation:${id} 800ms ease-out both"></div>`;
   }
-  async function showPointer(presenterPage, at) {
-    const { cursor } = presenterPage;
-    if (cursor.overlay || presenterPage.disposed) return;
-    const { width, height } = await presenterPage.viewport();
-    if (at) Object.assign(cursor, { x: Math.min(Math.max(at.x, 0), width), y: Math.min(Math.max(at.y, 0), height) });
-    else Object.assign(cursor, { x: width / 2, y: height / 2 });
-    cursor.overlay = await presenterPage.show(cursorHtml(cursor.x, cursor.y));
-  }
-  async function moveTo(presenterPage, x, y) {
-    const { cursor, options } = presenterPage;
-    await showPointer(presenterPage);
-    const moving = await presenterPage.show(moveHtml(presenterPage.nextId("move"), cursor, { x, y }, options.moveMs));
-    await disposeOverlay(cursor.overlay);
-    await presenterPage.wait(options.moveMs);
-    cursor.overlay = await presenterPage.show(cursorHtml(x, y));
-    await disposeOverlay(moving);
-    Object.assign(cursor, { x, y });
-  }
-  async function pointAt(presenterPage, visible, method, caption) {
-    await scrollTo(presenterPage, visible, method);
-    const box = await visible.boundingBox();
-    if (!box) throw new Error(`${method}: ${visible.toString()} has no bounding box`);
-    await moveTo(presenterPage, box.x + box.width / 2, box.y + box.height / 2);
-    await presenterPage.wait(300);
-    if (!caption) return;
-    const holdMs = holdTime(caption);
-    await showCaption(presenterPage, caption, [box], presenterPage.options.highlight, holdMs);
-    await presenterPage.wait(holdMs);
-  }
-  async function click(presenterPage, visible, caption) {
-    const { cursor, options } = presenterPage;
-    await showPointer(presenterPage);
-    await presenterPage.pauseAtStart();
-    await pointAt(presenterPage, visible, "click", caption);
-    const ripple = await presenterPage.show(
-      rippleHtml(presenterPage.nextId("ripple"), cursor.x, cursor.y, options.ripple ?? options.highlight.caption)
-    );
-    presenterPage.removeAfter(ripple, 850);
-    await presenterPage.wait(200);
-    await visible.click();
-    await presenterPage.wait(900);
-    return "Clicked.";
-  }
-  async function hover(presenterPage, visible, caption) {
-    await showPointer(presenterPage);
-    await presenterPage.pauseAtStart();
-    await pointAt(presenterPage, visible, "hover", caption);
-    await visible.hover();
-    await presenterPage.wait(900);
-    return "Hovered.";
-  }
-  async function fill(presenterPage, visible, text, caption) {
-    await click(presenterPage, visible, caption);
-    await visible.fill("");
-    await visible.pressSequentially(text, { delay: 100 });
-    await presenterPage.wait(900);
-    return "Filled.";
+  var Cursor = class {
+    #x = 0;
+    #y = 0;
+    #overlay = null;
+    #presenterPage;
+    constructor(presenterPage) {
+      this.#presenterPage = presenterPage;
+    }
+    /** Where the fingertip is, or `undefined` when the pointer isn't on screen. */
+    get position() {
+      return this.#overlay ? { x: this.#x, y: this.#y } : void 0;
+    }
+    /** Shows the pointer at `at`, kept inside the viewport, or at its center, unless it's already on screen. */
+    async show(at) {
+      const presenterPage = this.#presenterPage;
+      if (this.#overlay || presenterPage.disposed) return;
+      const { width, height } = await presenterPage.viewport();
+      if (at) this.#setPosition(Math.min(Math.max(at.x, 0), width), Math.min(Math.max(at.y, 0), height));
+      else this.#setPosition(width / 2, height / 2);
+      this.#overlay = await presenterPage.show(cursorHtml(this.#x, this.#y));
+    }
+    /** Removes the pointer from the screen; the next `show()` brings it back. */
+    async hide() {
+      const overlay = this.#overlay;
+      this.#overlay = null;
+      await disposeOverlay(overlay);
+    }
+    /** Draws the pointer at (x, y) right away, replacing the one on screen, if any. */
+    async drawAt(x, y) {
+      const previous = this.#overlay;
+      this.#overlay = await this.#presenterPage.show(cursorHtml(x, y));
+      this.#setPosition(x, y);
+      await disposeOverlay(previous);
+    }
+    async moveTo(x, y) {
+      const presenterPage = this.#presenterPage;
+      const { options } = presenterPage;
+      await this.show();
+      const from = { x: this.#x, y: this.#y };
+      const moving = await presenterPage.show(moveHtml(presenterPage.nextId("move"), from, { x, y }, options.moveMs));
+      await disposeOverlay(this.#overlay);
+      await presenterPage.wait(options.moveMs);
+      this.#overlay = await presenterPage.show(cursorHtml(x, y));
+      await disposeOverlay(moving);
+      this.#setPosition(x, y);
+    }
+    async click(visible, caption) {
+      const presenterPage = this.#presenterPage;
+      const { options } = presenterPage;
+      await this.show();
+      await presenterPage.pauseAtStart();
+      await this.#pointAt(visible, "click", caption);
+      const ripple = await presenterPage.show(
+        rippleHtml(presenterPage.nextId("ripple"), this.#x, this.#y, options.ripple ?? options.highlight.caption)
+      );
+      presenterPage.removeAfter(ripple, 850);
+      await presenterPage.wait(200);
+      await visible.click();
+      await presenterPage.wait(900);
+      return "Clicked.";
+    }
+    async hover(visible, caption) {
+      const presenterPage = this.#presenterPage;
+      await this.show();
+      await presenterPage.pauseAtStart();
+      await this.#pointAt(visible, "hover", caption);
+      await visible.hover();
+      await presenterPage.wait(900);
+      return "Hovered.";
+    }
+    async fill(visible, text, caption) {
+      await this.click(visible, caption);
+      await visible.fill("");
+      await visible.pressSequentially(text, { delay: 100 });
+      await this.#presenterPage.wait(900);
+      return "Filled.";
+    }
+    #setPosition(x, y) {
+      this.#x = x;
+      this.#y = y;
+    }
+    /**
+     * Moves the pointer to the element. With a caption, shows it next to the element and waits until it has been read
+     * and faded out, so it isn't left in a stale spot when the action changes the layout.
+     */
+    async #pointAt(visible, method, caption) {
+      const presenterPage = this.#presenterPage;
+      await scrollTo(presenterPage, visible, method);
+      const box = await visible.boundingBox();
+      if (!box) throw new Error(`${method}: ${visible.toString()} has no bounding box`);
+      await this.moveTo(box.x + box.width / 2, box.y + box.height / 2);
+      await presenterPage.wait(300);
+      if (!caption) return;
+      const holdMs = holdTime(caption);
+      await showCaption(presenterPage, caption, [box], presenterPage.options.highlight, holdMs);
+      await presenterPage.wait(holdMs);
+    }
+  };
+
+  // src/find-page-heading.ts
+  async function findPageHeading(page) {
+    const headings = page.locator('h1, h2, h3, h4, h5, h6, [role="heading"]');
+    const index = await headings.evaluateAll((elements) => {
+      const covered = (el, rect) => {
+        const x = rect.x + rect.width / 2;
+        const y = rect.y + rect.height / 2;
+        if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return false;
+        const hit = document.elementFromPoint(x, y);
+        return !!hit && !el.contains(hit);
+      };
+      const visible = elements.map((el, index2) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const level = Number(el.getAttribute("aria-level") ?? el.tagName.slice(1)) || 2;
+        return { el, index: index2, level, rect: range.getBoundingClientRect(), text: el.textContent?.trim() };
+      }).filter(({ el, rect, text }) => text && rect.width > 0 && rect.height > 0 && !covered(el, rect)).sort((a, b) => a.level - b.level || a.rect.top - b.rect.top);
+      return visible[0]?.index ?? -1;
+    });
+    return index < 0 ? null : headings.nth(index);
   }
 
   // src/highlight.ts
@@ -294,42 +357,47 @@ var __presenter = (() => {
     const frames = (css) => steps.map(([t, st]) => `${(t * 100).toFixed(2)}% { ${css(st)} }`).join(" ");
     return `<style>@keyframes ${id}-rect { ${frames((st) => `top:${st.top}px; width:${st.x - area.x}px; height:${Math.max(0, st.y - st.top)}px;`)} }@keyframes ${id}-hand { ${frames((st) => `transform:translate(${st.x - end.x}px, ${st.y - end.y}px);`)} }@keyframes ${id}-out { to { opacity: 0; } }</style><div style="position:absolute; left:${area.x}px; background:${palette.fill}; border-radius:4px; animation:${id}-rect ${ms}ms linear both, ${id}-out ${fadeMs}ms ${fadeDelay}ms both"></div>` + cursorHtml(end.x, end.y, `animation:${id}-hand ${ms}ms linear both;`);
   }
-  function visibleArea(el) {
-    const toBox = (r) => r.width > 0 && r.height > 0 ? { x: r.x, y: r.y, width: r.width, height: r.height } : null;
-    const elementBox = toBox(el.getBoundingClientRect());
-    const transparent = (color) => color === "transparent" || /^rgba\(.*,\s*0\)$/.test(color);
-    const behind = () => {
-      for (let a = el.parentElement; a; a = a.parentElement) {
-        const bg = getComputedStyle(a).backgroundColor;
-        if (!transparent(bg)) return bg;
-      }
-      return "rgb(255, 255, 255)";
-    };
-    const style = getComputedStyle(el);
-    const drawn = /^(input|textarea|select|button|img|svg|video|canvas|iframe)$/i.test(el.tagName);
-    const background = style.backgroundImage !== "none" || !transparent(style.backgroundColor) && style.backgroundColor !== behind();
-    const border = ["Top", "Right", "Bottom", "Left"].some(
-      (side) => parseFloat(style[`border${side}Width`]) > 0 && !["none", "hidden"].includes(style[`border${side}Style`]) && !transparent(style[`border${side}Color`])
-    );
-    const outline = style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0;
-    if (drawn || background || border || outline || style.boxShadow !== "none") return elementBox;
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    return toBox(range.getBoundingClientRect()) ?? elementBox;
+  async function elementArea(element, area) {
+    return await element.evaluate((el, area2) => {
+      const toBox = (r) => r.width > 0 && r.height > 0 ? { x: r.x, y: r.y, width: r.width, height: r.height } : null;
+      const elementBox = toBox(el.getBoundingClientRect());
+      const transparent = (color) => color === "transparent" || /^rgba\(.*,\s*0\)$/.test(color);
+      const behind = () => {
+        for (let a = el.parentElement; a; a = a.parentElement) {
+          const bg = getComputedStyle(a).backgroundColor;
+          if (!transparent(bg)) return bg;
+        }
+        return "rgb(255, 255, 255)";
+      };
+      const drawsBox = () => {
+        const style = getComputedStyle(el);
+        const drawn = /^(input|textarea|select|button|img|svg|video|canvas|iframe)$/i.test(el.tagName);
+        const background = style.backgroundImage !== "none" || !transparent(style.backgroundColor) && style.backgroundColor !== behind();
+        const border = ["Left", "Right"].some(
+          (side) => parseFloat(style[`border${side}Width`]) > 0 && !["none", "hidden"].includes(style[`border${side}Style`]) && !transparent(style[`border${side}Color`])
+        );
+        const outline = style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0;
+        return drawn || background || border || outline || style.boxShadow !== "none";
+      };
+      if (area2 === "auto" && drawsBox()) return elementBox;
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return toBox(range.getBoundingClientRect()) ?? elementBox;
+    }, area);
   }
-  async function boxesOf(visible, box) {
+  async function boxesOf(visible, area) {
     const elements = await visible.all();
-    const whole = box || elements.length > 1;
+    const whole = area === "box" || area === "auto" && elements.length > 1;
     const boxes = [];
     for (const el of elements) {
-      const elBox = whole ? await el.boundingBox() : await el.evaluate(visibleArea).catch(() => el.boundingBox());
+      const elBox = whole ? await el.boundingBox() : await elementArea(el, area === "text" ? "text" : "auto").catch(() => el.boundingBox());
       if (elBox) boxes.push(elBox);
     }
     return boxes;
   }
   async function dragSelect(presenterPage, area, fadeOutAfter, colors, positionFixed) {
     const { cursor, options, page } = presenterPage;
-    await moveTo(presenterPage, area.x, area.y);
+    await cursor.moveTo(area.x, area.y);
     await presenterPage.wait(150);
     const { height } = await presenterPage.viewport();
     const inset = await presenterPage.topInset();
@@ -345,20 +413,11 @@ var __presenter = (() => {
     const drag = presenterPage.show(
       dragHtml(presenterPage.nextId("drag"), area, steps, ms, fadeDelay, options.fadeMs, colors)
     );
-    const scrolling = end.scroll > scroll0 ? page.evaluate(scrollAlongInPage, {
-      scroll0,
-      maxScroll,
-      ms,
-      areaY: area.y,
-      areaHeight: area.height,
-      height,
-      endGap: END_GAP
-    }) : presenterPage.wait(ms);
+    const scrolling = end.scroll > scroll0 ? scrollAlong(presenterPage, { scroll0, maxScroll, ms, area, height }) : presenterPage.wait(ms);
     const overlay = await drag;
-    await disposeOverlay(cursor.overlay);
+    await cursor.hide();
     await scrolling;
-    cursor.overlay = await presenterPage.show(cursorHtml(end.x, end.y));
-    Object.assign(cursor, { x: end.x, y: end.y });
+    await cursor.drawAt(end.x, end.y);
     presenterPage.removeAfter(overlay, fadeDelay - ms + options.fadeMs + 50);
     return { x: area.x, y: end.top, width: area.width, height: end.y - end.top };
   }
@@ -369,10 +428,10 @@ var __presenter = (() => {
     if (caption) await showCaption(presenterPage, caption, [selected], colors, holdMs);
     return holdMs;
   }
-  async function highlight(presenterPage, locator, visible, caption, { style = "normal", box = false } = {}) {
-    await showPointer(presenterPage);
+  async function highlight(presenterPage, locator, visible, caption, { style = "normal", area = "auto" } = {}) {
+    await presenterPage.cursor.show();
     await presenterPage.pauseAtStart();
-    const boxes = await boxesOf(visible, box);
+    const boxes = await boxesOf(visible, area);
     if (!boxes.length) throw new Error(`highlight: no visible element matches ${locator.toString()}`);
     const { options } = presenterPage;
     const colors = style === "error" ? options.error : options.highlight;
@@ -381,57 +440,11 @@ var __presenter = (() => {
     return `Highlighted ${boxes.length} element(s).`;
   }
 
-  // src/page-heading.ts
-  function mainHeadingInPage() {
-    const covered = (el2, rect2) => {
-      const x = rect2.x + rect2.width / 2;
-      const y = rect2.y + rect2.height / 2;
-      if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return false;
-      const hit = document.elementFromPoint(x, y);
-      return !!hit && !el2.contains(hit);
-    };
-    const visible = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6, [role="heading"]')].map((el2) => {
-      const range = document.createRange();
-      range.selectNodeContents(el2);
-      const level = Number(el2.getAttribute("aria-level") ?? el2.tagName.slice(1)) || 2;
-      return { el: el2, level, rect: range.getBoundingClientRect(), text: el2.textContent.trim() };
-    }).filter(({ el: el2, rect: rect2, text }) => text && rect2.width > 0 && rect2.height > 0 && !covered(el2, rect2)).sort((a, b) => a.level - b.level || a.rect.top - b.rect.top);
-    const heading = visible[0];
-    if (!heading) return null;
-    const { el, rect } = heading;
-    let positionFixed = false;
-    for (let a = el; a && !positionFixed; a = a.parentElement)
-      positionFixed = getComputedStyle(a).position === "fixed";
-    return { box: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }, positionFixed };
-  }
-  async function highlightPageHeading(presenterPage, caption) {
-    await showPointer(presenterPage);
-    await presenterPage.pauseAtStart();
-    const heading = await presenterPage.page.evaluate(mainHeadingInPage);
-    if (!heading) {
-      await presenterPage.wait(1500);
-      return "No heading found.";
-    }
-    const holdMs = await selectBoxes(
-      presenterPage,
-      [heading.box],
-      caption,
-      presenterPage.options.highlight,
-      heading.positionFixed
-    );
-    await presenterPage.wait(holdMs + 300);
-    return "Shown.";
-  }
-
   // src/presenter-page.ts
   var PresenterPage = class {
     page;
     options;
-    /**
-     * The hand pointer. It's always on screen: each new overlay is shown before the previous one is removed, so it never
-     * flickers.
-     */
-    cursor = { x: 0, y: 0, overlay: null };
+    cursor = new Cursor(this);
     disposed = false;
     #started = false;
     #counter = 0;
@@ -448,23 +461,25 @@ var __presenter = (() => {
     /** Shows the pointer, if enabled: on a page opened from another one, `from` is where it was there. */
     showFirstPointer(from) {
       if (!this.enabled) return;
-      this.#firstPointer = from.then((at) => showPointer(this, at)).catch(() => {
+      this.#firstPointer = from.then((at) => this.cursor.show(at)).catch(() => {
       });
     }
     /** Changes the options. The pointer of a disabled presenter is removed; it comes back on the next helper call. */
     setOptions(options) {
       const wasEnabled = this.enabled;
       this.options = options;
-      if (wasEnabled && !this.enabled) {
-        const overlay = this.cursor.overlay;
-        this.cursor.overlay = null;
-        void disposeOverlay(overlay);
-      }
+      if (wasEnabled && !this.enabled) void this.cursor.hide();
     }
+    /** Drag-selects the text of the page's main heading, then shows the caption. */
     async highlightPageHeading(caption) {
       await this.#firstPointer;
       if (!this.enabled) return "Skipped: the presenter is disabled.";
-      return await highlightPageHeading(this, caption);
+      await this.cursor.show();
+      await this.pauseAtStart();
+      const heading = await findPageHeading(this.page);
+      if (heading) return await highlight(this, heading, heading, caption, { area: "text" });
+      await this.wait(1500);
+      return "No heading found.";
     }
     async highlight(locator, caption, options) {
       await this.#firstPointer;
@@ -475,21 +490,21 @@ var __presenter = (() => {
     async click(locator, caption) {
       await this.#firstPointer;
       const visible = await this.#exactlyOne("click", locator);
-      if (this.enabled) return await click(this, visible, caption);
+      if (this.enabled) return await this.cursor.click(visible, caption);
       await visible.click();
       return "Clicked.";
     }
     async hover(locator, caption) {
       await this.#firstPointer;
       const visible = await this.#exactlyOne("hover", locator);
-      if (this.enabled) return await hover(this, visible, caption);
+      if (this.enabled) return await this.cursor.hover(visible, caption);
       await visible.hover();
       return "Hovered.";
     }
     async fill(locator, text, caption) {
       await this.#firstPointer;
       const visible = await this.#exactlyOne("fill", locator);
-      if (this.enabled) return await fill(this, visible, text, caption);
+      if (this.enabled) return await this.cursor.fill(visible, text, caption);
       await visible.fill(text);
       return "Filled.";
     }
@@ -534,18 +549,31 @@ var __presenter = (() => {
     viewport() {
       return this.page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
     }
-    /** Height of fixed or sticky headers at the top of the page, which hide content scrolled under them. */
+    /**
+     * Height of fixed or sticky headers at the top of the page, which hide content scrolled under them. Goes from the
+     * topmost element down and stops at a fixed or sticky one at least half the screen tall: that's an overlay layer
+     * (e.g. a modal's backdrop), not a header, and whatever is under it is covered.
+     */
     topInset() {
-      return this.page.evaluate(topInsetInPage);
+      return this.page.evaluate(() => {
+        let bottom = 0;
+        for (const el of document.elementsFromPoint(innerWidth / 2, 1)) {
+          const { position } = getComputedStyle(el);
+          if (position !== "fixed" && position !== "sticky") continue;
+          const rect = el.getBoundingClientRect();
+          if (rect.height >= innerHeight / 2) break;
+          bottom = Math.max(bottom, rect.bottom);
+        }
+        return bottom;
+      });
     }
     /** Removes the pointer and any pending overlays. */
     async dispose() {
       this.disposed = true;
-      const overlays = [...this.#pending.values(), this.cursor.overlay];
+      const overlays = [...this.#pending.values()];
       for (const timer of this.#pending.keys()) clearTimeout(timer);
       this.#pending.clear();
-      this.cursor.overlay = null;
-      await Promise.all(overlays.map(disposeOverlay));
+      await Promise.all([this.cursor.hide(), ...overlays.map(disposeOverlay)]);
     }
     /**
      * Playwright's actions auto-wait for their element, but `locator.all()` and `locator.count()` return what is there
@@ -578,17 +606,6 @@ var __presenter = (() => {
       return visible;
     }
   };
-  function topInsetInPage() {
-    let bottom = 0;
-    for (const el of document.elementsFromPoint(innerWidth / 2, 1)) {
-      const { position } = getComputedStyle(el);
-      if (position !== "fixed" && position !== "sticky") continue;
-      const rect = el.getBoundingClientRect();
-      if (rect.height >= innerHeight / 2) break;
-      bottom = Math.max(bottom, rect.bottom);
-    }
-    return bottom;
-  }
 
   // src/index.ts
   var Presenter = class {
@@ -606,6 +623,10 @@ var __presenter = (() => {
       this.#options = resolveOptions(DEFAULTS, options);
       context.on("page", this.#onPage);
       for (const page of context.pages()) this.#addPage(page);
+    }
+    /** The current options with defaults applied, e.g. `timeout` to pass to `page.setDefaultTimeout()`. */
+    get options() {
+      return this.#options;
     }
     /**
      * Drag-selects the page's main heading, then shows the caption that tells viewers which page they are on. Without
@@ -663,8 +684,7 @@ var __presenter = (() => {
     /** The pointer of a page opened from another one continues from where it was there, e.g. on the clicked link. */
     async #pointerOnOpener(page) {
       const opener = await page.opener();
-      const cursor = opener && this.#pages.get(opener)?.cursor;
-      return cursor?.overlay ? { x: cursor.x, y: cursor.y } : void 0;
+      return opener ? this.#pages.get(opener)?.cursor.position : void 0;
     }
     /** Returns the page's presenter page and makes the page the active one. */
     #pageOf(page) {
@@ -685,5 +705,5 @@ for (const p of context.pages()) attach(p);
 context.on('page', attach);
 const dispose = presenter.dispose.bind(presenter);
 presenter.dispose = async () => { context.off('page', attach); await dispose(); };
-return "Installed page.presenter: highlightPageHeading(caption, page), highlight(locator, caption, { style, box }), click(locator, caption), hover(locator, caption), fill(locator, text, caption), configure(options).";
+return "Installed page.presenter: highlightPageHeading(caption, page), highlight(locator, caption, { style, area }), click(locator, caption), hover(locator, caption), fill(locator, text, caption), configure(options).";
 }
