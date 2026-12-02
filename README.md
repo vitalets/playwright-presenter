@@ -7,7 +7,7 @@
 
 Agent skill and Playwright library for recording polished demo videos of web apps.
 
-**Example prompt** for a todo list project:
+**Example prompt (for a todo list project):**
 
 ```text
 /playwright-presenter make a video of creating todo items
