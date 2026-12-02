@@ -1,7 +1,7 @@
 {
   "name": "playwright-presenter",
   "description": "Presenter visuals for Playwright video recordings: a hand pointer, drag-selection highlights with captions, and click ripples.",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "type": "module",
   "repository": {
     "type": "git",
