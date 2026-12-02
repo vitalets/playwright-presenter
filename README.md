@@ -19,8 +19,8 @@ https://github.com/user-attachments/assets/ffe7abfd-2a7a-4f5d-ac77-3ad1ec57a13d
 
 ## Use cases
 
-- ✅ **PR evidence**: show that a change works.
 - ✅ **Bug reports**: record the steps to reproduce a bug.
+- ✅ **PR evidence**: show that your change works.
 - ✅ **Release notes**: a short clip demonstrating a new feature.
 - ✅ **Stakeholder demos**: share progress with your team and clients.
 - ✅ **Docs and tutorials**: step-by-step guides for users.
