@@ -1,6 +1,7 @@
 # playwright-presenter
 
-[![Lint and test](https://github.com/vitalets/playwright-presenter/actions/workflows/lint-and-test.yml/badge.svg)](https://github.com/vitalets/playwright-presenter/actions/workflows/lint-and-test.yml)
+[![lint](https://github.com/vitalets/playwright-presenter/actions/workflows/lint.yml/badge.svg)](https://github.com/vitalets/playwright-presenter/actions/workflows/lint.yml)
+[![test](https://github.com/vitalets/playwright-presenter/actions/workflows/test.yml/badge.svg)](https://github.com/vitalets/playwright-presenter/actions/workflows/test.yml)
 [![npm version](https://img.shields.io/npm/v/playwright-presenter)](https://www.npmjs.com/package/playwright-presenter)
 [![license](https://img.shields.io/npm/l/playwright-presenter)](https://github.com/vitalets/playwright-presenter/blob/main/LICENSE)
 

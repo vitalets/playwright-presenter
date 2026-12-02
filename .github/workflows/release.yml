@@ -38,13 +38,18 @@ on:
         default: false
 
 jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+    permissions:
+      contents: read
+
   publish:
+    needs: test
     runs-on: ubuntu-24.04
 
     permissions:
       contents: write # git commit, tag, push
       id-token: write # OIDC trusted publishing to npm
-      actions: read # check lint-and-test workflow status
 
     steps:
       - uses: actions/checkout@v7
@@ -54,12 +59,6 @@ jobs:
           node-version: 24
           # Required: writes .npmrc so OIDC token exchange works during npm publish
           registry-url: "https://registry.npmjs.org"
-
-      - name: Ensure lint-and-test workflow passed
-        run: |
-          gh run list --workflow=lint-and-test.yml --branch="${{ github.ref_name }}" --limit=1 --json conclusion --jq '.[0].conclusion' | grep -qx "success" || (echo "lint-and-test.yml workflow must pass before publishing" && exit 1)
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - run: npm ci
       - run: npm run lint

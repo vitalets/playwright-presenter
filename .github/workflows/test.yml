@@ -1,0 +1,38 @@
+name: test
+
+on:
+  push:
+    # Limit pushes to branches so release tags don't trigger tests.
+    branches: ["**"]
+    paths-ignore: &ignored-paths
+      - "**/*.md"
+      - "evals/**"
+      - "skills/**"
+      - "skills-dev/**"
+  pull_request:
+    paths-ignore: *ignored-paths
+  workflow_call:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run bundle
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 2
