@@ -95,6 +95,14 @@ When the scenario opens new tabs, each tab is recorded to its own file, and they
 This requires a full `ffmpeg` on `PATH`; without it, the video stays
 untrimmed WebM.
 
+## How the skill works
+
+1. **Collect context:** Review the user prompt, source code, and diff.
+2. **Plan:** Write the steps in `plan.md`.
+3. **Explore:** Try the flow in the app and write the script in `scenario.js`.
+4. **Record video:** Replay the script in the browser with recording enabled and save it as `video.webm`.
+5. **Trim and convert:** Use FFmpeg to cut idle time and export the final video as `video.mp4`.
+
 ## Library
 
 You can use the `playwright-presenter` library to get visuals API in your Playwright scripts.
@@ -202,25 +210,6 @@ Helpers wait up to `timeout` for a visible match and ignore hidden ones. `highli
 | `timeout`      | `20000`                     | How long helpers wait for a visible match.                                                                                                                       |
 | `startPauseMs` | `500`                       | Pause before the first helper on a page, so viewers see the page first.                                                                                          |
 | `enabled`      | `'auto'`                    | `'auto'`: visuals on pages that record a video (`page.video()`). `false`: helpers only perform the actions. `true`: always, e.g. with `page.screencast.start()`. |
-
-## How it works
-
-Everything is drawn with [`page.screencast.showOverlay`](https://playwright.dev/docs/api/class-screencast), which
-Playwright renders above the page for its video recorder. The page's DOM, its accessibility snapshot and its event
-handlers are untouched: no elements are injected into the app, and nothing changes what the test sees. (Playwright
-itself adds one `<x-pw-glass>` host element to the document when the first overlay is shown, and its overlays also
-appear in `page.screenshot()`.)
-
-The pointer, the selection's drag and the caption fades are CSS animations inside the overlays. When a highlight
-needs scrolling, the page scrolls with the same easing in the same moment, so the selection stays on its target.
-Actions (`click`, `hover`, `fill`) are real Playwright actions, performed after the pointer arrives.
-
-## Motivation
-
-Playwright's built-in [`page.screencast.showActions()`](https://playwright.dev/docs/api/class-screencast)
-(`video-show-actions` in playwright-cli) shows an arrow cursor and the locator of each action. That helps with
-debugging, but means little to viewers and has no captions. playwright-presenter adds a pointer and captions made for
-viewers, on top of Playwright's own recording and without touching the page.
 
 ## License
 
