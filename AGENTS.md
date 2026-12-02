@@ -18,7 +18,7 @@ command), then view the new PNGs to confirm they show the intended result.
 ## Evals
 
 Run the evals in `evals/` (recording videos with the skill) only when the user explicitly asks: they are slow and
-leave recordings behind. `npm run evals:skill -- dev|prod` switches the skill the evals use (see `evals/AGENTS.md`).
+leave recordings behind. `npm run set-evals-skill -- dev|prod` switches the skill the evals use (see `evals/AGENTS.md`).
 
 ## Adding tests
 
@@ -30,7 +30,7 @@ existing file needs no confirmation.
 
 Edit the skill only in `skills-dev/playwright-presenter/`, including `scripts/post-process.mjs`. Never edit
 `skills/playwright-presenter/`: it's the released skill that `npx skills add` installs, and it changes only through
-`npm run release:skill`, which copies the dev skill there. Run the release only when the user explicitly asks.
+`npm run update-prod-skill`, which copies the dev skill there. Run the release only when the user explicitly asks.
 
 `npm run bundle` builds `dist-bundle/presenter.js` and copies it to the dev skill's `scripts/presenter.js`
 (gitignored). Never edit that copy.

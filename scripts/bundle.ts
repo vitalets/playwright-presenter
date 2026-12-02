@@ -4,7 +4,7 @@
  * `browser_run_code_unsafe` evaluate as `(<code>)`. It's only evaluated at runtime, never imported, so it has no
  * types. Run `npm run bundle` to build it locally. npm also builds it before packing and exports it as
  * `playwright-presenter/presenter.js`. It's also written to the dev skill's `scripts/` (gitignored), where
- * `npm run release:skill` takes it from. The bundle test also uses `buildBundle()`.
+ * `npm run update-prod-skill` takes it from. The bundle test also uses `buildBundle()`.
  */
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';

@@ -3,7 +3,7 @@
  * `evals/.agents/skills/playwright-presenter` to `skills-dev/playwright-presenter` (`dev`, the default) or
  * `skills/playwright-presenter` (`prod`). For `dev` it also rebuilds the bundle, so the skill has `presenter.js`.
  *
- *   npm run evals:skill -- dev|prod
+ *   npm run set-evals-skill -- dev|prod
  */
 
 import { mkdirSync, rmSync, symlinkSync } from 'node:fs';
@@ -20,7 +20,7 @@ const link = fileURLToPath(new URL('evals/.agents/skills/playwright-presenter', 
 
 const mode = process.argv[2] ?? 'dev';
 if (mode !== 'dev' && mode !== 'prod') {
-  console.error('Usage: npm run evals:skill -- dev|prod');
+  console.error('Usage: npm run set-evals-skill -- dev|prod');
   process.exit(1);
 }
 

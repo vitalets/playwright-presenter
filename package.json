@@ -34,8 +34,8 @@
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "bundle": "node scripts/bundle.ts",
     "prepack": "npm run bundle",
-    "release:skill": "node scripts/release-skill.ts",
-    "evals:skill": "node scripts/set-evals-skill.ts"
+    "update-prod-skill": "node scripts/update-prod-skill.ts",
+    "set-evals-skill": "node scripts/set-evals-skill.ts"
   },
   "peerDependencies": {
     "playwright-core": ">=1.59"

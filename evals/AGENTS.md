@@ -5,10 +5,10 @@ the dev skill (`skills-dev/playwright-presenter`) or the released one (`skills/p
 the repo root:
 
 ```bash
-npm run evals:skill -- dev   # default; also rebuilds the bundle
-npm run evals:skill -- prod
+npm run set-evals-skill -- dev   # default; also rebuilds the bundle
+npm run set-evals-skill -- prod
 ```
 
-Always run evals with the dev skill. Before an eval, run `npm run evals:skill -- dev`, so the symlink exists, points
+Always run evals with the dev skill. Before an eval, run `npm run set-evals-skill -- dev`, so the symlink exists, points
 at `skills-dev/` and has a fresh bundle. Switch to `prod` only when the user explicitly asks for the released skill,
 and switch back to `dev` afterwards.
