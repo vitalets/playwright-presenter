@@ -10,20 +10,29 @@ Agent skill and Playwright library for recording polished demo videos of web app
 **Example prompt:**
 
 ```text
-/playwright-presenter creating and filtering todo items.
+/playwright-presenter make a video of creating todo items.
 ```
 
 **Generated video:**
 
 https://github.com/user-attachments/assets/ffe7abfd-2a7a-4f5d-ac77-3ad1ec57a13d
 
+## What Presenter adds
+
+- Smooth pointer movement and click ripples
+- Smart selection boxes with captions
+- Auto-scrolling
+- Character-by-character typing
+- Automatic video trimming (skill)
+- Multi-tab scenarios (skill)
+
 ## Use cases
 
-- ✅ **Bug reports**: record the steps to reproduce a bug.
-- ✅ **PR evidence**: show that your change works.
-- ✅ **Release notes**: a short clip demonstrating a new feature.
-- ✅ **Stakeholder demos**: share progress with your team and clients.
-- ✅ **Docs and tutorials**: step-by-step guides for users.
+- ✅ Agent work evidence
+- ✅ Bug reports
+- ✅ Release notes
+- ✅ Stakeholder demos
+- ✅ Docs and tutorials
 
 ## Skill
 
@@ -85,7 +94,7 @@ untrimmed WebM.
 
 ## Library
 
-Visual helpers API for your Playwright scripts.
+You can use the `playwright-presenter` library to get visuals API in your Playwright scripts.
 
 ### Install
 
@@ -113,8 +122,7 @@ test('add a todo', async ({ page, context }) => {
 });
 ```
 
-The presenter shows visuals only on pages that record a video, so the same spec also runs fast as a normal test. To
-always show them, pass `{ enabled: true }`; other [options](#options) go there too.
+The presenter shows visuals only on pages that record a video, so the same spec also runs fast as a normal test.
 
 ## API
 
@@ -122,7 +130,7 @@ always show them, pass `{ enabled: true }`; other [options](#options) go there t
 
 Creates a presenter for the pages of the browser context, including the ones opened later (e.g. a link that opens a
 new tab), and shows a pointer on each. Helpers act on the page of their locator. On a page opened from another one,
-the pointer starts where it was on that page, e.g. on the clicked link. See [options](#options).
+the pointer starts where it was on that page.
 
 ```ts
 const presenter = new Presenter(context, { moveMs: 600 });
