@@ -3,7 +3,7 @@
 name: playwright-presenter
 description: Records a video presentation of a web app feature or user flow with the Playwright CLI (or Playwright MCP), in the real browser, with a hand pointer, drag-selection highlights with captions and click ripples that show what happens and prove it works. Use when asked to record, demo, present or verify a feature on video, or to highlight, point at or caption elements in a Playwright recording.
 metadata:
-  version: "2026-12-01"
+  version: "2026-12-02"
 ---
 
 # Playwright presenter
@@ -38,10 +38,13 @@ The caller may pass any of these explicitly; infer the rest. Explicit inputs alw
 | Video format | MP4, which plays nearly everywhere (e.g. Jira previews it, not WebM). Given as `mp4` or `webm`, passed to the trim script (step 4).                                                                                                                       |
 | Attempts     | 3: how many times step 3 may record the scenario, the first time included.                                                                                                                                                                                |
 
-When you create `recordings/`, add a `.gitignore` in it that contains `*`, so git ignores the recordings. Create
-the output dir before step 1; everything goes in it: the plan as `plan.md` (step 1), the scenario as `scenario.js`
-and its data setup, if any, as `setup.js` (step 2) and the video, the **video path**, as `video.webm` (step 3),
-which step 4 converts, e.g. to `video.mp4`.
+When the user hasn't specified an output directory and you're using the default `recordings/` inside a Git
+repository, ensure the repository root's `.gitignore` covers it, creating that file if needed. If an entry is
+needed, add the path to `recordings/` relative to the repository root with a leading slash, such as
+`/recordings/` or `/packages/demo/recordings/`.
+
+Create the output dir before step 1. Put the plan (`plan.md`), scenario (`scenario.js`), optional data setup
+(`setup.js`), and recorded video (`video.webm`) there. Step 4 converts the video to the requested format.
 
 ### Make sure the app is running
 
@@ -57,9 +60,18 @@ start it yourself; don't ask the user to:
 
 ## Running the CLI
 
-Run it as `playwright-cli` when that's on the PATH, otherwise as `npx playwright cli` when the project's
-Playwright bundles it (1.59 or newer: check with `npx --no-install playwright --version`); the commands below use
-`playwright-cli`. When neither is available, don't install anything on your own: ask the user to approve
+Before running Playwright CLI in a Git repository, ensure the repository root's `.gitignore` ignores the
+CLI-managed `.playwright-cli/` directory. Add `.playwright-cli/` there if needed, creating the file if missing.
+Use the pattern without a leading slash so it matches at any depth, including when you run the CLI from a subdirectory.
+
+The presenter requires Playwright's `page.screencast.showOverlay` API (introduced in Playwright 1.59) for the
+pointer, highlights, captions, and click ripples. Try `playwright-cli` when it's on the PATH. For the project-local
+fallback, check `npx --no-install playwright --version` for 1.59 or newer and confirm the bundled CLI is available
+with `npx --no-install playwright cli --help`. The commands below use `playwright-cli`.
+
+Loading `scripts/presenter.js` before recording checks the overlay API on the actual browser session, including
+when using the standalone CLI or Playwright MCP. If the standalone CLI fails this check, try the project-local
+CLI. If neither CLI is usable, don't install anything on your own: ask the user to approve
 installing it globally with `npm install -g @playwright/cli@latest`, run that only after they approve, and stop
 and report when they decline. Run its commands one at a time, never in parallel: they all drive the same browser.
 `playwright-cli --help` and `playwright-cli <command> --help` list the rest.

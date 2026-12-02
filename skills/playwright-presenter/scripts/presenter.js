@@ -1,5 +1,9 @@
-/** playwright-presenter v0.1.0 (MIT). */
+/** playwright-presenter v0.1.3 (MIT). */
 async (page) => {
+if (typeof page.screencast?.showOverlay !== 'function') {
+  throw new Error('playwright-presenter requires page.screencast.showOverlay (Playwright 1.59 or newer). ' +
+    'Update the Playwright runtime used by your CLI or MCP server.');
+}
 "use strict";
 var __presenter = (() => {
   var __defProp = Object.defineProperty;
