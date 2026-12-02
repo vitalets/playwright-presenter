@@ -10,7 +10,7 @@ Agent skill and Playwright library for recording polished demo videos of web app
 **Example prompt:**
 
 ```text
-/playwright-presenter make a video of creating todo items.
+/playwright-presenter make a video of creating todo items
 ```
 
 **Generated video:**
@@ -20,27 +20,31 @@ https://github.com/user-attachments/assets/ffe7abfd-2a7a-4f5d-ac77-3ad1ec57a13d
 ## What Presenter adds
 
 - Smooth pointer movement and click ripples
-- Smart selection boxes with captions
+- Smart selection with captions
 - Auto-scrolling
 - Character-by-character typing
 - Automatic video trimming (skill)
 - Multi-tab scenarios (skill)
 
-## Use cases
+## How it can help you
 
-- ✅ Agent work evidence
-- ✅ Bug reports
-- ✅ Release notes
-- ✅ Stakeholder demos
-- ✅ Docs and tutorials
+- Attach video evidence to a pull-request
+- Record a bug report
+- Show what's new in a release
+- Demo a feature for stakeholders
+- Create a step-by-step guide for users
 
-## Skill
+## How to use
+
+### Install the skill
 
 Install the `playwright-presenter` skill to your project:
 
 ```bash
 npx skills add vitalets/playwright-presenter
 ```
+
+### Ask your agent
 
 Prompt format:
 
@@ -75,14 +79,13 @@ Example prompt with inputs:
 
 ### Output
 
-Each run writes its artifacts to the output dir:
+Each run writes artifacts to its output directory:
 
 ```text
 recordings/2026-12-01/recording-1/
 ├── video.mp4     # the final video
 ├── plan.md       # the steps the video shows
-├── scenario.js   # the Playwright script that recorded the video
-└── setup.js      # data setup before recording (optional)
+└── scenario.js   # the Playwright script that recorded the video
 ```
 
 ### Video trimming
