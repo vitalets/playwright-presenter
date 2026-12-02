@@ -36,10 +36,13 @@ The caller may pass any of these explicitly; infer the rest. Explicit inputs alw
 | Video format | MP4, which plays nearly everywhere (e.g. Jira previews it, not WebM). Given as `mp4` or `webm`, passed to the trim script (step 4).                                                                                                                       |
 | Attempts     | 3: how many times step 3 may record the scenario, the first time included.                                                                                                                                                                                |
 
-When you create `recordings/`, add a `.gitignore` in it that contains `*`, so git ignores the recordings. Create
-the output dir before step 1; everything goes in it: the plan as `plan.md` (step 1), the scenario as `scenario.js`
-and its data setup, if any, as `setup.js` (step 2) and the video, the **video path**, as `video.webm` (step 3),
-which step 4 converts, e.g. to `video.mp4`.
+When the user hasn't specified an output directory and you're using the default `recordings/` inside a Git
+repository, ensure the repository root's `.gitignore` covers it, creating that file if needed. If an entry is
+needed, add the path to `recordings/` relative to the repository root with a leading slash, such as
+`/recordings/` or `/packages/demo/recordings/`.
+
+Create the output dir before step 1. Put the plan (`plan.md`), scenario (`scenario.js`), optional data setup
+(`setup.js`), and recorded video (`video.webm`) there. Step 4 converts the video to the requested format.
 
 ### Make sure the app is running
 
@@ -54,6 +57,10 @@ start it yourself; don't ask the user to:
 4. When you're done recording, stop the app if you started it.
 
 ## Running the CLI
+
+Before running Playwright CLI in a Git repository, ensure the repository root's `.gitignore` ignores the
+CLI-managed `.playwright-cli/` directory. Add `.playwright-cli/` there if needed, creating the file if missing.
+Use the pattern without a leading slash so it matches at any depth, including when you run the CLI from a subdirectory.
 
 The presenter requires Playwright's `page.screencast.showOverlay` API (introduced in Playwright 1.59) for the
 pointer, highlights, captions, and click ripples. Try `playwright-cli` when it's on the PATH. For the project-local
