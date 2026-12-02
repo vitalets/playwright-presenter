@@ -30,7 +30,7 @@ https://github.com/user-attachments/assets/ffe7abfd-2a7a-4f5d-ac77-3ad1ec57a13d
 Install the `playwright-presenter` skill to your project:
 
 ```bash
-npx skills add vitalets/playwright-presenter --skill playwright-presenter
+npx skills add vitalets/playwright-presenter
 ```
 
 Prompt:

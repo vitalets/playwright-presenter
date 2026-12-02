@@ -55,9 +55,14 @@ start it yourself; don't ask the user to:
 
 ## Running the CLI
 
-Run it as `playwright-cli` when that's on the PATH, otherwise as `npx playwright cli` when the project's
-Playwright bundles it (1.59 or newer: check with `npx --no-install playwright --version`); the commands below use
-`playwright-cli`. When neither is available, don't install anything on your own: ask the user to approve
+The presenter requires Playwright's `page.screencast.showOverlay` API (introduced in Playwright 1.59) for the
+pointer, highlights, captions, and click ripples. Try `playwright-cli` when it's on the PATH. For the project-local
+fallback, check `npx --no-install playwright --version` for 1.59 or newer and confirm the bundled CLI is available
+with `npx --no-install playwright cli --help`. The commands below use `playwright-cli`.
+
+Loading `scripts/presenter.js` before recording checks the overlay API on the actual browser session, including
+when using the standalone CLI or Playwright MCP. If the standalone CLI fails this check, try the project-local
+CLI. If neither CLI is usable, don't install anything on your own: ask the user to approve
 installing it globally with `npm install -g @playwright/cli@latest`, run that only after they approve, and stop
 and report when they decline. Run its commands one at a time, never in parallel: they all drive the same browser.
 `playwright-cli --help` and `playwright-cli <command> --help` list the rest.

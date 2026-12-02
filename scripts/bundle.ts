@@ -69,6 +69,10 @@ function buildCode(presenterCode: string): string {
   return [
     `/** playwright-presenter v${getPackageVersion()} (MIT). */`,
     `async (page) => {`,
+    `if (typeof page.screencast?.showOverlay !== 'function') {`,
+    `  throw new Error('playwright-presenter requires page.screencast.showOverlay (Playwright 1.59 or newer). ' +`,
+    `    'Update the Playwright runtime used by your CLI or MCP server.');`,
+    `}`,
     presenterCode,
     `await page.presenter?.dispose().catch(() => {});`,
     `const context = page.context();`,
