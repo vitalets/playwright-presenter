@@ -25,8 +25,8 @@ export function todosApi(): Plugin {
     name: 'todos-api',
     configureServer(server) {
       server.middlewares.use('/api/todos', async (req, res) => {
+        const url = new URL(req.url ?? '/', 'http://localhost');
         if (req.method === 'GET') {
-          const url = new URL(req.url ?? '/', 'http://localhost');
           if (url.searchParams.has('empty-after-first')) {
             if (emptyAfterFirstServed) return send(res, 200, []);
             emptyAfterFirstServed = true;
@@ -36,6 +36,9 @@ export function todosApi(): Plugin {
         if (req.method === 'POST') {
           const title = String((await readJson(req)).title ?? '').trim();
           if (!title) return send(res, 400, { error: 'Title is required' });
+          if (url.searchParams.has('adding-fails')) {
+            return send(res, 500, { error: 'Could not add todo. Please try again.' });
+          }
           const normalizedTitle = title.toLowerCase();
           if (todos.some((todo) => todo.title.toLowerCase() === normalizedTitle)) {
             return send(res, 409, { error: `'${title}' is already on the list` });

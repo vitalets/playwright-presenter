@@ -67,11 +67,16 @@ function showError(message: string) {
   error.hidden = !message;
 }
 
+/** Forward the page query string to the todo API. */
+function fetchTodos(options?: RequestInit) {
+  return fetch(`/api/todos${location.search}`, options);
+}
+
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   const title = input.value.trim();
   if (!title) return;
-  const res = await fetch('/api/todos', {
+  const res = await fetchTodos({
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ title }),
@@ -94,8 +99,7 @@ for (const button of filterButtons) {
 }
 
 async function load() {
-  const query = new URLSearchParams(location.search).has('empty-after-first') ? '?empty-after-first' : '';
-  todos = await (await fetch(`/api/todos${query}`)).json();
+  todos = await (await fetchTodos()).json();
   render();
 }
 

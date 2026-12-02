@@ -14,7 +14,7 @@ App path: evals/app
 ```text
 /playwright-presenter reproduce a bug: adding todo item fails
 App path: evals/app
-or navigations always use query param `?adding-fails` 
+Open the todo page with `?adding-fails` and keep that parameter on reload.
 ```
 
 ## Scenario: Select with scroll
