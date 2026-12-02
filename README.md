@@ -33,10 +33,10 @@ Install the `playwright-presenter` skill to your project:
 npx skills add vitalets/playwright-presenter
 ```
 
-Prompt:
+Prompt format:
 
 ```text
-/playwright-presenter <feature to present>
+/playwright-presenter <what to present>
 ```
 
 ### Skill inputs
