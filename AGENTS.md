@@ -1,5 +1,11 @@
 # Agent notes
 
+## Scope changes
+
+Ask for approval before making a change outside the request that alters existing behavior, public interfaces, or
+shipped artifacts, including their metadata. If the requested change exposes a conflict, explain it and present the
+options before implementing a workaround that changes any of these.
+
 ## Running tests
 
 Run only the tests your change touches: one spec file, narrowed with `-g` to the affected tests.
