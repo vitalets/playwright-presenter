@@ -39,7 +39,7 @@ options before implementing a workaround that changes any of these.
 Run only the tests your change touches: one spec file, narrowed with `-g` to the affected tests.
 
 ```bash
-npx playwright test test/caption-positioning.spec.ts -g "right"
+npx playwright test test/lib/caption-positioning.spec.ts -g "right"
 ```
 
 Each visual test plays the presenter's real-time animation (5–10s per test), so the full suite is slow. Run it only

@@ -11,7 +11,7 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testDir: 'test',
+      testDir: 'test/lib',
       use: { ...devices['Desktop Chrome'], viewport },
     },
   ],

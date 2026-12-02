@@ -30,9 +30,12 @@
     "format": "biome check --write .",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "playwright test",
+    "test:bundle": "node --test test/bundle/pw-cli-run.spec.ts",
+    "test:all": "npm test && npm run test:bundle",
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "bundle": "node scripts/bundle.ts",
     "prepack": "npm run bundle",
+    "pw:install": "npx playwright install --no-remove chromium",
     "update-prod-skill": "node scripts/update-prod-skill.ts",
     "set-evals-skill": "node scripts/set-evals-skill.ts"
   },

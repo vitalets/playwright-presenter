@@ -1,5 +1,5 @@
-import { type HighlightOptions, Presenter } from '../src/index.ts';
-import { expect, screenshotWithCaption, skipVisualOnCI, test } from './helpers.ts';
+import { type HighlightOptions, Presenter } from '../../src/index.ts';
+import { expect, screenshotWithCaption, skipVisualOnCI, test } from '../helpers.ts';
 
 test('ignores hidden duplicates without waiting for the timeout, and returns the number of elements', async ({
   page,

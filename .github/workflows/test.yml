@@ -26,7 +26,7 @@ jobs:
       - run: npm ci
       - run: npm run bundle
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test
+      - run: npm run test:all
       - name: Upload test results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7

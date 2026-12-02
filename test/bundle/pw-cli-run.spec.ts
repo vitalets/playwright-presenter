@@ -1,26 +1,33 @@
+import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
 import { promisify } from 'node:util';
-import type { TestInfo } from '@playwright/test';
 import { buildBundle } from '../../scripts/bundle.ts';
-import { expect, test } from '../helpers.ts';
 
-/** The `playwright` binary: `playwright cli` is playwright-cli, built in. */
-const playwrightBin = createRequire(import.meta.url).resolve('@playwright/test/cli');
+/** The Playwright Core binary includes the `playwright-cli` commands under `cli`. */
+const playwrightBin = join(dirname(createRequire(import.meta.url).resolve('playwright-core/package.json')), 'cli.js');
 
 /**
- * Loads the single-file build with the real `playwright cli run-code` (what `playwright-cli run-code` runs) and runs
+ * Loads the single-file build with the real `playwright-core cli run-code` (what `playwright-cli run-code` runs) and runs
  * the helpers through it. run-code evaluates the file in a `vm` context with only `page` and a few globals, so anything
  * Node-only or from outside `src/` that the helpers reach fails here. See `docs/bundle.md`.
  */
-test('runs the bundle with playwright cli run-code', async ({}, testInfo) => {
-  const file = await writePresenterBundle(testInfo);
-  const cli = createPlaywrightCli(`pw-cli-run-${testInfo.workerIndex}`);
+test('runs the bundle with playwright cli run-code', { timeout: 60_000 }, async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'pw-cli-run-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const file = join(dir, 'presenter.js');
+  await writeFile(file, await buildBundle());
+  const cli = createPlaywrightCli(`pw-cli-run-${process.pid}`);
   try {
     await cli.run('open', '--idle-timeout=120000');
     await openMockedPage(cli, 'cards');
-    expect(await cli.runCode('--filename', file)).toMatch(/^Installed page\.presenter: /);
+    const installed = await cli.runCode('--filename', file);
+    assert.ok(typeof installed === 'string');
+    assert.match(installed, /^Installed page\.presenter: /);
     const count = await cli.runCode(`async (page) => {
       const p = page.presenter;
       p.configure({ startPauseMs: 0, moveMs: 0, fadeMs: 0 });
@@ -30,12 +37,12 @@ test('runs the bundle with playwright cli run-code', async ({}, testInfo) => {
       await p.click(page.getByRole('button', { name: 'Done' }), 'Mark as done');
       return await page.locator('#count').textContent();
     }`);
-    expect(count).toBe('1');
+    assert.equal(count, '1');
 
     // Loading the file again replaces the presenter.
     await cli.runCode('async (page) => { page.previous = page.presenter; }');
     await cli.runCode('--filename', file);
-    expect(await cli.runCode('async (page) => page.presenter !== page.previous')).toBe(true);
+    assert.equal(await cli.runCode('async (page) => page.presenter !== page.previous'), true);
   } finally {
     await cli.run('close').catch(() => {});
   }
@@ -63,17 +70,6 @@ function createPlaywrightCli(session: string) {
 }
 
 type PlaywrightCli = ReturnType<typeof createPlaywrightCli>;
-
-/**
- * Builds the bundle from the current `src/` and writes it to the test's output folder, because `run-code` loads code
- * from a file. Building here means the test never checks a stale `dist-bundle/presenter.js`, and writing elsewhere
- * leaves that file and the skill's committed copy untouched.
- */
-async function writePresenterBundle(testInfo: TestInfo): Promise<string> {
-  const file = testInfo.outputPath('presenter.js');
-  await writeFile(file, await buildBundle());
-  return file;
-}
 
 /** Opens `test/pages/<name>.html`, served by a route mock at `http://example.test/`: the CLI blocks `file:` URLs. */
 async function openMockedPage(cli: PlaywrightCli, name: string): Promise<void> {

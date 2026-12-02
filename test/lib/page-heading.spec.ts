@@ -1,4 +1,4 @@
-import { expect, screenshotWithCaption, skipVisualOnCI, test } from './helpers.ts';
+import { expect, screenshotWithCaption, skipVisualOnCI, test } from '../helpers.ts';
 
 skipVisualOnCI();
 
