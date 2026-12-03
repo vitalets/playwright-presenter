@@ -80,3 +80,23 @@ The orchestrator, per iteration `N` and run dir `evals/workspace/iteration-N/eva
 5. `python3 -m scripts.aggregate_benchmark <workspace>/iteration-N --skill-name playwright-presenter` from the
    skill-creator dir, then reads `benchmark.md` and the failed expectations, and reports whether `new_skill` regressed
    against `old_skill`.
+
+## Automated evals with promptfoo
+
+The same three cases as a [promptfoo](https://www.promptfoo.dev) config in `evals/promptfoo/`: each case runs on the dev
+skill (`new_skill`) and the released one (`old_skill`) through the headless Copilot CLI (`providers/copilot-cli.mjs`;
+promptfoo has no built-in Copilot provider yet). Every run gets its own temp dir and its own `COPILOT_HOME`, so it
+doesn't show up in your Copilot sessions, and the dir is kept for inspection (`$TMPDIR/pp-evals-pf-*`). The checks are
+the shared ones in `evals/checks.mjs`.
+
+```bash
+cd evals/promptfoo
+npm install
+npm run bundle --prefix ../..   # the dev skill needs a fresh presenter.js
+export PROMPTFOO_CONFIG_DIR=$PWD/.promptfoo PROMPTFOO_DISABLE_TELEMETRY=1
+npx promptfoo eval --no-cache --no-share                       # all cases, both skills (about 12 minutes)
+npx promptfoo eval --no-cache --no-share --filter-pattern add-todo --filter-providers new_skill
+npx promptfoo view
+```
+
+It uses your `gh auth token` unless `COPILOT_GITHUB_TOKEN` is set. Cases run one by one (shared browser and port 5199).

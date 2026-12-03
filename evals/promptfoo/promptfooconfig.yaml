@@ -1,0 +1,46 @@
+# The same three evals as ../evals.json, run by promptfoo: each case on the dev skill (new_skill) and the released one
+# (old_skill). Run from this dir: `npx promptfoo eval` (and `npx promptfoo view`).
+description: playwright-presenter skill, dev vs released
+
+prompts:
+  - "{{prompt}}"
+
+providers:
+  - id: file://providers/copilot-cli.mjs
+    label: new_skill
+    config:
+      skill: skills-dev/playwright-presenter
+      model: claude-sonnet-5.5
+  - id: file://providers/copilot-cli.mjs
+    label: old_skill
+    config:
+      skill: skills/playwright-presenter
+      model: claude-sonnet-5.5
+
+# The cases share the browser and the app's port 5199, so they run one by one.
+evaluateOptions:
+  maxConcurrency: 1
+
+defaultTest:
+  assert:
+    - type: javascript
+      value: file://assertions/checks.mjs
+
+tests:
+  - description: add-todo
+    vars:
+      case: add-todo
+      prompt: '/playwright-presenter in the app/ folder record a video of adding a todo "Buy milk".'
+  - description: about-new-tab
+    vars:
+      case: about-new-tab
+      prompt: "/playwright-presenter in app/ record a video checking the about page, opened from the main page."
+  - description: failed-scenario
+    vars:
+      case: failed-scenario
+      prompt: |
+        /playwright-presenter
+        - start the fresh app/
+        - prepopulate 3 todos via api
+        - for navigations always use query param `?empty-after-first`
+        - record a video of adding todo.

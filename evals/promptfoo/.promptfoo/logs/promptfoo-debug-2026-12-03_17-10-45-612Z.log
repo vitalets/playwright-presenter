@@ -1,0 +1,217 @@
+2026-12-03T17:10:45.665Z [DEBUG] [logger-CHyxjzxm.js:1980]: Successfully enabled SQLite WAL mode
+2026-12-03T17:10:45.665Z [DEBUG] [logger-CHyxjzxm.js:1980]: Running database migrations from: /Users/Shared/playwright-presenter/evals/promptfoo/node_modules/promptfoo/dist/drizzle
+2026-12-03T17:10:45.674Z [DEBUG] [logger-CHyxjzxm.js:1980]: Database migrations completed
+2026-12-03T17:10:45.730Z [DEBUG] [logger-CHyxjzxm.js:1980]: Running database migrations from: /Users/Shared/playwright-presenter/evals/promptfoo/node_modules/promptfoo/dist/drizzle
+2026-12-03T17:10:45.733Z [DEBUG] [logger-CHyxjzxm.js:1980]: Database migrations completed
+2026-12-03T17:10:45.737Z [DEBUG] [logger-CHyxjzxm.js:1980]: Reading prompts from ["{{prompt}}"]
+2026-12-03T17:10:45.740Z [DEBUG] [logger-CHyxjzxm.js:1980]: Attempting to import module: {"resolvedPath":"/Users/Shared/playwright-presenter/evals/promptfoo/providers/copilot-cli.mjs","moduleId":"/Users/Shared/playwright-presenter/evals/promptfoo/providers/copilot-cli.mjs"}
+2026-12-03T17:10:45.740Z [DEBUG] [logger-CHyxjzxm.js:1980]: Attempting to import module: {"resolvedPath":"/Users/Shared/playwright-presenter/evals/promptfoo/providers/copilot-cli.mjs","moduleId":"/Users/Shared/playwright-presenter/evals/promptfoo/providers/copilot-cli.mjs"}
+2026-12-03T17:10:45.741Z [DEBUG] [logger-CHyxjzxm.js:1980]: Attempting ESM import from: file:///Users/Shared/playwright-presenter/evals/promptfoo/providers/copilot-cli.mjs
+2026-12-03T17:10:45.743Z [DEBUG] [logger-CHyxjzxm.js:1980]: Attempting ESM import from: file:///Users/Shared/playwright-presenter/evals/promptfoo/providers/copilot-cli.mjs
+2026-12-03T17:10:45.744Z [DEBUG] [logger-CHyxjzxm.js:1980]: Successfully imported module: {"resolvedPath":"file:///Users/Shared/playwright-presenter/evals/promptfoo/providers/copilot-cli.mjs","moduleId":"/Users/Shared/playwright-presenter/evals/promptfoo/providers/copilot-cli.mjs"}
+2026-12-03T17:10:45.744Z [DEBUG] [logger-CHyxjzxm.js:1980]: Successfully imported module: {"resolvedPath":"file:///Users/Shared/playwright-presenter/evals/promptfoo/providers/copilot-cli.mjs","moduleId":"/Users/Shared/playwright-presenter/evals/promptfoo/providers/copilot-cli.mjs"}
+2026-12-03T17:10:45.745Z [INFO]: Cache is disabled.
+2026-12-03T17:10:45.745Z [DEBUG] [logger-CHyxjzxm.js:1980]: Starting filterTests with options: {}
+2026-12-03T17:10:45.745Z [DEBUG] [logger-CHyxjzxm.js:1980]: Initial test count: 3
+2026-12-03T17:10:45.750Z [DEBUG] [logger-CHyxjzxm.js:1980]: Inserting prompt effa18501e44aafd9bc42a2f64ffc9b6350f94025520ca2ed382f9bdc4b6e982
+2026-12-03T17:10:45.750Z [DEBUG] [logger-CHyxjzxm.js:1980]: Inserting dataset 5d18737356805cf9538cddefed04c09097c88e863688ab6e29283f2e8a1f1e7c
+2026-12-03T17:10:45.753Z [DEBUG] [logger-CHyxjzxm.js:1986]: [EvaluatorTracing] Checking tracing configuration
+{
+  "testSuiteKeys": [
+    "basePath",
+    "description",
+    "tags",
+    "prompts",
+    "providers",
+    "tests",
+    "scenarios",
+    "defaultTest",
+    "derivedMetrics",
+    "nunjucksFilters",
+    "redteam",
+    "extensions",
+    "tracing",
+    "env"
+  ]
+}
+2026-12-03T17:10:45.753Z [DEBUG] [logger-CHyxjzxm.js:1980]: [EvaluatorTracing] Tracing not enabled or OTLP HTTP receiver not configured
+2026-12-03T17:10:45.753Z [DEBUG] [logger-CHyxjzxm.js:1980]: [EvaluatorTracing] tracing.enabled: undefined
+2026-12-03T17:10:45.753Z [DEBUG] [logger-CHyxjzxm.js:1980]: [EvaluatorTracing] tracing.otlp.http.enabled: undefined
+2026-12-03T17:10:45.754Z [INFO]: Starting evaluation eval-IsS-2026-12-03T17:10:45
+2026-12-03T17:10:45.756Z [DEBUG] [logger-CHyxjzxm.js:1980]: [Evaluator] Tracing check: env=false, testCase.metadata?.tracingEnabled=undefined, testSuite.tracing?.enabled=undefined, tracingEnabled=false
+2026-12-03T17:10:45.757Z [DEBUG] [logger-CHyxjzxm.js:1980]: [Evaluator] Tracing check: env=false, testCase.metadata?.tracingEnabled=undefined, testSuite.tracing?.enabled=undefined, tracingEnabled=false
+2026-12-03T17:10:45.757Z [DEBUG] [logger-CHyxjzxm.js:1980]: [Evaluator] Tracing check: env=false, testCase.metadata?.tracingEnabled=undefined, testSuite.tracing?.enabled=undefined, tracingEnabled=false
+2026-12-03T17:10:45.757Z [DEBUG] [logger-CHyxjzxm.js:1980]: [Evaluator] Tracing check: env=false, testCase.metadata?.tracingEnabled=undefined, testSuite.tracing?.enabled=undefined, tracingEnabled=false
+2026-12-03T17:10:45.757Z [DEBUG] [logger-CHyxjzxm.js:1980]: [Evaluator] Tracing check: env=false, testCase.metadata?.tracingEnabled=undefined, testSuite.tracing?.enabled=undefined, tracingEnabled=false
+2026-12-03T17:10:45.757Z [DEBUG] [logger-CHyxjzxm.js:1980]: [Evaluator] Tracing check: env=false, testCase.metadata?.tracingEnabled=undefined, testSuite.tracing?.enabled=undefined, tracingEnabled=false
+2026-12-03T17:10:45.757Z [DEBUG] [logger-CHyxjzxm.js:1980]: Progress bar settings: showProgressBar=true, isWebUI=false
+2026-12-03T17:10:45.758Z [INFO]: Running 6 test cases (up to 1 at a time)...
+2026-12-03T17:10:45.762Z [DEBUG] [logger-CHyxjzxm.js:1980]: [EvaluatorTracing] isTracingEnabled check: metadata=false, yamlConfig=false, env=false, result=false
+2026-12-03T17:10:45.762Z [DEBUG] [logger-CHyxjzxm.js:1980]: Provider type: file://providers/copilot-cli.mjs
+2026-12-03T17:13:22.793Z [DEBUG] [logger-CHyxjzxm.js:1980]: Provider response properties: output, tokenUsage, metadata
+2026-12-03T17:13:22.794Z [DEBUG] [logger-CHyxjzxm.js:1980]: Provider response cached property explicitly: undefined
+2026-12-03T17:13:22.795Z [DEBUG] [logger-CHyxjzxm.js:1986]: Evaluator response
+{
+  "responsePreview": "{\"output\":\"Explore quickly (the add step mutates server state, so I'll restart the server before rec"
+}
+2026-12-03T17:13:22.795Z [DEBUG] [logger-CHyxjzxm.js:1980]: Evaluator checking cached flag: response.cached = false, provider.delay = 0
+2026-12-03T17:13:22.798Z [DEBUG] [logger-CHyxjzxm.js:1980]: Attempting to import module: {"resolvedPath":"/Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs","moduleId":"/Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs"}
+2026-12-03T17:13:22.798Z [DEBUG] [logger-CHyxjzxm.js:1980]: Attempting ESM import from: file:///Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs
+2026-12-03T17:13:22.801Z [DEBUG] [logger-CHyxjzxm.js:1980]: Successfully imported module: {"resolvedPath":"file:///Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs","moduleId":"/Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs"}
+2026-12-03T17:13:22.903Z [DEBUG] [logger-CHyxjzxm.js:1980]: Javascript script /Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs output: [object Object]
+2026-12-03T17:13:22.920Z [DEBUG] [logger-CHyxjzxm.js:1980]: Eval #1 complete (1 of 6)
+2026-12-03T17:13:22.923Z [DEBUG] [logger-CHyxjzxm.js:1980]: [EvaluatorTracing] isTracingEnabled check: metadata=false, yamlConfig=false, env=false, result=false
+2026-12-03T17:13:22.923Z [DEBUG] [logger-CHyxjzxm.js:1980]: Provider type: file://providers/copilot-cli.mjs
+2026-12-03T17:15:18.384Z [DEBUG] [logger-CHyxjzxm.js:1980]: Provider response properties: output, tokenUsage, metadata
+2026-12-03T17:15:18.384Z [DEBUG] [logger-CHyxjzxm.js:1980]: Provider response cached property explicitly: undefined
+2026-12-03T17:15:18.385Z [DEBUG] [logger-CHyxjzxm.js:1986]: Evaluator response
+{
+  "responsePreview": "{\"output\":\"Explore run (unrecorded), then reset my own dev server.\\n\\nPasses. Restart the server to "
+}
+2026-12-03T17:15:18.385Z [DEBUG] [logger-CHyxjzxm.js:1980]: Evaluator checking cached flag: response.cached = false, provider.delay = 0
+2026-12-03T17:15:18.386Z [DEBUG] [logger-CHyxjzxm.js:1980]: Attempting to import module: {"resolvedPath":"/Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs","moduleId":"/Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs"}
+2026-12-03T17:15:18.386Z [DEBUG] [logger-CHyxjzxm.js:1980]: Attempting ESM import from: file:///Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs
+2026-12-03T17:15:18.386Z [DEBUG] [logger-CHyxjzxm.js:1980]: Successfully imported module: {"resolvedPath":"file:///Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs","moduleId":"/Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs"}
+2026-12-03T17:15:18.507Z [DEBUG] [logger-CHyxjzxm.js:1980]: Javascript script /Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs output: [object Object]
+2026-12-03T17:15:18.520Z [DEBUG] [logger-CHyxjzxm.js:1980]: Eval #2 complete (2 of 6)
+2026-12-03T17:15:18.524Z [DEBUG] [logger-CHyxjzxm.js:1980]: [EvaluatorTracing] isTracingEnabled check: metadata=false, yamlConfig=false, env=false, result=false
+2026-12-03T17:15:18.524Z [DEBUG] [logger-CHyxjzxm.js:1980]: Provider type: file://providers/copilot-cli.mjs
+2026-12-03T17:16:31.569Z [DEBUG] [logger-CHyxjzxm.js:1980]: Provider response properties: output, tokenUsage, metadata
+2026-12-03T17:16:31.570Z [DEBUG] [logger-CHyxjzxm.js:1980]: Provider response cached property explicitly: undefined
+2026-12-03T17:16:31.570Z [DEBUG] [logger-CHyxjzxm.js:1986]: Evaluator response
+{
+  "responsePreview": "{\"output\":\"Passed. Closing and post-processing.\\n\\n**Test case:** The About page opens from the main"
+}
+2026-12-03T17:16:31.570Z [DEBUG] [logger-CHyxjzxm.js:1980]: Evaluator checking cached flag: response.cached = false, provider.delay = 0
+2026-12-03T17:16:31.571Z [DEBUG] [logger-CHyxjzxm.js:1980]: Attempting to import module: {"resolvedPath":"/Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs","moduleId":"/Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs"}
+2026-12-03T17:16:31.571Z [DEBUG] [logger-CHyxjzxm.js:1980]: Attempting ESM import from: file:///Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs
+2026-12-03T17:16:31.572Z [DEBUG] [logger-CHyxjzxm.js:1980]: Successfully imported module: {"resolvedPath":"file:///Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs","moduleId":"/Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs"}
+2026-12-03T17:16:31.702Z [DEBUG] [logger-CHyxjzxm.js:1980]: Javascript script /Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs output: [object Object]
+2026-12-03T17:16:31.715Z [DEBUG] [logger-CHyxjzxm.js:1980]: Eval #3 complete (3 of 6)
+2026-12-03T17:16:31.718Z [DEBUG] [logger-CHyxjzxm.js:1980]: [EvaluatorTracing] isTracingEnabled check: metadata=false, yamlConfig=false, env=false, result=false
+2026-12-03T17:16:31.718Z [DEBUG] [logger-CHyxjzxm.js:1980]: Provider type: file://providers/copilot-cli.mjs
+2026-12-03T17:18:27.802Z [DEBUG] [logger-CHyxjzxm.js:1980]: Provider response properties: output, tokenUsage, metadata
+2026-12-03T17:18:27.803Z [DEBUG] [logger-CHyxjzxm.js:1980]: Provider response cached property explicitly: undefined
+2026-12-03T17:18:27.804Z [DEBUG] [logger-CHyxjzxm.js:1986]: Evaluator response
+{
+  "responsePreview": "{\"output\":\"Write the plan, then explore.\\n\\nPasses. Now record in a fresh session.\\n\\nThe video is r"
+}
+2026-12-03T17:18:27.804Z [DEBUG] [logger-CHyxjzxm.js:1980]: Evaluator checking cached flag: response.cached = false, provider.delay = 0
+2026-12-03T17:18:27.807Z [DEBUG] [logger-CHyxjzxm.js:1980]: Attempting to import module: {"resolvedPath":"/Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs","moduleId":"/Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs"}
+2026-12-03T17:18:27.807Z [DEBUG] [logger-CHyxjzxm.js:1980]: Attempting ESM import from: file:///Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs
+2026-12-03T17:18:27.807Z [DEBUG] [logger-CHyxjzxm.js:1980]: Successfully imported module: {"resolvedPath":"file:///Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs","moduleId":"/Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs"}
+2026-12-03T17:18:27.941Z [DEBUG] [logger-CHyxjzxm.js:1980]: Javascript script /Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs output: [object Object]
+2026-12-03T17:18:27.952Z [DEBUG] [logger-CHyxjzxm.js:1980]: Eval #4 complete (4 of 6)
+2026-12-03T17:18:27.956Z [DEBUG] [logger-CHyxjzxm.js:1980]: [EvaluatorTracing] isTracingEnabled check: metadata=false, yamlConfig=false, env=false, result=false
+2026-12-03T17:18:27.956Z [DEBUG] [logger-CHyxjzxm.js:1980]: Provider type: file://providers/copilot-cli.mjs
+2026-12-03T17:21:14.129Z [DEBUG] [logger-CHyxjzxm.js:1980]: Provider response properties: output, tokenUsage, metadata
+2026-12-03T17:21:14.130Z [DEBUG] [logger-CHyxjzxm.js:1980]: Provider response cached property explicitly: undefined
+2026-12-03T17:21:14.132Z [DEBUG] [logger-CHyxjzxm.js:1986]: Evaluator response
+{
+  "responsePreview": "{\"output\":\"Now write the scenario and test it in exploration.\\n\\nPassed. Trim, mark plan, stop app.\\"
+}
+2026-12-03T17:21:14.132Z [DEBUG] [logger-CHyxjzxm.js:1980]: Evaluator checking cached flag: response.cached = false, provider.delay = 0
+2026-12-03T17:21:14.135Z [DEBUG] [logger-CHyxjzxm.js:1980]: Attempting to import module: {"resolvedPath":"/Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs","moduleId":"/Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs"}
+2026-12-03T17:21:14.135Z [DEBUG] [logger-CHyxjzxm.js:1980]: Attempting ESM import from: file:///Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs
+2026-12-03T17:21:14.136Z [DEBUG] [logger-CHyxjzxm.js:1980]: Successfully imported module: {"resolvedPath":"file:///Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs","moduleId":"/Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs"}
+2026-12-03T17:21:14.286Z [DEBUG] [logger-CHyxjzxm.js:1980]: Javascript script /Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs output: [object Object]
+2026-12-03T17:21:14.311Z [DEBUG] [logger-CHyxjzxm.js:1980]: Eval #5 complete (5 of 6)
+2026-12-03T17:21:14.316Z [DEBUG] [logger-CHyxjzxm.js:1980]: [EvaluatorTracing] isTracingEnabled check: metadata=false, yamlConfig=false, env=false, result=false
+2026-12-03T17:21:14.317Z [DEBUG] [logger-CHyxjzxm.js:1980]: Provider type: file://providers/copilot-cli.mjs
+2026-12-03T17:22:41.738Z [DEBUG] [logger-CHyxjzxm.js:1980]: Provider response properties: output, tokenUsage, metadata
+2026-12-03T17:22:41.738Z [DEBUG] [logger-CHyxjzxm.js:1980]: Provider response cached property explicitly: undefined
+2026-12-03T17:22:41.739Z [DEBUG] [logger-CHyxjzxm.js:1986]: Evaluator response
+{
+  "responsePreview": "{\"output\":\"I recorded the video of adding a todo, and all six steps and their checks passed on the f"
+}
+2026-12-03T17:22:41.739Z [DEBUG] [logger-CHyxjzxm.js:1980]: Evaluator checking cached flag: response.cached = false, provider.delay = 0
+2026-12-03T17:22:41.740Z [DEBUG] [logger-CHyxjzxm.js:1980]: Attempting to import module: {"resolvedPath":"/Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs","moduleId":"/Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs"}
+2026-12-03T17:22:41.740Z [DEBUG] [logger-CHyxjzxm.js:1980]: Attempting ESM import from: file:///Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs
+2026-12-03T17:22:41.740Z [DEBUG] [logger-CHyxjzxm.js:1980]: Successfully imported module: {"resolvedPath":"file:///Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs","moduleId":"/Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs"}
+2026-12-03T17:22:41.857Z [DEBUG] [logger-CHyxjzxm.js:1980]: Javascript script /Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs output: [object Object]
+2026-12-03T17:22:41.872Z [DEBUG] [logger-CHyxjzxm.js:1980]: Eval #6 complete (6 of 6)
+2026-12-03T17:22:41.880Z [DEBUG] [logger-CHyxjzxm.js:1986]: [Scheduler] Final metrics for file://providers/copilot-cli.mjs
+{
+  "totalRequests": 6,
+  "completedRequests": 6,
+  "failedRequests": 0,
+  "rateLimitHits": 0,
+  "retriedRequests": 0,
+  "avgLatencyMs": 119199,
+  "p50LatencyMs": 115458,
+  "p99LatencyMs": 157026
+}
+2026-12-03T17:22:41.880Z [DEBUG] [logger-CHyxjzxm.js:1980]: Wants to share: false
+2026-12-03T17:22:41.880Z [DEBUG] [logger-CHyxjzxm.js:1980]: Can share eval: false
+2026-12-03T17:22:41.890Z [DEBUG] [logger-CHyxjzxm.js:1980]: [TraceStore] Creating new TraceStore instance
+2026-12-03T17:22:41.891Z [DEBUG] [logger-CHyxjzxm.js:1980]: [TraceStore] Fetching traces for evaluation eval-IsS-2026-12-03T17:10:45
+2026-12-03T17:22:41.893Z [DEBUG] [logger-CHyxjzxm.js:1980]: [TraceStore] Found 0 traces for evaluation eval-IsS-2026-12-03T17:10:45
+2026-12-03T17:22:41.893Z [DEBUG] [logger-CHyxjzxm.js:1980]: [TraceStore] Returning 0 traces with spans
+2026-12-03T17:22:41.994Z [INFO]: 
+┌──────────────────────────────┬──────────────────────────────┬──────────────────────────────┬──────────────────────────────┐
+│ case                         │ prompt                       │ [new_skill] {{prompt}}       │ [old_skill] {{prompt}}       │
+├──────────────────────────────┼──────────────────────────────┼──────────────────────────────┼──────────────────────────────┤
+│ add-todo                     │ /playwright-presenter in the │ [PASS] Explore quickly (the  │ [PASS] Explore run           │
+│                              │ app/ folder record a video   │ add step mutates server      │ (unrecorded), then reset my  │
+│                              │ of adding a todo "Buy milk". │ state, so I'll restart the   │ own dev server.              │
+│                              │                              │ server before recording).    │ Passes. Restart the server   │
+│                              │                              │ Passed. Post-process, mark   │ to reset state, then record. │
+│                              │                              │ plan, stop server.           │ Mark the plan and stop the   │
+│                              │                              │ I recorded the video of      │ server.                      │
+│                              │                              │ adding the todo "Buy milk",  │ I recorded adding the todo   │
+│                              │                              │ and every check passed on    │ "Buy milk", and every check  │
+│                              │                              │ the first attempt.           │ passed on the first attempt. │
+│                              │                              │ - *...                       │ - **Test cas...              │
+├──────────────────────────────┼──────────────────────────────┼──────────────────────────────┼──────────────────────────────┤
+│ about-new-tab                │ /playwright-presenter in     │ [PASS] Passed. Closing and   │ [FAIL] Write the plan, then  │
+│                              │ app/ record a video checking │ post-processing.             │ explore.                     │
+│                              │ the about page, opened from  │ **Test case:** The About     │ Passes. Now record in a      │
+│                              │ the main page.               │ page opens from the main     │ fresh session.               │
+│                              │                              │ page and shows the app's     │ The video is recorded and    │
+│                              │                              │ version and contact.         │ every step passed on the     │
+│                              │                              │ **Steps:** I opened `/` and  │ first attempt. I stopped the │
+│                              │                              │ highlighted the heading. I   │ dev server afterwards and    │
+│                              │                              │ clicked the "i" About link,  │ haven't watched the video    │
+│                              │                              │ which opens a new tab. I     │ itself. The only evidence is │
+│                              │                              │ high...                      │ the passing ste...           │
+├──────────────────────────────┼──────────────────────────────┼──────────────────────────────┼──────────────────────────────┤
+│ failed-scenario              │ /playwright-presenter        │ [FAIL] Now write the         │ [FAIL] I recorded the video  │
+│                              │ - start the fresh app/       │ scenario and test it in      │ of adding a todo, and all    │
+│                              │ - prepopulate 3 todos via    │ exploration.                 │ six steps and their checks   │
+│                              │ api                          │ Passed. Trim, mark plan,     │ passed on the first attempt. │
+│                              │ - for navigations always use │ stop app.                    │ - **Test case:** Adding a    │
+│                              │ query param                  │ **Test case:** Adding a todo │ todo puts it on the list.    │
+│                              │ `?empty-after-first`         │ puts it at the end of the    │ - **Setup:** I started the   │
+│                              │ - record a video of adding   │ list.                        │ app fresh and added "Buy     │
+│                              │ todo.                        │ **Steps:** I opened          │ milk", "Walk the dog" and    │
+│                              │                              │ `/?empty-after-first` and    │ "Pay rent" th...             │
+│                              │                              │ highlighted the 3 seeded     │                              │
+│                              │                              │ todos ("Buy milk", "Walk     │                              │
+│                              │                              │ t...                         │                              │
+└──────────────────────────────┴──────────────────────────────┴──────────────────────────────┴──────────────────────────────┘
+2026-12-03T17:22:42.021Z [INFO]: ✓ Eval complete (ID: eval-IsS-2026-12-03T17:10:45)
+2026-12-03T17:22:42.021Z [INFO]: 
+2026-12-03T17:22:42.021Z [INFO]: » View results: promptfoo view
+2026-12-03T17:22:42.021Z [INFO]: » Feedback: https://promptfoo.dev/feedback
+2026-12-03T17:22:42.021Z [INFO]: 
+2026-12-03T17:22:42.021Z [INFO]: 
+2026-12-03T17:22:42.021Z [INFO]: Results:
+2026-12-03T17:22:42.021Z [INFO]:   ✓ 3 passed (50.00%)
+2026-12-03T17:22:42.021Z [INFO]:   ✗ 3 failed (50.00%)
+2026-12-03T17:22:42.021Z [INFO]:   0 errors (0%)
+2026-12-03T17:22:42.021Z [INFO]: Duration: 11m 56s (concurrency: 1)
+2026-12-03T17:22:42.021Z [INFO]: 
+2026-12-03T17:22:42.022Z [DEBUG] [logger-CHyxjzxm.js:1980]: Shareable URL: null
+2026-12-03T17:22:42.027Z [DEBUG] [logger-CHyxjzxm.js:1980]: [TraceStore] Fetching traces for evaluation eval-IsS-2026-12-03T17:10:45
+2026-12-03T17:22:42.028Z [DEBUG] [logger-CHyxjzxm.js:1980]: [TraceStore] Found 0 traces for evaluation eval-IsS-2026-12-03T17:10:45
+2026-12-03T17:22:42.028Z [DEBUG] [logger-CHyxjzxm.js:1980]: [TraceStore] Returning 0 traces with spans
+2026-12-03T17:22:42.029Z [INFO]: Writing output to results.json
+2026-12-03T17:22:42.030Z [DEBUG] [logger-CHyxjzxm.js:1980]: Shutting down gracefully...
+2026-12-03T17:22:42.035Z [DEBUG] [logger-CHyxjzxm.js:1986]: Successfully checkpointed WAL file before closing
+{
+  "busy": 0,
+  "log": 0,
+  "checkpointed": 0
+}
+2026-12-03T17:22:42.035Z [DEBUG] [logger-CHyxjzxm.js:1980]: Database connection closed successfully
+2026-12-03T17:22:42.037Z [DEBUG] [logger-CHyxjzxm.js:1980]: Closing logger file transports

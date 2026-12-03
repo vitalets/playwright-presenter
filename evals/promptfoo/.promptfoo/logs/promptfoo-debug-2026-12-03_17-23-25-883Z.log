@@ -1,0 +1,116 @@
+2026-12-03T17:23:25.959Z [DEBUG] [logger-CHyxjzxm.js:1980]: Successfully enabled SQLite WAL mode
+2026-12-03T17:23:25.959Z [DEBUG] [logger-CHyxjzxm.js:1980]: Running database migrations from: /Users/Shared/playwright-presenter/evals/promptfoo/node_modules/promptfoo/dist/drizzle
+2026-12-03T17:23:25.971Z [DEBUG] [logger-CHyxjzxm.js:1980]: Database migrations completed
+2026-12-03T17:23:26.033Z [DEBUG] [logger-CHyxjzxm.js:1980]: Running database migrations from: /Users/Shared/playwright-presenter/evals/promptfoo/node_modules/promptfoo/dist/drizzle
+2026-12-03T17:23:26.036Z [DEBUG] [logger-CHyxjzxm.js:1980]: Database migrations completed
+2026-12-03T17:23:26.042Z [DEBUG] [logger-CHyxjzxm.js:1980]: Reading prompts from ["{{prompt}}"]
+2026-12-03T17:23:26.044Z [DEBUG] [logger-CHyxjzxm.js:1980]: Attempting to import module: {"resolvedPath":"/Users/Shared/playwright-presenter/evals/promptfoo/providers/copilot-cli.mjs","moduleId":"/Users/Shared/playwright-presenter/evals/promptfoo/providers/copilot-cli.mjs"}
+2026-12-03T17:23:26.045Z [DEBUG] [logger-CHyxjzxm.js:1980]: Attempting ESM import from: file:///Users/Shared/playwright-presenter/evals/promptfoo/providers/copilot-cli.mjs
+2026-12-03T17:23:26.048Z [DEBUG] [logger-CHyxjzxm.js:1980]: Successfully imported module: {"resolvedPath":"file:///Users/Shared/playwright-presenter/evals/promptfoo/providers/copilot-cli.mjs","moduleId":"/Users/Shared/playwright-presenter/evals/promptfoo/providers/copilot-cli.mjs"}
+2026-12-03T17:23:26.049Z [INFO]: Cache is disabled.
+2026-12-03T17:23:26.050Z [DEBUG] [logger-CHyxjzxm.js:1980]: Starting filterTests with options: {"pattern":"about-new-tab"}
+2026-12-03T17:23:26.050Z [DEBUG] [logger-CHyxjzxm.js:1980]: Initial test count: 3
+2026-12-03T17:23:26.056Z [DEBUG] [logger-CHyxjzxm.js:1980]: Inserting prompt effa18501e44aafd9bc42a2f64ffc9b6350f94025520ca2ed382f9bdc4b6e982
+2026-12-03T17:23:26.056Z [DEBUG] [logger-CHyxjzxm.js:1980]: Inserting dataset 5d18737356805cf9538cddefed04c09097c88e863688ab6e29283f2e8a1f1e7c
+2026-12-03T17:23:26.059Z [DEBUG] [logger-CHyxjzxm.js:1986]: [EvaluatorTracing] Checking tracing configuration
+{
+  "testSuiteKeys": [
+    "basePath",
+    "description",
+    "tags",
+    "prompts",
+    "providers",
+    "tests",
+    "scenarios",
+    "defaultTest",
+    "derivedMetrics",
+    "nunjucksFilters",
+    "redteam",
+    "extensions",
+    "tracing",
+    "env"
+  ]
+}
+2026-12-03T17:23:26.060Z [DEBUG] [logger-CHyxjzxm.js:1980]: [EvaluatorTracing] Tracing not enabled or OTLP HTTP receiver not configured
+2026-12-03T17:23:26.060Z [DEBUG] [logger-CHyxjzxm.js:1980]: [EvaluatorTracing] tracing.enabled: undefined
+2026-12-03T17:23:26.060Z [DEBUG] [logger-CHyxjzxm.js:1980]: [EvaluatorTracing] tracing.otlp.http.enabled: undefined
+2026-12-03T17:23:26.060Z [INFO]: Starting evaluation eval-jBW-2026-12-03T17:23:26
+2026-12-03T17:23:26.063Z [DEBUG] [logger-CHyxjzxm.js:1980]: [Evaluator] Tracing check: env=false, testCase.metadata?.tracingEnabled=undefined, testSuite.tracing?.enabled=undefined, tracingEnabled=false
+2026-12-03T17:23:26.063Z [DEBUG] [logger-CHyxjzxm.js:1980]: Progress bar settings: showProgressBar=true, isWebUI=false
+2026-12-03T17:23:26.063Z [INFO]: Running 1 test cases (up to 1 at a time)...
+2026-12-03T17:23:26.068Z [DEBUG] [logger-CHyxjzxm.js:1980]: [EvaluatorTracing] isTracingEnabled check: metadata=false, yamlConfig=false, env=false, result=false
+2026-12-03T17:23:26.068Z [DEBUG] [logger-CHyxjzxm.js:1980]: Provider type: file://providers/copilot-cli.mjs
+2026-12-03T17:25:19.745Z [DEBUG] [logger-CHyxjzxm.js:1980]: Provider response properties: output, tokenUsage, metadata
+2026-12-03T17:25:19.745Z [DEBUG] [logger-CHyxjzxm.js:1980]: Provider response cached property explicitly: undefined
+2026-12-03T17:25:19.746Z [DEBUG] [logger-CHyxjzxm.js:1986]: Evaluator response
+{
+  "responsePreview": "{\"output\":\"Link matches once. Writing the scenario.\\n\\nThe About page opens from the main page and s"
+}
+2026-12-03T17:25:19.746Z [DEBUG] [logger-CHyxjzxm.js:1980]: Evaluator checking cached flag: response.cached = false, provider.delay = 0
+2026-12-03T17:25:19.749Z [DEBUG] [logger-CHyxjzxm.js:1980]: Tracked response usage for file://providers/copilot-cli.mjs (CopilotCliProvider): total=458570, cached=0
+2026-12-03T17:25:19.753Z [DEBUG] [logger-CHyxjzxm.js:1980]: Attempting to import module: {"resolvedPath":"/Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs","moduleId":"/Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs"}
+2026-12-03T17:25:19.753Z [DEBUG] [logger-CHyxjzxm.js:1980]: Attempting ESM import from: file:///Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs
+2026-12-03T17:25:19.758Z [DEBUG] [logger-CHyxjzxm.js:1980]: Successfully imported module: {"resolvedPath":"file:///Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs","moduleId":"/Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs"}
+2026-12-03T17:25:19.877Z [DEBUG] [logger-CHyxjzxm.js:1980]: Javascript script /Users/Shared/playwright-presenter/evals/promptfoo/assertions/checks.mjs output: [object Object]
+2026-12-03T17:25:19.903Z [DEBUG] [logger-CHyxjzxm.js:1980]: Eval #1 complete (1 of 1)
+2026-12-03T17:25:19.911Z [DEBUG] [logger-CHyxjzxm.js:1986]: [Scheduler] Final metrics for file://providers/copilot-cli.mjs
+{
+  "totalRequests": 1,
+  "completedRequests": 1,
+  "failedRequests": 0,
+  "rateLimitHits": 0,
+  "retriedRequests": 0,
+  "avgLatencyMs": 113672,
+  "p50LatencyMs": 113672,
+  "p99LatencyMs": 113672
+}
+2026-12-03T17:25:19.912Z [DEBUG] [logger-CHyxjzxm.js:1980]: Wants to share: false
+2026-12-03T17:25:19.912Z [DEBUG] [logger-CHyxjzxm.js:1980]: Can share eval: false
+2026-12-03T17:25:19.912Z [DEBUG] [logger-CHyxjzxm.js:1980]: [TraceStore] Creating new TraceStore instance
+2026-12-03T17:25:19.912Z [DEBUG] [logger-CHyxjzxm.js:1980]: [TraceStore] Fetching traces for evaluation eval-jBW-2026-12-03T17:23:26
+2026-12-03T17:25:19.914Z [DEBUG] [logger-CHyxjzxm.js:1980]: [TraceStore] Found 0 traces for evaluation eval-jBW-2026-12-03T17:23:26
+2026-12-03T17:25:19.914Z [DEBUG] [logger-CHyxjzxm.js:1980]: [TraceStore] Returning 0 traces with spans
+2026-12-03T17:25:19.956Z [INFO]: 
+┌──────────────────────────────┬──────────────────────────────┬──────────────────────────────┬──────────────────────────────┐
+│ case                         │ prompt                       │ sessionId                    │ [old_skill] {{prompt}}       │
+├──────────────────────────────┼──────────────────────────────┼──────────────────────────────┼──────────────────────────────┤
+│ about-new-tab                │ /playwright-presenter in     │ b257e01b-6cea-42d7-9ccc-882… │ [PASS] Link matches once.    │
+│                              │ app/ record a video checking │                              │ Writing the scenario.        │
+│                              │ the about page, opened from  │                              │ The About page opens from    │
+│                              │ the main page.               │                              │ the main page and shows what │
+│                              │                              │                              │ the plan expected. I         │
+│                              │                              │                              │ recorded one attempt and     │
+│                              │                              │                              │ every check passed. I didn't │
+│                              │                              │                              │ play the MP4 back; the       │
+│                              │                              │                              │ scenario's checks are the    │
+│                              │                              │                              │ only evidence.               │
+│                              │                              │                              │ - **Test c...                │
+└──────────────────────────────┴──────────────────────────────┴──────────────────────────────┴──────────────────────────────┘
+2026-12-03T17:25:19.988Z [INFO]: ✓ Eval complete (ID: eval-jBW-2026-12-03T17:23:26)
+2026-12-03T17:25:19.989Z [INFO]: 
+2026-12-03T17:25:19.989Z [INFO]: » View results: promptfoo view
+2026-12-03T17:25:19.989Z [INFO]: » Feedback: https://promptfoo.dev/feedback
+2026-12-03T17:25:19.989Z [INFO]: 
+2026-12-03T17:25:19.989Z [INFO]: Total Tokens: 458,570
+2026-12-03T17:25:19.989Z [INFO]:   Provider: 458,570 (454,938 prompt, 3,632 completion)
+2026-12-03T17:25:19.989Z [INFO]: 
+2026-12-03T17:25:19.989Z [INFO]: Results:
+2026-12-03T17:25:19.989Z [INFO]:   ✓ 1 passed (100%)
+2026-12-03T17:25:19.989Z [INFO]:   0 failed (0%)
+2026-12-03T17:25:19.989Z [INFO]:   0 errors (0%)
+2026-12-03T17:25:19.989Z [INFO]: Duration: 1m 54s (concurrency: 1)
+2026-12-03T17:25:19.989Z [INFO]: 
+2026-12-03T17:25:19.989Z [DEBUG] [logger-CHyxjzxm.js:1980]: Shareable URL: null
+2026-12-03T17:25:19.995Z [DEBUG] [logger-CHyxjzxm.js:1980]: [TraceStore] Fetching traces for evaluation eval-jBW-2026-12-03T17:23:26
+2026-12-03T17:25:19.995Z [DEBUG] [logger-CHyxjzxm.js:1980]: [TraceStore] Found 0 traces for evaluation eval-jBW-2026-12-03T17:23:26
+2026-12-03T17:25:19.995Z [DEBUG] [logger-CHyxjzxm.js:1980]: [TraceStore] Returning 0 traces with spans
+2026-12-03T17:25:19.996Z [INFO]: Writing output to results-verify.json
+2026-12-03T17:25:19.999Z [DEBUG] [logger-CHyxjzxm.js:1980]: Shutting down gracefully...
+2026-12-03T17:25:20.003Z [DEBUG] [logger-CHyxjzxm.js:1986]: Successfully checkpointed WAL file before closing
+{
+  "busy": 0,
+  "log": 0,
+  "checkpointed": 0
+}
+2026-12-03T17:25:20.003Z [DEBUG] [logger-CHyxjzxm.js:1980]: Database connection closed successfully
+2026-12-03T17:25:20.003Z [DEBUG] [logger-CHyxjzxm.js:1980]: Closing logger file transports

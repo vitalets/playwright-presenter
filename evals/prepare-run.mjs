@@ -21,15 +21,9 @@ export function workDirOf(runDir) {
   return join(tmpdir(), 'pp-evals', resolve(runDir).split('/').slice(-4).join('-'));
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const [skillDir, runDir] = process.argv.slice(2);
-  if (!skillDir || !runDir) {
-    console.error('Usage: node evals/prepare-run.mjs <skill-dir> <run-dir>');
-    process.exit(1);
-  }
-  const workDir = workDirOf(runDir);
+/** Creates `workDir` with the app and the skill under test, replacing whatever was there. */
+export function prepareWorkDir(skillDir, workDir) {
   rmSync(workDir, { recursive: true, force: true });
-  mkdirSync(join(resolve(runDir), 'outputs'), { recursive: true });
   mkdirSync(join(workDir, '.agents/skills'), { recursive: true });
 
   cpSync(appDir, join(workDir, 'app'), { recursive: true });
@@ -39,9 +33,20 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   });
 
   const git = (...args) => execFileSync('git', args, { cwd: join(workDir, 'app'), stdio: 'ignore' });
-  writeFileSync(join(workDir, 'app/.gitignore'), 'node_modules/\ndist/\n');
+  writeFileSync(join(workDir, 'app/.gitignore'), 'node_modules/\ndist/\n.playwright-cli/\n');
   git('init', '-q');
   git('add', '-A');
   git('-c', 'user.name=evals', '-c', 'user.email=evals@example.com', 'commit', '-q', '-m', 'initial');
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const [skillDir, runDir] = process.argv.slice(2);
+  if (!skillDir || !runDir) {
+    console.error('Usage: node evals/prepare-run.mjs <skill-dir> <run-dir>');
+    process.exit(1);
+  }
+  const workDir = workDirOf(runDir);
+  prepareWorkDir(skillDir, workDir);
+  mkdirSync(join(resolve(runDir), 'outputs'), { recursive: true });
   console.log(workDir);
 }
