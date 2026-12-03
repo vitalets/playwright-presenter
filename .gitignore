@@ -15,6 +15,7 @@ evals/workspace/
 /todo.txt
 # Visual baselines are macOS-only for now and stay local.
 /test-snapshots/
-/recordings/evals/promptfoo/.promptfoo/
+/recordings/
+evals/promptfoo/.promptfoo/
 evals/promptfoo/results*.json
 evals/promptfoo/*.log
