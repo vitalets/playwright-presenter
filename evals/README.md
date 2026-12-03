@@ -44,3 +44,39 @@ With `?empty-after-first`, server returns empty list of todos, from the second r
 - for navigations always use query param `?empty-after-first` 
 - record a video of adding todo.
 ```
+
+## Automated evals with skill-creator
+
+An orchestrator agent runs the cases in `evals.json` as subagents, once with the dev skill (`new_skill`) and once with
+the released one (`old_skill`), and compares the results. It uses Anthropic's
+[skill-creator](https://github.com/anthropics/skills/tree/main/skills/skill-creator) for the benchmark and the viewer,
+installed locally and gitignored at `evals/.agents/skills/skill-creator`. Checks are cheap and deterministic
+(`check-run.mjs`): the files, the app unchanged, the scenario rules, the report, and the video's format and size only.
+
+Ask the main agent:
+
+```text
+Run the evals from evals/evals.json with skill-creator's method, following evals/README.md "Automated evals".
+```
+
+The orchestrator, per iteration `N` and run dir `evals/workspace/iteration-N/eval-<id>-<name>/<config>/run-1`
+(`<config>` is `new_skill` or `old_skill`):
+
+1. `npm run bundle`, so the dev skill has a fresh `presenter.js`.
+2. Runs the cases one by one, never in parallel: they share the browser and the app's port 5199. For each case and
+   config: `node evals/prepare-run.mjs <skill-dir> <run-dir>` (prints the working dir; `skills-dev/playwright-presenter`
+   for `new_skill`, `skills/playwright-presenter` for `old_skill`), then a subagent with this prompt:
+
+   ```text
+   Your working dir is <working dir>. Work only there; the playwright-presenter skill is in .agents/skills/ and the
+   app in app/ (`npm run dev` starts it on port 5199). Do this task as the user asked, following the skill:
+   <the case prompt>
+   When done, stop the app and write your final report to <run-dir>/outputs/report.md.
+   ```
+
+3. Saves `total_tokens` and `duration_ms` from the subagent's completion to `<run-dir>/timing.json`, and writes
+   `eval_metadata.json` in the eval dir.
+4. `node evals/check-run.mjs <run-dir> <name>` writes `grading.json`.
+5. `python3 -m scripts.aggregate_benchmark <workspace>/iteration-N --skill-name playwright-presenter` from the
+   skill-creator dir, then reads `benchmark.md` and the failed expectations, and reports whether `new_skill` regressed
+   against `old_skill`.

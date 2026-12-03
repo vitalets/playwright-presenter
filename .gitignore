@@ -9,6 +9,7 @@ playwright-report/
 .playwright-cli/
 evals/videos/
 evals/.agents/
+evals/workspace/
 # Built by `npm run bundle`.
 /skills-dev/playwright-presenter/scripts/presenter.js
 /todo.txt
