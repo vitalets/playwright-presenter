@@ -19,3 +19,4 @@ evals/workspace/
 evals/promptfoo/.promptfoo/
 evals/promptfoo/results*.json
 evals/promptfoo/*.log
+evals/promptfoo/fixtures/

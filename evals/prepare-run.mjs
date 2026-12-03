@@ -26,7 +26,8 @@ export function prepareWorkDir(skillDir, workDir) {
   rmSync(workDir, { recursive: true, force: true });
   mkdirSync(join(workDir, '.agents/skills'), { recursive: true });
 
-  cpSync(appDir, join(workDir, 'app'), { recursive: true });
+  // Verbatim, so node_modules/.bin links stay relative to the copy instead of pointing into evals/app.
+  cpSync(appDir, join(workDir, 'app'), { recursive: true, verbatimSymlinks: true });
   cpSync(resolve(skillDir), join(workDir, '.agents/skills/playwright-presenter'), {
     recursive: true,
     dereference: true,

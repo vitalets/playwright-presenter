@@ -6,8 +6,9 @@
 import { runChecks } from '../../checks.mjs';
 
 export default function checks(output, context) {
-  const workDir = context.providerResponse?.metadata?.workDir;
-  if (!workDir) return { pass: false, score: 0, reason: 'the provider returned no workDir' };
+  const metadata = context.providerResponse?.metadata;
+  const workDir = metadata?.workDir ?? metadata?.workingDir;
+  if (!workDir) return { pass: false, score: 0, reason: 'the provider returned no workDir or workingDir' };
 
   const results = runChecks({ workDir, report: String(output ?? ''), evalName: context.vars.case });
   const passed = results.filter((r) => r.passed).length;

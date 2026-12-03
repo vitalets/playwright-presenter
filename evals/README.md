@@ -100,3 +100,6 @@ npx promptfoo view
 ```
 
 It uses your `gh auth token` unless `COPILOT_GITHUB_TOKEN` is set. Cases run one by one (shared browser and port 5199).
+
+The default promptfoo way to isolate runs, `copy_working_dir`, is in `promptfooconfig.default.yaml` (with the simpler
+`providers/copilot-simple.mjs`): run `node prepare-fixtures.mjs` first and set `COPILOT_GITHUB_TOKEN=$(gh auth token)`.
