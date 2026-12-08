@@ -1,0 +1,12 @@
+description: add-todo
+vars:
+  prompt: |-
+    /playwright-presenter record a video of adding a todo "Buy milk".
+assert:
+  - type: javascript
+    metric: scenario.js adds "Buy milk"
+    value: file://evals/helpers/assertions/file.ts
+    config:
+      path: recordings/*/*/scenario.js
+      contains:
+        - Buy milk

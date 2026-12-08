@@ -1,0 +1,13 @@
+description: about-new-tab
+vars:
+  prompt: |-
+    /playwright-presenter record a video checking the about page, opened from the main page.
+assert:
+  - type: javascript
+    metric: scenario.js opens the About page
+    value: file://evals/helpers/assertions/file.ts
+    config:
+      path: recordings/*/*/scenario.js
+      contains:
+        - about
+      ignoreCase: true

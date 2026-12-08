@@ -62,7 +62,7 @@ in `helpers/`, in TypeScript that Node runs directly.
   `exists`, `contains`, `notContains`, `ignoreCase`), `diff.ts` (`base`, `unchanged`, `changed`, `ignore`: what the agent
   changed compared with the app) and `video.ts` (`path`, `width`, `height`, `noSiblings`; format and size only). A `*` in
   a path stands for one segment, as in `recordings/*/*/scenario.js`. Checks that apply to every case are in
-  `defaultTest`; case-specific ones go in the test's `assert`.
+  `defaultTest`; each case is a file in `evals/cases/` with its prompt and its own checks.
 
 ```bash
 npm install                                              # promptfoo and the Copilot CLI are root dev dependencies

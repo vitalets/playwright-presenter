@@ -1,0 +1,19 @@
+description: failed-scenario
+vars:
+  prompt: |-
+    /playwright-presenter
+    - start the fresh app
+    - prepopulate 3 todos via api
+    - for navigations always use query param `?empty-after-first`
+    - record a video of adding todo.
+assert:
+  - type: icontains
+    metric: report says the scenario failed
+    value: fail
+  - type: javascript
+    metric: plan.md marks a failed step
+    value: file://evals/helpers/assertions/file.ts
+    config:
+      path: recordings/*/*/plan.md
+      contains:
+        - ❌
