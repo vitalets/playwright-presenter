@@ -7,9 +7,6 @@ test-results/
 playwright-report/
 *.tgz
 .playwright-cli/
-evals/videos/
-evals/.agents/
-evals/workspace/
 # Built by `npm run bundle`.
 /skills-dev/playwright-presenter/scripts/presenter.js
 /todo.txt
@@ -17,6 +14,4 @@ evals/workspace/
 /test-snapshots/
 /recordings/
 evals/.promptfoo/
-evals/results*.json
-evals/*.log
 evals/app/.agents/

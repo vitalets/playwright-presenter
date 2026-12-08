@@ -37,7 +37,6 @@
     "prepack": "npm run bundle",
     "pw:install": "npx playwright install --no-remove chromium",
     "update-prod-skill": "node scripts/update-prod-skill.ts",
-    "switch-evals-skill": "node scripts/switch-evals-skill.ts",
     "evals": "promptfoo view -y --env-file evals/promptfoo.env",
     "evals:run": "promptfoo eval --env-file evals/promptfoo.env --no-cache --no-share"
   },

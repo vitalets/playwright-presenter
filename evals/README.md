@@ -1,6 +1,7 @@
 # Evals
 
-By default, evals run over the dev version of the skill (`skills-dev`). To run over the released version, ask explicitly.
+The automated evals (below) run the dev skill (`skills-dev`). The scenarios here are prompts for trying the skill by hand, in
+an agent that has the skill installed.
 
 ## Scenario: Adding a todo item (success)
 
