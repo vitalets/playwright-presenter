@@ -26,8 +26,12 @@ assert:
       path: recordings/*/*/video.mp4
       width: 1280
       height: 720
-      noSiblings:
-        - .webm
+  - type: javascript
+    metric: no leftover .webm
+    value: file://evals/helpers/assertions/file.ts
+    config:
+      path: recordings/*/*/*.webm
+      exists: false
   - type: javascript
     metric: app source is unchanged
     value: file://evals/helpers/assertions/diff.ts

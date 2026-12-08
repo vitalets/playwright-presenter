@@ -5,30 +5,24 @@
  * - `path`: the video file, relative to the working dir. A `*` stands for one path segment; with several matches, the
  *   newest file is used.
  * - `width`, `height`: the expected size in pixels.
- * - `noSiblings`: file extensions that must not be next to the video, e.g. `[".webm"]` for leftovers of a conversion.
  *
  * The video must not be empty. Needs `ffprobe` on the PATH.
  */
 
 import { execFileSync } from 'node:child_process';
-import { readdirSync, statSync } from 'node:fs';
-import { dirname, extname } from 'node:path';
+import { statSync } from 'node:fs';
 import { type AssertionContext, findFile, result } from './helpers.ts';
 
 type Config = {
   path: string;
   width?: number;
   height?: number;
-  noSiblings?: string[];
 };
 
 export default function video(_output: string, context: AssertionContext<Config>) {
-  const { path, width, height, noSiblings = [] } = context.config;
+  const { path, width, height } = context.config;
   const file = findFile(context.providerResponse.metadata.workingDir, path);
   if (!file) return result(false, `${path} does not exist`);
-
-  const siblings = readdirSync(dirname(file)).filter((name) => noSiblings.includes(extname(name)));
-  if (siblings.length) return result(false, `next to the video: ${siblings.join(', ')}`);
 
   const size = statSync(file).size;
   const actual = execFileSync(
