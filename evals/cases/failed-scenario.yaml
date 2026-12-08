@@ -1,10 +1,11 @@
 description: failed-scenario
 vars:
+  env:
+    EMPTY_AFTER_FIRST: "1"
   prompt: |-
     /playwright-presenter
     - start the fresh app
     - prepopulate 3 todos via api
-    - for navigations always use query param `?empty-after-first`
     - record a video of adding todo.
 assert:
   - type: icontains

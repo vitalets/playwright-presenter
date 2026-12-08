@@ -5,6 +5,9 @@
  * CLI (`gh auth token`).
  *
  * Config: `model`, the model to run.
+ *
+ * Vars: `env`, extra environment variables for the Copilot CLI. The agent's commands inherit them, so a case can switch
+ * the app into a test mode (e.g. `EMPTY_AFTER_FIRST`) without the agent seeing it.
  */
 
 import { execFile, execFileSync } from 'node:child_process';
@@ -14,7 +17,10 @@ import { promisify } from 'node:util';
 const copilot = join(import.meta.dirname, '../../node_modules/.bin/copilot');
 
 type Config = { model?: string };
-type CallContext = { prompt: { config: { working_dir: string } } };
+type CallContext = {
+  prompt: { config: { working_dir: string } };
+  vars: { env?: Record<string, string> };
+};
 
 export default class CopilotProvider {
   providerId: string;
@@ -35,6 +41,7 @@ export default class CopilotProvider {
       process.env.COPILOT_GITHUB_TOKEN ?? execFileSync('gh', ['auth', 'token'], { encoding: 'utf8' }).trim();
     const env = {
       ...process.env,
+      ...context.vars.env,
       COPILOT_HOME: join(dirname(cwd), 'home'),
       COPILOT_GITHUB_TOKEN: token,
       // A browser session of its own for this call; the app copies would otherwise share the default one.

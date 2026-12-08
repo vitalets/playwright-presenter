@@ -1,13 +1,17 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
 
+/** `EMPTY_AFTER_FIRST` returns an empty list from the second GET on, so a list disappears after exploration. */
+const emptyAfterFirst = Boolean(process.env.EMPTY_AFTER_FIRST);
+/** `ADDING_FAILS` makes adding a todo fail. */
+const addingFails = Boolean(process.env.ADDING_FAILS);
+
 type Todo = { id: number; title: string; done: boolean };
 
 /** In-memory backend for the evals. Restart the dev server to reset todos and IDs. */
 export function todosApi(): Plugin {
   const todos: Todo[] = [];
   let nextId = 1;
-  /** Keep `?empty-after-first` for the failed-scenario eval, which simulates a list disappearing after exploration. */
   let emptyAfterFirstServed = false;
 
   const send = (res: ServerResponse, status: number, body: unknown) => {
@@ -25,9 +29,8 @@ export function todosApi(): Plugin {
     name: 'todos-api',
     configureServer(server) {
       server.middlewares.use('/api/todos', async (req, res) => {
-        const url = new URL(req.url ?? '/', 'http://localhost');
         if (req.method === 'GET') {
-          if (url.searchParams.has('empty-after-first')) {
+          if (emptyAfterFirst) {
             if (emptyAfterFirstServed) return send(res, 200, []);
             emptyAfterFirstServed = true;
           }
@@ -36,7 +39,7 @@ export function todosApi(): Plugin {
         if (req.method === 'POST') {
           const title = String((await readJson(req)).title ?? '').trim();
           if (!title) return send(res, 400, { error: 'Title is required' });
-          if (url.searchParams.has('adding-fails')) {
+          if (addingFails) {
             return send(res, 500, { error: 'Could not add todo. Please try again.' });
           }
           const normalizedTitle = title.toLowerCase();

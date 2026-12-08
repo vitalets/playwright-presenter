@@ -25,8 +25,10 @@ filter) and `--repeat`. `npm run evals` opens the results in the browser. The Co
   `path`, `exists`, `contains`, `notContains` and `ignoreCase`. `diff.ts` compares the run with the app: `base`,
   `unchanged`, `changed`, `ignore`. `video.ts` checks only the video's `path`, `width` and `height`. A `*` in a path
   matches one segment, as in `recordings/*/*/scenario.js`.
-- `app/`: the todo app the agent records. Test modes, kept in the URL: `?adding-fails` makes adding a todo fail, and
-  `?empty-after-first` returns an empty list from the second request on. The "About" link opens a new tab.
+- `app/`: the todo app the agent records. Test modes are env vars the dev server reads at start: `ADDING_FAILS` makes
+  adding a todo fail, and `EMPTY_AFTER_FIRST` returns an empty list from the second request on. A case sets them in
+  `vars.env`, which the provider passes to the Copilot CLI, so the agent doesn't see them. The "About" link opens a new
+  tab.
 
 ## Isolation
 
