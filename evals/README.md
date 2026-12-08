@@ -45,61 +45,33 @@ With `?empty-after-first`, server returns empty list of todos, from the second r
 - record a video of adding todo.
 ```
 
-## Automated evals with skill-creator
-
-An orchestrator agent runs the cases in `evals.json` as subagents, once with the dev skill (`new_skill`) and once with
-the released one (`old_skill`), and compares the results. It uses Anthropic's
-[skill-creator](https://github.com/anthropics/skills/tree/main/skills/skill-creator) for the benchmark and the viewer,
-installed locally and gitignored at `evals/.agents/skills/skill-creator`. Checks are cheap and deterministic
-(`check-run.mjs`): the files, the app unchanged, the scenario rules, the report, and the video's format and size only.
-
-Ask the main agent:
-
-```text
-Run the evals from evals/evals.json with skill-creator's method, following evals/README.md "Automated evals".
-```
-
-The orchestrator, per iteration `N` and run dir `evals/workspace/iteration-N/eval-<id>-<name>/<config>/run-1`
-(`<config>` is `new_skill` or `old_skill`):
-
-1. `npm run bundle`, so the dev skill has a fresh `presenter.js`.
-2. Runs the cases one by one, never in parallel: they share the browser and the app's port 5199. For each case and
-   config: `node evals/prepare-run.mjs <skill-dir> <run-dir>` (prints the working dir; `skills-dev/playwright-presenter`
-   for `new_skill`, `skills/playwright-presenter` for `old_skill`), then a subagent with this prompt:
-
-   ```text
-   Your working dir is <working dir>. Work only there; the playwright-presenter skill is in .agents/skills/ and the
-   app in app/ (`npm run dev` starts it on port 5199). Do this task as the user asked, following the skill:
-   <the case prompt>
-   When done, stop the app and write your final report to <run-dir>/outputs/report.md.
-   ```
-
-3. Saves `total_tokens` and `duration_ms` from the subagent's completion to `<run-dir>/timing.json`, and writes
-   `eval_metadata.json` in the eval dir.
-4. `node evals/check-run.mjs <run-dir> <name>` writes `grading.json`.
-5. `python3 -m scripts.aggregate_benchmark <workspace>/iteration-N --skill-name playwright-presenter` from the
-   skill-creator dir, then reads `benchmark.md` and the failed expectations, and reports whether `new_skill` regressed
-   against `old_skill`.
-
 ## Automated evals with promptfoo
 
-The same three cases as a [promptfoo](https://www.promptfoo.dev) config in `evals/promptfoo/`: each case runs on the dev
-skill (`new_skill`) and the released one (`old_skill`) through the headless Copilot CLI (`providers/copilot-cli.mjs`;
-promptfoo has no built-in Copilot provider yet). Every run gets its own temp dir and its own `COPILOT_HOME`, so it
-doesn't show up in your Copilot sessions, and the dir is kept for inspection (`$TMPDIR/pp-evals-pf-*`). The checks are
-the shared ones in `evals/checks.mjs`.
+The same cases as a [promptfoo](https://www.promptfoo.dev) config, `promptfooconfig.yaml` in the repo root. Each runs the dev skill
+(`skills-dev/playwright-presenter`) through the headless Copilot CLI and checks the result with assertions. The code is
+in `helpers/`, in TypeScript that Node runs directly.
+
+- **Isolation:** promptfoo's `copy_working_dir: copy` gives every call a fresh copy of `evals/app` (uncommitted changes
+  included, `node_modules` too) and removes it after the checks.
+- **Skill:** the `extensions` hook `helpers/copy-skill.ts` rebuilds the skill's bundle and copies it from `SKILL_SOURCE`
+  to `SKILL_TARGET` (both set in the config's `env`) before the evals start, so every copy of the app has it, and removes
+  it afterwards. The target is under `evals/app/.agents/`, which is gitignored.
+- **Provider:** `helpers/copilot-provider.ts` runs `copilot -p` in the copy. The session lives in a private
+  `COPILOT_HOME` next to the copy, so it never shows up in your Copilot sessions.
+- **Assertions:** `helpers/assertions/`, each used in `promptfooconfig.yaml` with its own `config`: `file.ts` (`path`,
+  `exists`, `contains`, `notContains`, `ignoreCase`), `diff.ts` (`base`, `unchanged`, `changed`, `ignore`: what the agent
+  changed compared with the app) and `video.ts` (`path`, `width`, `height`, `noSiblings`; format and size only). A `*` in
+  a path stands for one segment, as in `recordings/*/*/scenario.js`. Checks that apply to every case are in
+  `defaultTest`; case-specific ones go in the test's `assert`.
 
 ```bash
-cd evals/promptfoo
-npm install
-npm run bundle --prefix ../..   # the dev skill needs a fresh presenter.js
-export PROMPTFOO_CONFIG_DIR=$PWD/.promptfoo PROMPTFOO_DISABLE_TELEMETRY=1
-npx promptfoo eval --no-cache --no-share                       # all cases, both skills (about 12 minutes)
-npx promptfoo eval --no-cache --no-share --filter-pattern add-todo --filter-providers new_skill
-npx promptfoo view
+npm install                                              # promptfoo and the Copilot CLI are root dev dependencies
+npm run evals:run                                        # all cases (about 6 minutes)
+npm run evals:run -- --filter-pattern add-todo           # one case, by its description
+npm run evals                                            # open the results in the browser
 ```
 
-It uses your `gh auth token` unless `COPILOT_GITHUB_TOKEN` is set. Cases run one by one (shared browser and port 5199).
+The scripts use `evals/promptfoo.env` for promptfoo's settings (results in `evals/.promptfoo`, no telemetry). The Copilot
+CLI authenticates with `COPILOT_GITHUB_TOKEN` or else with `gh auth token`.
 
-The default promptfoo way to isolate runs, `copy_working_dir`, is in `promptfooconfig.default.yaml` (with the simpler
-`providers/copilot-simple.mjs`): run `node prepare-fixtures.mjs` first and set `COPILOT_GITHUB_TOKEN=$(gh auth token)`.
+Cases run one by one (shared browser and port 5199).

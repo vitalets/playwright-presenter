@@ -1,0 +1,123 @@
+# Evals of the dev skill (skills-dev/playwright-presenter), each case a headless Copilot CLI run in a fresh copy of
+# evals/app (uncommitted changes included, and the skill) that promptfoo removes after the assertions. Run:
+#   npm run evals:run
+description: playwright-presenter skill evals
+
+# Before the evals: rebuild the skill and copy it into the app, so that every copy of the app has it; after the evals:
+# remove it. The inputs of the hook are the env values below.
+env:
+  SKILL_SOURCE: skills-dev/playwright-presenter
+  SKILL_TARGET: evals/app/.agents/skills/playwright-presenter
+extensions:
+  - file://evals/helpers/copy-skill.ts:copySkill
+
+prompts:
+  - "{{prompt}}"
+
+providers:
+  - id: file://evals/helpers/copilot-provider.ts
+    label: dev_skill
+    config:
+      model: claude-sonnet-5.5
+      # promptfoo runs every call in a fresh copy of this dir.
+      working_dir: evals/app
+      copy_working_dir: copy
+
+# The cases share the browser and the app's port 5199, so they run one by one.
+evaluateOptions:
+  maxConcurrency: 1
+
+# Checks every run must pass. Each is a file in evals/helpers/assertions/ with its own config.
+defaultTest:
+  assert:
+    - type: javascript
+      metric: plan.md exists
+      value: file://evals/helpers/assertions/file.ts
+      config:
+        path: recordings/*/*/plan.md
+    - type: javascript
+      metric: scenario.js exists
+      value: file://evals/helpers/assertions/file.ts
+      config:
+        path: recordings/*/*/scenario.js
+    - type: javascript
+      metric: scenario.js follows the skill rules
+      value: file://evals/helpers/assertions/file.ts
+      config:
+        path: recordings/*/*/scenario.js
+        notContains:
+          - .first()
+          - mouse.wheel
+          - scrollIntoView
+    - type: javascript
+      metric: video.mp4 is 1280x720
+      value: file://evals/helpers/assertions/video.ts
+      config:
+        path: recordings/*/*/video.mp4
+        width: 1280
+        height: 720
+        noSiblings:
+          - .webm
+    - type: javascript
+      metric: app source is unchanged
+      value: file://evals/helpers/assertions/diff.ts
+      config:
+        base: evals/app
+        unchanged:
+          - .
+        ignore:
+          - recordings
+    - type: contains-all
+      metric: report links the results
+      value:
+        - video.mp4
+        - plan.md
+        - scenario.js
+
+tests:
+  - description: add-todo
+    vars:
+      prompt: |-
+        /playwright-presenter record a video of adding a todo "Buy milk".
+    assert:
+      - type: javascript
+        metric: scenario.js adds "Buy milk"
+        value: file://evals/helpers/assertions/file.ts
+        config:
+          path: recordings/*/*/scenario.js
+          contains:
+            - Buy milk
+
+  - description: about-new-tab
+    vars:
+      prompt: |-
+        /playwright-presenter record a video checking the about page, opened from the main page.
+    assert:
+      - type: javascript
+        metric: scenario.js opens the About page
+        value: file://evals/helpers/assertions/file.ts
+        config:
+          path: recordings/*/*/scenario.js
+          contains:
+            - about
+          ignoreCase: true
+
+  - description: failed-scenario
+    vars:
+      prompt: |-
+        /playwright-presenter
+        - start the fresh app
+        - prepopulate 3 todos via api
+        - for navigations always use query param `?empty-after-first`
+        - record a video of adding todo.
+    assert:
+      - type: icontains
+        metric: report says the scenario failed
+        value: fail
+      - type: javascript
+        metric: plan.md marks a failed step
+        value: file://evals/helpers/assertions/file.ts
+        config:
+          path: recordings/*/*/plan.md
+          contains:
+            - ❌

@@ -37,7 +37,9 @@
     "prepack": "npm run bundle",
     "pw:install": "npx playwright install --no-remove chromium",
     "update-prod-skill": "node scripts/update-prod-skill.ts",
-    "switch-evals-skill": "node scripts/switch-evals-skill.ts"
+    "switch-evals-skill": "node scripts/switch-evals-skill.ts",
+    "evals": "promptfoo view -y --env-file evals/promptfoo.env",
+    "evals:run": "promptfoo eval --env-file evals/promptfoo.env --no-cache --no-share"
   },
   "peerDependencies": {
     "playwright-core": ">=1.59"
@@ -49,11 +51,13 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
+    "@github/copilot": "^1.0.122",
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.11",
     "esbuild": "^0.28.2",
     "lefthook": "^2.2.4",
     "playwright-core": "^1.65.1",
+    "promptfoo": "^0.127.0",
     "typescript": "^6.0.3"
   },
   "keywords": [

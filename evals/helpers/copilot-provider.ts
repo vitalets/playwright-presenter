@@ -1,0 +1,41 @@
+/**
+ * The simplest promptfoo provider for the headless Copilot CLI: runs `copilot -p <prompt>` in the working dir that
+ * promptfoo's `copy_working_dir` copied for this call. The private `COPILOT_HOME` sits beside the copy, so promptfoo
+ * removes both after the assertions. Authenticates with `COPILOT_GITHUB_TOKEN`, or else with the token of the GitHub
+ * CLI (`gh auth token`).
+ *
+ * Config: `model`, the model to run.
+ */
+
+import { execFile, execFileSync } from 'node:child_process';
+import { dirname, join } from 'node:path';
+import { promisify } from 'node:util';
+
+const copilot = join(import.meta.dirname, '../../node_modules/.bin/copilot');
+
+type Config = { model?: string };
+type CallContext = { prompt: { config: { working_dir: string } } };
+
+export default class CopilotProvider {
+  providerId: string;
+  config: Config;
+
+  constructor(options: { id?: string; config?: Config } = {}) {
+    this.providerId = options.id ?? 'copilot';
+    this.config = options.config ?? {};
+  }
+
+  id() {
+    return this.providerId;
+  }
+
+  async callApi(prompt: string, context: CallContext) {
+    const cwd = context.prompt.config.working_dir;
+    const token =
+      process.env.COPILOT_GITHUB_TOKEN ?? execFileSync('gh', ['auth', 'token'], { encoding: 'utf8' }).trim();
+    const env = { ...process.env, COPILOT_HOME: join(dirname(cwd), 'home'), COPILOT_GITHUB_TOKEN: token };
+    const args = ['-p', prompt, '-s', '--no-ask-user', '--allow-all', '--model', String(this.config.model)];
+    const { stdout } = await promisify(execFile)(copilot, args, { cwd, env, maxBuffer: 1e8 });
+    return { output: stdout.trim() };
+  }
+}

@@ -1,9 +1,0 @@
-{
-  "name": "playwright-presenter-evals-promptfoo",
-  "private": true,
-  "type": "module",
-  "devDependencies": {
-    "@github/copilot": "^1.0.119",
-    "promptfoo": "latest"
-  }
-}
