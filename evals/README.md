@@ -58,8 +58,8 @@ in `helpers/`, in TypeScript that Node runs directly.
   it afterwards. The target is under `evals/app/.agents/`, which is gitignored.
 - **Provider:** `helpers/copilot-provider.ts` runs `copilot -p` in the copy. The session lives in a private
   `COPILOT_HOME` next to the copy, so it never shows up in your Copilot sessions.
-- **Assertions:** `helpers/assertions/`, each used in `promptfooconfig.yaml` with its own `config`: `file.ts` (`path`,
-  `exists`, `contains`, `notContains`, `ignoreCase`), `diff.ts` (`base`, `unchanged`, `changed`, `ignore`: what the agent
+- **Assertions:** `helpers/assertions/`, each used in `promptfooconfig.yaml` with its own `config`: `files.ts` (a list of `files`,
+  each with `path`, `exists`, `contains`, `notContains`, `ignoreCase`), `diff.ts` (`base`, `unchanged`, `changed`, `ignore`: what the agent
   changed compared with the app) and `video.ts` (`path`, `width`, `height`; format and size only). A `*` in
   a path stands for one segment, as in `recordings/*/*/scenario.js`. Checks that apply to every case are in
   `default-test.yaml`; each case is a file in `evals/cases/` with its prompt and its own checks.

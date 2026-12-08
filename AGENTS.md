@@ -51,8 +51,7 @@ command), then view the new PNGs to confirm they show the intended result.
 
 ## Evals
 
-Run the evals in `evals/` (recording videos with the skill) only when the user explicitly asks: they are slow and
-leave recordings behind. `npm run switch-evals-skill -- dev|prod` switches the skill the evals use (see `evals/AGENTS.md`).
+The evals in `evals/` record videos with the skill and are slow. See `evals/AGENTS.md` before running one.
 
 ## Adding tests
 

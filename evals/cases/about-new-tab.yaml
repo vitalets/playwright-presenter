@@ -5,9 +5,10 @@ vars:
 assert:
   - type: javascript
     metric: scenario.js opens the About page
-    value: file://evals/helpers/assertions/file.ts
+    value: file://evals/helpers/assertions/files.ts
     config:
-      path: recordings/*/*/scenario.js
-      contains:
-        - about
-      ignoreCase: true
+      files:
+        - path: recordings/*/*/scenario.js
+          contains:
+            - about
+          ignoreCase: true

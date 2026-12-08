@@ -1,14 +1,12 @@
 # Agent notes
 
-The `playwright-presenter` skill is in `.agents/skills/playwright-presenter`. It's a gitignored symlink to either
-the dev skill (`skills-dev/playwright-presenter`) or the released one (`skills/playwright-presenter`). Switch it from
-the repo root:
+The evals run the dev skill through promptfoo; see [README.md](README.md). Each eval is a slow, paid agent run, so run one
+only when the change really needs it (e.g. an edit to the skill or the presenter that the eval can show). Run a single eval
+yourself, selected by its description:
 
 ```bash
-npm run switch-evals-skill -- dev   # default; also rebuilds the bundle
-npm run switch-evals-skill -- prod
+npm run evals:run -- --filter-pattern add-todo
 ```
 
-Always run evals with the dev skill. Before an eval, run `npm run switch-evals-skill -- dev`, so the symlink exists, points
-at `skills-dev/` and has a fresh bundle. Switch to `prod` only when the user explicitly asks for the released skill,
-and switch back to `dev` afterwards.
+Ask the user to approve before running more than one eval, which includes the full set (`npm run evals:run` without a
+filter) and `--repeat`.

@@ -1,24 +1,18 @@
 # Checks every run must pass, whatever the case. Each is a file in evals/helpers/assertions/ with its own config.
 assert:
   - type: javascript
-    metric: plan.md exists
-    value: file://evals/helpers/assertions/file.ts
+    metric: recording files
+    value: file://evals/helpers/assertions/files.ts
     config:
-      path: recordings/*/*/plan.md
-  - type: javascript
-    metric: scenario.js exists
-    value: file://evals/helpers/assertions/file.ts
-    config:
-      path: recordings/*/*/scenario.js
-  - type: javascript
-    metric: scenario.js follows the skill rules
-    value: file://evals/helpers/assertions/file.ts
-    config:
-      path: recordings/*/*/scenario.js
-      notContains:
-        - .first()
-        - mouse.wheel
-        - scrollIntoView
+      files:
+        - path: recordings/*/*/plan.md
+        - path: recordings/*/*/scenario.js
+          notContains:
+            - .first()
+            - mouse.wheel
+            - scrollIntoView
+        - path: recordings/*/*/*.webm
+          exists: false
   - type: javascript
     metric: video.mp4 is 1280x720
     value: file://evals/helpers/assertions/video.ts
@@ -26,12 +20,6 @@ assert:
       path: recordings/*/*/video.mp4
       width: 1280
       height: 720
-  - type: javascript
-    metric: no leftover .webm
-    value: file://evals/helpers/assertions/file.ts
-    config:
-      path: recordings/*/*/*.webm
-      exists: false
   - type: javascript
     metric: app source is unchanged
     value: file://evals/helpers/assertions/diff.ts

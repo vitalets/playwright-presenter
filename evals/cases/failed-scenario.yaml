@@ -12,8 +12,9 @@ assert:
     value: fail
   - type: javascript
     metric: plan.md marks a failed step
-    value: file://evals/helpers/assertions/file.ts
+    value: file://evals/helpers/assertions/files.ts
     config:
-      path: recordings/*/*/plan.md
-      contains:
-        - ❌
+      files:
+        - path: recordings/*/*/plan.md
+          contains:
+            - ❌
