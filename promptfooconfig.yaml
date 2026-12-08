@@ -23,9 +23,10 @@ providers:
       working_dir: evals/app
       copy_working_dir: copy
 
-# The cases share the browser and the app's port 5199, so they run one by one.
+# Every case has its own app copy (Vite takes a free port) and browser session (the provider sets
+# PLAYWRIGHT_CLI_SESSION), so they can run in parallel.
 evaluateOptions:
-  maxConcurrency: 1
+  maxConcurrency: 2
 
 # Checks every run must pass.
 defaultTest: file://evals/default-test.yaml

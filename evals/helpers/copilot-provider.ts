@@ -8,7 +8,7 @@
  */
 
 import { execFile, execFileSync } from 'node:child_process';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 
 const copilot = join(import.meta.dirname, '../../node_modules/.bin/copilot');
@@ -33,7 +33,13 @@ export default class CopilotProvider {
     const cwd = context.prompt.config.working_dir;
     const token =
       process.env.COPILOT_GITHUB_TOKEN ?? execFileSync('gh', ['auth', 'token'], { encoding: 'utf8' }).trim();
-    const env = { ...process.env, COPILOT_HOME: join(dirname(cwd), 'home'), COPILOT_GITHUB_TOKEN: token };
+    const env = {
+      ...process.env,
+      COPILOT_HOME: join(dirname(cwd), 'home'),
+      COPILOT_GITHUB_TOKEN: token,
+      // A browser session of its own for this call; the app copies would otherwise share the default one.
+      PLAYWRIGHT_CLI_SESSION: basename(dirname(cwd)),
+    };
     const args = ['-p', prompt, '-s', '--no-ask-user', '--allow-all', '--model', String(this.config.model)];
     const { stdout } = await promisify(execFile)(copilot, args, { cwd, env, maxBuffer: 1e8 });
     return { output: stdout.trim() };

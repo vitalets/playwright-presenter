@@ -75,4 +75,5 @@ npm run evals                                            # open the results in t
 The scripts use `evals/promptfoo.env` for promptfoo's settings (results in `evals/.promptfoo`, no telemetry). The Copilot
 CLI authenticates with `COPILOT_GITHUB_TOKEN` or else with `gh auth token`.
 
-Cases run one by one (shared browser and port 5199).
+Two cases run in parallel. Each has its own browser session (the provider sets `PLAYWRIGHT_CLI_SESSION`), and the app's
+Vite server takes a free port when the default one is busy.

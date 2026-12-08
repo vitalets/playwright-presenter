@@ -53,8 +53,10 @@ start it yourself; don't ask the user to:
    `Makefile`, `docker-compose.yml`, or the equivalent for its language. Use the documented command and port.
 2. Install dependencies first if they're missing (e.g. no `node_modules`), with the project's package manager.
 3. Start it in the background and wait until the URL responds, up to a minute or two. If it fails, read its output
-   and fix how you start it (e.g. the wrong port or command), or report it.
-4. When you're done recording, stop the app if you started it.
+   and fix how you start it (e.g. the wrong port or command), or report it. The server may move to another port when
+   the default one is busy: use the URL it prints.
+4. Stop the app, with any processes it spawned, before you write the report, whether the recording passed or failed.
+   Leave it running only when it was already running before you started.
 
 ## Running the CLI
 
