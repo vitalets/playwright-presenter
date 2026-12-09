@@ -5,7 +5,7 @@
 [![npm version](https://img.shields.io/npm/v/playwright-presenter)](https://www.npmjs.com/package/playwright-presenter)
 [![license](https://img.shields.io/npm/l/playwright-presenter)](https://github.com/vitalets/playwright-presenter/blob/main/LICENSE)
 
-Agent skill and Playwright library for recording polished demo videos of web apps.
+Agent skill and Playwright library for creating polished demos of web apps. Describe the flow in a prompt, and the agent records the video.
 
 **Example prompt (for a todo list project):**
 
@@ -17,6 +17,14 @@ Agent skill and Playwright library for recording polished demo videos of web app
 
 https://github.com/user-attachments/assets/ffe7abfd-2a7a-4f5d-ac77-3ad1ec57a13d
 
+## Use cases
+
+- **Pull requests**: attach video evidence of a feature or fix
+- **Bug reports**: record the steps to reproduce a bug
+- **Release notes**: show what's new in a release
+- **Demos**: present a prototype to stakeholders
+- **Docs**: create step-by-step video guides for users
+
 ## What Presenter adds
 
 - Smooth pointer movement and click ripples
@@ -25,14 +33,6 @@ https://github.com/user-attachments/assets/ffe7abfd-2a7a-4f5d-ac77-3ad1ec57a13d
 - Character-by-character typing
 - Automatic video trimming (skill)
 - Multi-tab scenarios (skill)
-
-## How it can help you
-
-- Attach video evidence to a pull-request
-- Record a bug report
-- Show what's new in a release
-- Demo a feature for stakeholders
-- Create a step-by-step guide for users
 
 ## How to use
 
