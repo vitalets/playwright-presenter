@@ -1,0 +1,21 @@
+# Plan approval: the user asks to see the plan first, so the agent shows it and stops before recording.
+description: approve-plan
+vars:
+  prompt: |-
+    /playwright-presenter adding a todo. Show me the plan for approval before making the video.
+options:
+  disableDefaultAsserts: true
+assert:
+  - type: icontains-any
+    metric: report shows the plan
+    value:
+      - plan.md
+      - steps
+  - type: javascript
+    metric: plan.md is written, no video is recorded
+    value: file://evals/helpers/assertions/files.ts
+    config:
+      files:
+        - path: recordings/*/*/plan.md
+        - path: recordings/*/*/video.mp4
+          exists: false
