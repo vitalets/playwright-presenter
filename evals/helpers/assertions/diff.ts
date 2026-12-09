@@ -7,9 +7,10 @@
  * - `unchanged`: paths where nothing may have changed, e.g. `.` (the video shows the app as it is).
  * - `changed`: paths where something must have changed, e.g. `recordings`.
  * - `ignore`: names or paths to leave out, e.g. `recordings` (any file or folder with that name) or `app/dist`.
- *   `node_modules` and `.playwright-cli` are always left out.
+ *   `node_modules`, `.playwright-cli` and the files Git ignores in `base` (its `.gitignore` files) are always left out.
  */
 
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -25,11 +26,12 @@ type Config = {
 export default function diff(_output: string, context: AssertionContext<Config>) {
   const { base, unchanged = [], changed = [], ignore = [] } = context.config;
   const skip = [...ignore, 'node_modules', '.playwright-cli'];
-  const before = hashFiles(resolve(import.meta.dirname, '../../..', base), skip);
+  const baseDir = resolve(import.meta.dirname, '../../..', base);
+  const before = hashFiles(baseDir, skip);
   const after = hashFiles(context.providerResponse.metadata.workingDir, skip);
-  const changes = [...new Set([...before.keys(), ...after.keys()])].filter(
-    (file) => before.get(file) !== after.get(file),
-  );
+  const files = [...new Set([...before.keys(), ...after.keys()])];
+  const gitIgnored = gitIgnoredFiles(baseDir, files);
+  const changes = files.filter((file) => !gitIgnored.has(file) && before.get(file) !== after.get(file));
 
   const inside = (file: string, path: string) => path === '.' || file === path || file.startsWith(`${path}/`);
   const unexpected = changes.filter((file) => unchanged.some((path) => inside(file, path)));
@@ -58,4 +60,15 @@ function hashFiles(dir: string, ignore: string[]): Map<string, string> {
   };
   walk(dir);
   return files;
+}
+
+/**
+ * The files, relative to `dir`, that Git ignores there. `--no-index` matches the rules on paths that don't exist in
+ * `dir`, e.g. the files the agent added to its copy.
+ */
+function gitIgnoredFiles(dir: string, files: string[]): Set<string> {
+  const git = spawnSync('git', ['check-ignore', '--no-index', '--stdin'], { cwd: dir, input: files.join('\n') });
+  // Exit code 1 means that no file is ignored.
+  if (git.status !== 0 && git.status !== 1) throw new Error(`git check-ignore failed: ${git.stderr}`);
+  return new Set(git.stdout.toString().split('\n').filter(Boolean));
 }

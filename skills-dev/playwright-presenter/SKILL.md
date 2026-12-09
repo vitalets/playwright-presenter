@@ -12,7 +12,7 @@ asks again.
 
 **The app's source code is read-only.** The video shows the app as it is: when a step fails because the app is
 wrong, record the failure and report it. Never edit the app's code, data or config to make the scenario pass;
-only `scenario.js` and `setup.js` are yours to fix.
+only `scenario.js`, `setup.js` and `cleanup.js` are yours to fix.
 
 The presenter visuals (a hand pointer that moves to each target, a yellow drag-selection with a caption, a ripple
 on clicks) are drawn with Playwright's screencast overlays, so they show in the video but not in the page DOM,
@@ -41,7 +41,8 @@ run, check whether it's inside a Git repository (`git rev-parse --show-toplevel`
 ignore it already (`git check-ignore -q recordings`), suggest in the report adding it to `.gitignore`.
 
 Create the output dir before step 1. Put the plan (`plan.md`), scenario (`scenario.js`), optional data setup
-(`setup.js`), and recorded video (`video.webm`) there. Step 4 converts the video to the requested format.
+(`setup.js`) and cleanup (`cleanup.js`), and recorded video (`video.webm`) there. Step 4 converts the video to the
+requested format.
 
 ### Make sure the app is running
 
@@ -145,6 +146,19 @@ All methods are async and return a short message. Call them with
     the locator.
   - `the locator must match exactly 1 visible element, it matches 2`: narrow it (see step 2), rather than with
     `.first()`, which may point at a different element than you meant.
+
+## Cleanup
+
+Leave the app's data as you found it: undo exactly what this run added or changed (while exploring, with `setup.js`
+and in the scenario), and leave everything else as it was.
+
+- Before step 2 changes any data, note what the app already has, so you can tell this run's data apart.
+- Write the cleanup to `cleanup.js` in the output dir: one function expression for `run-code` that undoes this run's
+  changes with whatever the app offers (its API, its UI) and is safe to run again.
+- **Run it right before every `playwright-cli close`**: after exploring, and after each attempt, once you've looked at
+  the page. Never in `scenario.js` or while the video records: the video shows the feature, not the cleanup.
+- When the run changes no data, skip `cleanup.js`. When the cleanup can't undo something, say in the report what's
+  left and why.
 
 ## 1. Plan
 
@@ -303,6 +317,8 @@ write it down as the scenario, a script that step 3 runs without searching.
 
    Code outside the steps runs before the first one, so keep it to the default timeout line
    and locators, which do nothing until used. Don't end the file with `;`: `run-code` rejects that.
+7. When the run changed data, write `cleanup.js` and run it (see "Cleanup"), and check that the app shows the data
+   the setup expects again.
 
 ### A page in a new tab
 
@@ -400,8 +416,7 @@ Each recording is an **attempt**; make at most as many as the attempts input say
    commands the scenario's header comment names, with the values from step 2 (the video size, the first page's URL),
    before starting the video, so the video starts from a
    fresh page. When the new session still shows what exploring or an earlier attempt changed (e.g. an added todo, an
-   empty list), ask the user how to restore the starting state. Never delete or reset the app's data yourself: it can
-   harm the user's setup.
+   empty list) because the cleanup couldn't undo it, record anyway and say so in the report.
 2. Runs `playwright-cli video-start <video path> --size 1280x720`, with the same size as the viewport (another
    size when the user asks for one: then `resize` to it too). Without `--size`, the video is shrunk to fit
    800×800 and small text gets blurry. Always record, even when exploring found the feature broken or the page
@@ -414,10 +429,10 @@ Each recording is an **attempt**; make at most as many as the attempts input say
    `video-2.webm`, … in the order they opened. Leave them there for step 4, and delete them with the video when an
    attempt is dropped.
 
-When the scenario passes, that video is the one: run `playwright-cli close`. When it fails, telling a real bug
-from a broken script is your job. Before closing the browser, look at the page as the failure left it: `snapshot`,
-and try locators and values with `run-code`. The video is already saved and this attempt's video is dropped, so
-you may click and scroll.
+When the scenario passes, that video is the one: run the cleanup, then `playwright-cli close`. When it fails,
+telling a real bug from a broken script is your job. Before the cleanup and closing the browser, look at the page as
+the failure left it: `snapshot`, and try locators and values with `run-code`. The video is already saved and this
+attempt's video is dropped, so you may click and scroll.
 
 - **The script is wrong** (a locator, timing, an expected value, a step that doesn't fit the page): fix
   `scenario.js`, delete the video and start the next attempt.
@@ -469,6 +484,8 @@ Report to the caller:
 - **Video:** its path after step 4 (e.g. the `.mp4`), as a link.
 - **Plan:** the path of `plan.md`, as a link.
 - **Scenario:** the path of `scenario.js`, as a link.
+- **Cleanup:** what the cleanup undid, and what this run left changed in the app and why. Leave it out when the run
+  changed no data.
 - **Follow-up:** the coverage list's follow-ups, each as a short request the user can send for another video, e.g.
   "show the Completed filter". Leave it out when there are none.
 - **Git:** the suggestions to ignore `recordings/` and `.playwright-cli/` (see "Inputs" and "Running the CLI"),

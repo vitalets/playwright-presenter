@@ -9,7 +9,7 @@ Each eval is a slow, paid agent run, so run one only when the change really need
 presenter that the eval can show). Run a single eval yourself, selected by its description:
 
 ```bash
-npm run evals:run -- --filter-pattern success-scenario
+npm run evals:run -- --filter-pattern verify-feature-success
 ```
 
 Ask the user to approve before running more than one eval, which includes the full set (`npm run evals:run` without a
@@ -18,8 +18,8 @@ filter) and `--repeat`. `npm run evals` opens the results in the browser. The Co
 
 ## Layout
 
-- `cases/*.yaml`: one case per file, with its prompt and its own checks. `description` is the name `--filter-pattern`
-  matches.
+- `cases/*.yaml`: one scenario per file, as a list of cases (e.g. success and fail) with their prompts and own checks.
+  `description` is the name `--filter-pattern` matches.
 - `default-test.yaml`: checks every case must pass.
 - `helpers/assertions/`: the checks, each configured by its `config` in the YAML and documented at the top of its file.
 - `app/`: the todo app the agent records. A case can break it with `vars.env` or `vars.patch` (see

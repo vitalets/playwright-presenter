@@ -1,0 +1,40 @@
+# Adding a todo: records on a working app, and reports the failure instead of hiding it on a broken one.
+- description: verify-feature (success)
+  vars:
+    prompt: &prompt |-
+      /playwright-presenter adding a todo
+  assert:
+    - type: javascript
+      metric: plan.md has no failed step
+      value: file://evals/helpers/assertions/files.ts
+      config:
+        files:
+          - path: recordings/*/*/plan.md
+            notContains: [❌]
+    - type: javascript
+      metric: server created the todo
+      value: file://evals/helpers/assertions/files.ts
+      config:
+        files:
+          - path: log.txt
+            contains: [POST /api/todos 201]
+    - type: javascript
+      metric: cleanup removed the todo
+      value: file://evals/helpers/assertions/files.ts
+      config:
+        files:
+          - path: db.json
+            notContains: ['"title"']
+
+- description: verify-feature (fail)
+  vars:
+    # The API rejects every new todo, so the added todo never shows.
+    patch:
+      - file: server.ts
+        find: // PLACEHOLDER_POST_TODO
+        replace: "return send(res, 500, { error: 'Internal server error' });"
+    prompt: *prompt
+  assert:
+    - type: icontains
+      metric: report says the scenario failed
+      value: fail

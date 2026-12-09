@@ -31,10 +31,14 @@ Problems found with it:
   `run-code --filename` call. On failure the agent investigates the page as it was left, decides whether the script
   or the app is wrong, fixes `scenario.js` (or ends the scenario at the broken step), drops the video and starts the
   next attempt. Input **Attempts**, default 3, counts the first one.
-- **State:** always a new session, even when a reload would reset the app. When a new session still shows data that
-  exploring changed, ask the user how to restore it; never delete or reset data ourselves. Side effects must be
-  undoable, as in end-to-end tests.
-- **Output dir:** always a folder (never a video path) holding `plan.md`, `scenario.js` and the video. `plan.md` is
+- **State:** always a new session, even when a reload would reset the app. The agent undoes its run's data changes
+  (while exploring, with `setup.js` and in the scenario) with `cleanup.js` in the output dir, through whatever the app
+  offers (its API or UI), right before every `close`: so after exploring and after each attempt, never while the
+  video records. It leaves all other data as it was, and reports what it couldn't undo.
+  (Changed from never deleting or resetting data at all, which left the eval app and users' apps full of test data
+  and made the agent restart the dev server to reset it.)
+- **Output dir:** always a folder (never a video path) holding `plan.md`, `scenario.js`, the video, and `setup.js`
+  and `cleanup.js` when the run adds data. `plan.md` is
   always written: a title, a `## Setup` bullet list, then a `## Steps` numbered list whose first step opens the
   first page. Only the final `scenario.js` is kept, no versions per attempt.
 
@@ -52,7 +56,8 @@ Problems found with it:
 - **Inline code instead of `--filename`:** works and costs the same tokens (both echo the code back), but hits
   Windows `cmd.exe`'s 8191-character limit and needs quoting.
 - **A dry run that stops before side effects:** doesn't test the full flow. Exploring does everything; the fresh
-  session handles the state.
+  session and the cleanup handle the state.
+- **Cleanup as the scenario's last steps:** it would show in the video, which should show only the feature.
 
 ## Consequences
 
@@ -60,4 +65,5 @@ Problems found with it:
 - A failed attempt costs a full rerun. Fine for short videos (up to about a minute).
 - `console.log` in `run-code` is swallowed, so progress shows only through the returned steps or the labelled error.
 - Errors carry no line numbers; the `step` label is what points to the failed step.
-- Flows that can't be repeated from a fresh session need the user to reset the app first.
+- Flows that can't be repeated from a fresh session, and whose data the app gives no way to delete, need the user to
+  reset the app first.

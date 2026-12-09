@@ -1,49 +1,127 @@
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { join } from 'node:path';
 import type { Plugin } from 'vite';
 
 type Todo = { id: number; title: string; done: boolean };
 
 /**
- * In-memory backend for the evals. Restart the dev server to reset todos and IDs. A case can put a bug in place of a
- * `// PLACEHOLDER_…` line with its `patch` var (see `evals/helpers/copilot-provider.ts`).
+ * Backend for the evals that keeps todos in `db.json` in the app root, so they survive a dev server restart and a
+ * case can check them. Delete the file to reset todos and IDs. Every API request is logged with its status to
+ * `log.txt`, cleared when the server starts, so a case can check what the agent did. A case can put a bug in place of
+ * a `// PLACEHOLDER_…` line with its `patch` var (see `evals/helpers/copilot-provider.ts`).
  */
 export function todosApi(): Plugin {
-  const todos: Todo[] = [];
-  let nextId = 1;
-
-  const send = (res: ServerResponse, status: number, body: unknown) => {
-    res.statusCode = status;
-    res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify(body));
-  };
-  const readJson = async (req: IncomingMessage) => {
-    let raw = '';
-    for await (const chunk of req) raw += chunk;
-    return JSON.parse(raw || '{}');
-  };
-
   return {
     name: 'todos-api',
     configureServer(server) {
+      const db = new TodosDb(join(server.config.root, 'db.json'));
+      const logger = new Logger(join(server.config.root, 'log.txt'));
+
+      const getTodos = (res: ServerResponse) => {
+        // PLACEHOLDER_GET_TODOS
+        return send(res, 200, db.list());
+      };
+
+      const postTodo = async (req: IncomingMessage, res: ServerResponse) => {
+        const title = String((await readJson(req)).title ?? '').trim();
+        if (!title) return send(res, 400, { error: 'Title is required' });
+        // PLACEHOLDER_POST_TODO
+        const normalizedTitle = title.toLowerCase();
+        if (db.list().some((todo) => todo.title.toLowerCase() === normalizedTitle)) {
+          return send(res, 409, { error: `'${title}' is already on the list` });
+        }
+        return send(res, 201, db.insert({ title, done: false }));
+      };
+
+      const deleteTodo = (id: string, res: ServerResponse) => {
+        if (!db.delete(Number(id))) return send(res, 404, { error: `Todo ${id} not found` });
+        return send(res, 204);
+      };
+
       server.middlewares.use('/api/todos', async (req, res) => {
-        if (req.method === 'GET') {
-          // PLACEHOLDER_GET_TODOS
-          return send(res, 200, todos);
-        }
-        if (req.method === 'POST') {
-          const title = String((await readJson(req)).title ?? '').trim();
-          if (!title) return send(res, 400, { error: 'Title is required' });
-          // PLACEHOLDER_POST_TODO
-          const normalizedTitle = title.toLowerCase();
-          if (todos.some((todo) => todo.title.toLowerCase() === normalizedTitle)) {
-            return send(res, 409, { error: `'${title}' is already on the list` });
-          }
-          const todo = { id: nextId++, title, done: false };
-          todos.push(todo);
-          return send(res, 201, todo);
-        }
+        const url = req.originalUrl ?? req.url;
+        res.on('finish', () => logger.log(`${req.method} ${url} ${res.statusCode}`));
+        if (req.method === 'GET') return getTodos(res);
+        if (req.method === 'POST') return postTodo(req, res);
+        if (req.method === 'DELETE') return deleteTodo(req.url?.slice(1) ?? '', res);
         send(res, 405, { error: 'Method not allowed' });
       });
     },
   };
+}
+
+/**
+ * Todos kept in a JSON file, `{ lastId, todos }`, which every change rewrites. New todos get the ID after `lastId`, so
+ * an ID is never reused, even after its todo is deleted.
+ */
+class TodosDb {
+  private readonly file: string;
+  private readonly data: { lastId: number; todos: Todo[] };
+
+  constructor(file: string) {
+    this.file = file;
+    this.data = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { lastId: 0, todos: [] };
+  }
+
+  list(): readonly Todo[] {
+    return this.data.todos;
+  }
+
+  insert(fields: Omit<Todo, 'id'>): Todo {
+    const todo = { id: ++this.data.lastId, ...fields };
+    this.data.todos.push(todo);
+    this.save();
+    return todo;
+  }
+
+  /** Returns the updated todo, or nothing when there is none with this ID. */
+  update(id: number, fields: Partial<Omit<Todo, 'id'>>): Todo | undefined {
+    const todo = this.data.todos.find((item) => item.id === id);
+    if (!todo) return;
+    Object.assign(todo, fields);
+    this.save();
+    return todo;
+  }
+
+  /** Returns whether there was a todo with this ID. */
+  delete(id: number): boolean {
+    const index = this.data.todos.findIndex((todo) => todo.id === id);
+    if (index === -1) return false;
+    this.data.todos.splice(index, 1);
+    this.save();
+    return true;
+  }
+
+  private save() {
+    writeFileSync(this.file, `${JSON.stringify(this.data, null, 2)}\n`);
+  }
+}
+
+/** Appends lines to a log file, which it clears when created. */
+class Logger {
+  private readonly file: string;
+
+  constructor(file: string) {
+    this.file = file;
+    writeFileSync(file, '');
+  }
+
+  log(message: string) {
+    appendFileSync(this.file, `${message}\n`);
+  }
+}
+
+/** Sends a JSON response, or an empty one without a body. */
+function send(res: ServerResponse, status: number, body?: unknown) {
+  res.statusCode = status;
+  if (body === undefined) return res.end();
+  res.setHeader('Content-Type', 'application/json');
+  res.end(JSON.stringify(body));
+}
+
+async function readJson(req: IncomingMessage) {
+  let raw = '';
+  for await (const chunk of req) raw += chunk;
+  return JSON.parse(raw || '{}');
 }
