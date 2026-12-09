@@ -1,5 +1,5 @@
 # Bug report: the agent reproduces a reported bug, marks it as reproduced (not as a failure) and quotes the error.
-description: bug-report
+description: verify-bug
 vars:
   # Adding a todo fails with a server error.
   patch:
