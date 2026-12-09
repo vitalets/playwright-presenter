@@ -19,6 +19,11 @@ They answer one question: what would a purpose-built runner for agent-skill eval
 - `PROMPTFOO_CONFIG_DIR` can't be set in the config (read before it loads), so it lives in an `--env-file`. The config is
   found only in the current dir, or with `-c`.
 - No assertion for files or the working dir. All of it is custom `javascript` assertions.
+- Custom assertions can't get their own `type` name. Built-in types are a closed map (`ASSERTION_HANDLERS` in
+  `src/assertions/index.ts`, keyed by a zod enum); an unknown `type` throws. Each use repeats `type: javascript` and
+  `value: file://...`, or uses `$ref: 'shared.yaml#/files'` (checked on 0.127: works from case files, path relative to
+  the config dir, sibling `config`, `metric` and `type: not-javascript` are kept). No issue asks for named custom
+  types; the closest is promptfoo/promptfoo#7823 (`file://` for whole assertion objects). Draft issue: [promptfoo-issue-named-assertions.md](./promptfoo-issue-named-assertions.md).
 - Heavy: about 670 MB of `node_modules`, 1 GB at the repo root with the Copilot binary. It runs in CI's `npm ci` too.
 
 **The environment**
