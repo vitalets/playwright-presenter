@@ -13,5 +13,6 @@ playwright-report/
 # Visual baselines are macOS-only for now and stay local.
 /test-snapshots/
 /recordings/
+/eval-results/
 evals/.promptfoo/
 evals/workspaces/todo-app/.agents/

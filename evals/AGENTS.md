@@ -10,8 +10,11 @@ Each eval is a slow, paid agent run, so run one only when the change really need
 presenter that the eval can show). Run a single eval yourself, selected by its description:
 
 ```bash
-npm run evals:run -- --filter-pattern verify-feature-success
+npm run evals:run -- --filter-pattern 'verify-feature \(success\)'
 ```
+
+The pattern is a regex matched against `description`, so escape regex characters such as `(`, `)`, `.` and `*`, and quote
+it for the shell. A pattern that matches nothing runs zero tests and still reports success.
 
 `npm run evals:run:prod` runs the same evals on the released skill (`skills/`) instead of the dev one; it takes the
 same options.
@@ -38,6 +41,12 @@ filter) and `--repeat`. `npm run evals` opens the results in the browser. The Co
 - `helpers/copilot-provider.ts` gives each call a private `COPILOT_HOME` and its own `PLAYWRIGHT_CLI_SESSION`, so runs
   share no Copilot session or browser. The app's Vite server takes a free port when the default one is busy, so cases
   run in parallel (`maxConcurrency` in the config).
+
+## Results
+
+After each call, `helpers/copilot-provider.ts` copies the recording's `plan.md`, `scenario.js`, `setup.js`,
+`cleanup.js` and `video.mp4` to `eval-results/run-<N>/<case description>/` (gitignored), a new `N` per eval run. Never
+delete old results: the user clears them by hand.
 
 ## Editing this file
 

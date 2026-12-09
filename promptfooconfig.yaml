@@ -9,7 +9,8 @@ description: playwright-presenter skill evals
 # Before the evals: rebuild the skill and copy it into the app, so that every copy of the app has it; after the evals:
 # remove it. The inputs of the hook are the env values below.
 env:
-  SKILL_SOURCE: "{{ env.SKILL_DIR or 'skills-dev' }}/playwright-presenter"
+  SKILL_DIR: "{{ env.SKILL_DIR | default('skills-dev') }}"
+  SKILL_SOURCE: "{{ env.SKILL_DIR }}/playwright-presenter"
   SKILL_TARGET: evals/workspaces/todo-app/.agents/skills/playwright-presenter
 extensions:
   - file://evals/helpers/copy-skill.ts:copySkill
@@ -19,7 +20,7 @@ prompts:
 
 providers:
   - id: file://evals/helpers/copilot-provider.ts
-    label: "{{ env.SKILL_DIR or 'skills-dev' }}"
+    label: "{{ env.SKILL_DIR }}"
     config:
       model: claude-sonnet-5.5
       # promptfoo runs every call in a fresh copy of this dir.
