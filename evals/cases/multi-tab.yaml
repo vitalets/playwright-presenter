@@ -1,4 +1,5 @@
-description: about-new-tab
+# Multi-tab flow: the scenario follows a link that opens the About page in a new tab.
+description: multi-tab
 vars:
   prompt: |-
     /playwright-presenter record a video checking the about page, opened from the main page.

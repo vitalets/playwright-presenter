@@ -1,4 +1,5 @@
-description: add-todo
+# Happy path: a simple scenario on a working app records successfully.
+description: success-scenario
 vars:
   prompt: |-
     /playwright-presenter record a video of adding a todo "Buy milk".

@@ -9,7 +9,7 @@ Each eval is a slow, paid agent run, so run one only when the change really need
 presenter that the eval can show). Run a single eval yourself, selected by its description:
 
 ```bash
-npm run evals:run -- --filter-pattern add-todo
+npm run evals:run -- --filter-pattern success-scenario
 ```
 
 Ask the user to approve before running more than one eval, which includes the full set (`npm run evals:run` without a

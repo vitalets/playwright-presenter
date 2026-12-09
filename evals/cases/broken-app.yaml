@@ -1,4 +1,5 @@
-description: failed-scenario
+# Broken app: the scenario fails on a bug, and the agent reports the failure instead of hiding it.
+description: broken-app
 vars:
   # The API returns an empty list, so the added todos never show.
   patch:

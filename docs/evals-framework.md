@@ -30,7 +30,7 @@ They answer one question: what would a purpose-built runner for agent-skill eval
 - A subagent run (skill-creator style) shares the orchestrator's session, can't be sandboxed, and lost tokens and time
   because nothing captured them.
 - `--no-ask-user` means the skill can't ask the user, so cases that need an answer can't be driven yet.
-- The agent made the cases flaky: `failed-scenario` is meant to fail after exploration, but the agent restarts its own
+- The agent made the cases flaky: `broken-app` is meant to fail after exploration, but the agent restarts its own
   dev server and re-seeds the data, so the failure never happens. Open.
 - Agents write `recordings/` into `app/`, and tools (`.playwright-cli/`) dirty the app dir, so "app unchanged" needed
   ignore rules.
