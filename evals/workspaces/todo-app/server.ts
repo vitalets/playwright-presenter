@@ -6,7 +6,7 @@ import type { Plugin } from 'vite';
 type Todo = { id: number; title: string; done: boolean };
 
 /**
- * Backend for the evals that keeps todos in `db.json` in the app root, so they survive a dev server restart and a
+ * Backend for the evals that keeps todos in `db.json` next to this file, so they survive a dev server restart and a
  * case can check them. Delete the file to reset todos and IDs. Every API request is logged with its status to
  * `log.txt`, cleared when the server starts, so a case can check what the agent did. A case can put a bug in place of
  * a `// PLACEHOLDER_…` line with its `patch` var (see `evals/helpers/copilot-provider.ts`).
@@ -15,8 +15,8 @@ export function todosApi(): Plugin {
   return {
     name: 'todos-api',
     configureServer(server) {
-      const db = new TodosDb(join(server.config.root, 'db.json'));
-      const logger = new Logger(join(server.config.root, 'log.txt'));
+      const db = new TodosDb(join(import.meta.dirname, 'db.json'));
+      const logger = new Logger(join(import.meta.dirname, 'log.txt'));
 
       const getTodos = (res: ServerResponse) => {
         // PLACEHOLDER_GET_TODOS
