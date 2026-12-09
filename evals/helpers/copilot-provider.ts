@@ -8,7 +8,7 @@
  *
  * Vars:
  * - `env`: extra environment variables for the Copilot CLI. The agent's commands inherit them, so a case can switch the
- *   app into a test mode (e.g. `ADDING_FAILS`).
+ *   app into a test mode.
  * - `patch`: edits to the copy before the run, each `{ file, find, replace }` with `file` relative to the working dir,
  *   e.g. a bug in place of a placeholder comment. They are reverted after the run, so the diff assertion only sees the
  *   agent's own changes (an edit the agent changed can't be reverted and shows up there).

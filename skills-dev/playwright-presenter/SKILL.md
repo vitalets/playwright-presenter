@@ -1,7 +1,7 @@
 ---
 
 name: playwright-presenter
-description: Records a video presentation of a web app feature or user flow with the Playwright CLI (or Playwright MCP), in the real browser, with a hand pointer, drag-selection highlights with captions and click ripples that show what happens and prove it works. Use when asked to record, demo, present or verify a feature on video, or to highlight, point at or caption elements in a Playwright recording.
+description: Records a video presentation of a web app feature or user flow with the Playwright CLI (or Playwright MCP), in the real browser, with a hand pointer, drag-selection highlights with captions and click ripples that show what happens and prove it works. Use when asked to record, demo, present or verify a feature on video, to reproduce a reported bug, or to highlight, point at or caption elements in a Playwright recording.
 ---
 
 # Playwright presenter
@@ -36,10 +36,9 @@ The caller may pass any of these explicitly; infer the rest. Explicit inputs alw
 | Video format | MP4, which plays nearly everywhere (e.g. Jira previews it, not WebM). Given as `mp4` or `webm`, passed to the trim script (step 4).                                                                                                                       |
 | Attempts     | 3: how many times step 3 may record the scenario, the first time included.                                                                                                                                                                                |
 
-When the user hasn't specified an output directory and you're using the default `recordings/` inside a Git
-repository, ensure the repository root's `.gitignore` covers it, creating that file if needed. If an entry is
-needed, add the path to `recordings/` relative to the repository root with a leading slash, such as
-`/recordings/` or `/packages/demo/recordings/`.
+Never create or edit `.gitignore` yourself. When you use the default `recordings/` and it didn't exist before this
+run, check whether it's inside a Git repository (`git rev-parse --show-toplevel`); if it is and Git doesn't
+ignore it already (`git check-ignore -q recordings`), suggest in the report adding it to `.gitignore`.
 
 Create the output dir before step 1. Put the plan (`plan.md`), scenario (`scenario.js`), optional data setup
 (`setup.js`), and recorded video (`video.webm`) there. Step 4 converts the video to the requested format.
@@ -60,9 +59,9 @@ start it yourself; don't ask the user to:
 
 ## Running the CLI
 
-Before running Playwright CLI in a Git repository, ensure the repository root's `.gitignore` ignores the
-CLI-managed `.playwright-cli/` directory. Add `.playwright-cli/` there if needed, creating the file if missing.
-Use the pattern without a leading slash so it matches at any depth, including when you run the CLI from a subdirectory.
+The CLI keeps its files in a `.playwright-cli/` directory. Like `recordings/` (see "Inputs"), never add it to
+`.gitignore` yourself: when it didn't exist before this run and is inside a Git repository that doesn't ignore it
+already (`git check-ignore -q .playwright-cli`), suggest in the report adding `.playwright-cli/` to `.gitignore`.
 
 The presenter requires Playwright's `page.screencast.showOverlay` API (introduced in Playwright 1.59) for the
 pointer, highlights, captions, and click ripples. Try `playwright-cli` when it's on the PATH. For the project-local
@@ -129,8 +128,8 @@ All methods are async and return a short message. Call them with
   don't fit on screen, and stopping a gap above the bottom), then shows the caption, and keeps the page still
   meanwhile. The caption goes above the selection when there's room, otherwise inside it when it's large enough,
   or next to it, so add no captions of your own. Options:
-  - `{ style: 'error' }`: the selection and caption are red instead of yellow, for an element that shows a wrong
-    value (see "Highlight a wrong value in red").
+  - `{ style: 'error' }`: the selection and caption are red instead of yellow, for a failed step or an error (see
+    "Highlight failures and errors in red").
   - `{ area }`: what to select. By default (`'auto'`), a single matched element that draws no box of its own (no
     background, shadow, or left or right border, e.g. a paragraph or an underlined title) is selected only where its
     text is, not across its full width, and anything else whole. Several matched elements are always selected whole.
@@ -150,6 +149,12 @@ All methods are async and return a short message. Call them with
 ## 1. Plan
 
 Pick the **test case**: the one main thing the context asks to show, and the result that proves it works.
+
+Each step of the plan has a **goal**: the result it expects. A goal may be an error, e.g. when the context asks to
+reproduce a bug ("verify the bug report: adding todos doesn't work"), the step that triggers it expects the error
+message. A step **passes** when the page reaches its goal, even when the goal is an error, and **fails** when it
+doesn't: the page shows something else, or the step can't be done (e.g. an error the plan didn't expect). Title a
+bug's plan after the bug, e.g. "Bug: adding a todo fails".
 
 When the app's source is available, read it before you open the browser:
 
@@ -329,10 +334,11 @@ await step('Highlight the version', () => page.presenter.highlight(about.getByTe
   records its own video, and step 4 joins them in the order the tabs opened. If the plan needs to go back, open
   that page again in the new tab with `goto`.
 
-When the feature is broken (the expected element is missing or shows a wrong value after waiting, so a check
-fails), end the scenario at that step. For a wrong value, the last step highlights it in red (see "Highlight a
-wrong value in red"). For a missing element, leave out the failing check: the video ends on the page without it,
-and the report says what's missing.
+When a step fails (the page doesn't reach its goal after waiting: an expected element is missing, a value is
+wrong, or an unexpected error shows), end the scenario at that step. When the page shows something instead (a
+wrong value, an error), the last step highlights it in red (see "Highlight failures and errors in red"). For a
+missing element, leave out the failing check: the video ends on the page without it, and the report says what's
+missing.
 
 ## 3. Record video
 
@@ -376,10 +382,12 @@ point, prefer one that is already on screen.
 - **A caption never comes before its evidence.** Highlight only what a check has already confirmed (e.g. the
   counter after the check waited for `3 items`), so the video never shows a claim before the page
   supports it, e.g. while a list is still loading.
-- **Highlight a wrong value in red.** When a check fails because the element is there but shows a value that
-  doesn't meet the expectation (e.g. `2 items` instead of `3 items`), highlight it with
-  `{ style: 'error' }` and a caption saying what's wrong, e.g. "2 todos, expected 3". A missing element has
-  nothing to point at, so it gets no highlight.
+- **Highlight failures and errors in red** with `{ style: 'error' }`, and everything else in the default yellow:
+  - A **failed step** that shows something instead of its goal: highlight what it shows, with a caption saying
+    what's wrong, e.g. `2 items` instead of `3 items` gets "2 todos, expected 3". A missing element has nothing to
+    point at, so it gets no highlight.
+  - A **passed step whose goal is an error**: highlight the error, with a caption saying what it proves, e.g.
+    "Adding fails".
 - Leave out chapters (`video-chapter`, `page.screencast.showChapter`), `video-show-actions`,
   `video-start --cursor` and `locator.highlight()`: they cover the page, show technical action names, or draw a
   second pointer.
@@ -413,14 +421,15 @@ you may click and scroll.
 
 - **The script is wrong** (a locator, timing, an expected value, a step that doesn't fit the page): fix
   `scenario.js`, delete the video and start the next attempt.
-- **The app is wrong** (the page really shows a wrong value or lacks an element): end the scenario at that step
-  as step 2 says, delete the video and make the next attempt the last one, so the video shows the failure.
+- **The app is wrong** (the page really doesn't reach the step's goal): end the scenario at that step as step 2
+  says, delete the video and make the next attempt the last one, so the video shows the failure.
 
 When no attempts are left, keep the last video and report the failure.
 
 When recording is done, mark every step in `plan.md` by the final video: put ✅ in front of each step that
-passed and ❌ in front of the step that failed, followed on the failed step by what the page showed, e.g.
-"**Failed:** shows 2 items". Steps that didn't run after a failure stay as written, without a mark.
+passed (reached its goal, an expected error included) and ❌ in front of the step that failed, followed on the
+failed step by what the page showed, e.g. "**Failed:** shows 2 items". Steps that didn't run after a failure stay
+as written, without a mark.
 For example:
 
 ```markdown
@@ -448,16 +457,19 @@ that installing ffmpeg would fix it.
 
 Report to the caller:
 
-- **Test case:** a short name of what the video proves, e.g. "The Active filter hides done todos".
+- **Test case:** a short name of what the video proves, e.g. "The Active filter hides done todos". For a bug,
+  say first whether it was reproduced (its steps passed), e.g. "Bug reproduced: adding a todo fails".
 - **Steps:** what you did and checked, a few short items, e.g. "Open `/`", "Assert there are **2** todos
   in the list". Leave out signing in.
 - **Checks:** whether all passed; for a failed one, what it expected and what the page showed (from a `snapshot`
   or `run-code` after it failed), and whether the feature or the check itself looks wrong (e.g. a locator found
   nothing although the page shows the element, the page didn't load, or the data needed is missing). Say so when
-  you can't tell.
+  you can't tell. Quote every error message the page showed word for word, e.g. "Internal Server Error".
 - **Attempts:** how many recordings it took, and what you fixed in the scenario between them.
 - **Video:** its path after step 4 (e.g. the `.mp4`), as a link.
 - **Plan:** the path of `plan.md`, as a link.
 - **Scenario:** the path of `scenario.js`, as a link.
 - **Follow-up:** the coverage list's follow-ups, each as a short request the user can send for another video, e.g.
   "show the Completed filter". Leave it out when there are none.
+- **Git:** the suggestions to ignore `recordings/` and `.playwright-cli/` (see "Inputs" and "Running the CLI"),
+  e.g. "Add `/recordings/` and `.playwright-cli/` to `.gitignore`". Leave it out when there are none.
