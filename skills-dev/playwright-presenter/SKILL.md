@@ -10,9 +10,12 @@ Records **one video** of the main test case for the given context: a short prese
 viewer who has never opened the app, and proves it works. It may visit several pages; for more videos, the user
 asks again.
 
-**The app's source code is read-only.** The video shows the app as it is: when a step fails because the app is
-wrong, record the failure and report it. Never edit the app's code, data or config to make the scenario pass;
-only `scenario.js`, `setup.js` and `cleanup.js` are yours to fix.
+**The app is read-only unless the user says otherwise.** The video shows the app as it is: when a step fails
+because the app is wrong, record the failure and report it. Don't edit the app's code, data or config, and don't
+mock its responses or state (e.g. with `page.route`), to make the scenario pass; only `scenario.js`, `setup.js` and
+`cleanup.js` are yours to fix. `setup.js` may add the data the plan needs through the app's own UI or API. Change or
+mock something only when the user explicitly asks for it for the requested scenario, and list every such change in
+the report (step 6).
 
 The presenter visuals (a hand pointer that moves to each target, a yellow drag-selection with a caption, a ripple
 on clicks) are drawn with Playwright's screencast overlays, so they show in the video but not in the page DOM,
@@ -497,6 +500,9 @@ that installing ffmpeg would fix it.
 
 Report to the caller:
 
+- **App changes:** first, so the viewer knows the video doesn't show the app as is. When you changed the app's
+  source code, data (beyond what `setup.js` adds) or config, or mocked something (at the user's request), list each briefly, e.g. "Mocked
+  `GET /api/todos` to return 20 todos". Leave it out when you changed and mocked nothing.
 - **Test case:** a short name of what the video proves, e.g. "The Active filter hides done todos". For a bug,
   say first whether it was reproduced (its steps passed), e.g. "Bug reproduced: adding a todo fails".
 - **Steps:** what you did and checked, a few short items, e.g. "Open `/`", "Assert there are **2** todos
