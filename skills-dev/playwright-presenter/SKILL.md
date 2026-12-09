@@ -21,6 +21,20 @@ snapshots or screenshots of the app's own code.
 `<skill-dir>` below is this skill's base directory, e.g. `.agents/skills/playwright-presenter` or
 `.claude/skills/playwright-presenter`.
 
+## Process
+
+1. **Collect context**: resolve the inputs and read the app's source to learn where the change shows.
+2. **Plan** the test case as a short tour and write it to `plan.md`.
+3. **Explore** the plan on the live app, without recording, and write it down as `scenario.js`. When the plan needs
+   data the app doesn't have, add it and save that code as `setup.js`; when the run changed data, write `cleanup.js`
+   to undo it.
+4. **Record** the scenario on video, retrying up to the attempts input. Each attempt runs `setup.js` before the
+   video starts and `cleanup.js` after it ends.
+5. **Trim** the video and convert it.
+6. **Report** to the caller.
+
+Throughout, leave the app's data as you found it (see "Cleanup").
+
 ## Inputs
 
 The caller may pass any of these explicitly; infer the rest. Explicit inputs always win.
@@ -32,16 +46,16 @@ The caller may pass any of these explicitly; infer the rest. Explicit inputs alw
 | Auth         | Given as a storage state file (load it with `state-load`), test user credentials, or as _preloaded_ (the browser already starts signed in). Otherwise, if the app needs sign-in, see [auth.md](references/auth.md). When it has no sign-in, just open it. |
 | Output dir   | `recordings/<YYYY-MM-DD>/recording-<N>/` in the current working directory, with today's date and `<N>` the lowest number from 1 that no folder there uses yet. A folder, never a file path.                                                               |
 | Video size   | 1280×720.                                                                                                                                                                                                                                                 |
-| Size limit   | None. Given as MB, passed to the trim script (step 4).                                                                                                                                                                                                    |
-| Video format | MP4, which plays nearly everywhere (e.g. Jira previews it, not WebM). Given as `mp4` or `webm`, passed to the trim script (step 4).                                                                                                                       |
-| Attempts     | 3: how many times step 3 may record the scenario, the first time included.                                                                                                                                                                                |
+| Size limit   | None. Given as MB, passed to the trim script (step 5).                                                                                                                                                                                                    |
+| Video format | MP4, which plays nearly everywhere (e.g. Jira previews it, not WebM). Given as `mp4` or `webm`, passed to the trim script (step 5).                                                                                                                       |
+| Attempts     | 3: how many times step 4 may record the scenario, the first time included.                                                                                                                                                                                |
 
 Never create or edit `.gitignore` yourself. When you use the default `recordings/` and it didn't exist before this
 run, check whether it's inside a Git repository (`git rev-parse --show-toplevel`); if it is and Git doesn't
 ignore it already (`git check-ignore -q recordings`), suggest in the report adding it to `.gitignore`.
 
-Create the output dir before step 1. Put the plan (`plan.md`), scenario (`scenario.js`), optional data setup
-(`setup.js`) and cleanup (`cleanup.js`), and recorded video (`video.webm`) there. Step 4 converts the video to the
+Step 1 creates the output dir. Put the plan (`plan.md`), scenario (`scenario.js`), optional data setup
+(`setup.js`) and cleanup (`cleanup.js`), and recorded video (`video.webm`) there. Step 5 converts the video to the
 requested format.
 
 ### Make sure the app is running
@@ -85,7 +99,7 @@ timeout, so `waitFor`, `waitForEvent` and actions all use it, with no hardcoded 
 the content your plan expects, e.g.
 `playwright-cli run-code "async page => { await page.getByText(/\d+ items?/).filter({ visible: true }).waitFor() }"`,
 then take the `snapshot`. Wait with `.filter({ visible: true })`, not `.first()`: the first match may be a hidden
-copy (see step 2), and the wait then runs into its timeout. Playwright actions and the presenter helpers wait for
+copy (see step 3), and the wait then runs into its timeout. Playwright actions and the presenter helpers wait for
 their element the same way.
 
 **With Playwright MCP** instead of the CLI, the same steps apply: load the helpers by calling
@@ -144,7 +158,7 @@ All methods are async and return a short message. Call them with
   - `no visible element matches … (2 hidden matches)`: the element exists but isn't shown. Open the menu, tab or
     section that shows it first, with a helper so the viewer sees it. Without a hidden count, nothing matched: fix
     the locator.
-  - `the locator must match exactly 1 visible element, it matches 2`: narrow it (see step 2), rather than with
+  - `the locator must match exactly 1 visible element, it matches 2`: narrow it (see step 3), rather than with
     `.first()`, which may point at a different element than you meant.
 
 ## Cleanup
@@ -152,7 +166,7 @@ All methods are async and return a short message. Call them with
 Leave the app's data as you found it: undo exactly what this run added or changed (while exploring, with `setup.js`
 and in the scenario), and leave everything else as it was.
 
-- Before step 2 changes any data, note what the app already has, so you can tell this run's data apart.
+- Before step 3 changes any data, note what the app already has, so you can tell this run's data apart.
 - Write the cleanup to `cleanup.js` in the output dir: one function expression for `run-code` that undoes this run's
   changes with whatever the app offers (its API, its UI) and is safe to run again.
 - **Run it right before every `playwright-cli close`**: after exploring, and after each attempt, once you've looked at
@@ -160,7 +174,17 @@ and in the scenario), and leave everything else as it was.
 - When the run changes no data, skip `cleanup.js`. When the cleanup can't undo something, say in the report what's
   left and why.
 
-## 1. Plan
+## 1. Collect context
+
+Resolve the inputs (see "Inputs") and create the output dir. When the app's source is available, read it before
+you open the browser:
+
+- **Where users see it.** One page is rarely enough evidence: a change in shared code (a common component, hook,
+  constant or layout) shows on every page built from it. Search for where the components, functions or constants
+  are used and follow the usages up to the pages that render them, to know their URLs and what they show.
+- **What they see.** The exact texts, labels and states to expect.
+
+## 2. Plan
 
 Pick the **test case**: the one main thing the context asks to show, and the result that proves it works.
 
@@ -170,14 +194,7 @@ message. A step **passes** when the page reaches its goal, even when the goal is
 doesn't: the page shows something else, or the step can't be done (e.g. an error the plan didn't expect). Title a
 bug's plan after the bug, e.g. "Bug: adding a todo fails".
 
-When the app's source is available, read it before you open the browser:
-
-- **Where users see it.** One page is rarely enough evidence: a change in shared code (a common component, hook,
-  constant or layout) shows on every page built from it. Search for where the components, functions or constants
-  are used and follow the usages up to the pages that render them, to know their URLs and what they show.
-- **What they see.** The exact texts, labels and states to expect.
-
-Then plan the video as a **short tour**: the fewest steps that prove the change works. Pick them by what each one
+Plan the video as a **short tour**: the fewest steps that prove the change works. Pick them by what each one
 adds:
 
 - **Spread.** When the change shows on several pages, show it on more than one, preferring the pages that differ
@@ -200,7 +217,7 @@ highlight the done todo there.
 Write the plan down in your reasoning:
 
 - A **coverage list**: every page where the change shows, marked _shown_ or _follow-up_. The follow-ups go into
-  the report (step 5), so the user can ask for them in another video.
+  the report (step 6), so the user can ask for them in another video.
 - For the shown pages: their order and URLs, how to get from one to the next (menu and link names), and per page
   what to highlight, the texts and values to expect, and the captions. No locators yet: you find them on the live
   pages while exploring.
@@ -232,14 +249,22 @@ follow-ups go into the report. No locators or code, and never credentials or tok
 6. Highlight the todos, 2 of them. Caption: "2 left to do".
 ```
 
-Keep the file in sync with the video: when exploring or recording changes the plan (a step dropped or
-changed, a value that differs), update it to match what the video shows. Leave the steps unmarked until recording
-is done (step 3 marks them).
+Keep the file in sync with the video: when exploring or recording changes the plan (see "Changing the plan" in
+step 3), update it to match what the video shows. Leave the steps unmarked until recording
+is done (step 4 marks them).
 
-## 2. Explore
+## 3. Explore
 
 Go through the plan once on the live app, without recording, to find working locators and check the flow, and
-write it down as the scenario, a script that step 3 runs without searching.
+write it down as the scenario, a script that step 4 runs without searching.
+
+**Changing the plan.** The live app may show that the plan guessed wrong about _how_ to show something. Change the
+plan then: the navigation (a menu or link named differently), what to highlight (a better element for the same
+point), the captions, or a step the page can't do as planned, replaced by one with the same goal. Fix an expected
+text only when the source confirms the plan misread it (e.g. the source renders "3 items", not "3 todos"). A
+step's **goal** stays as planned: when the page shows something other than the goal (a different value or state,
+an error, a missing element), the step fails, and the scenario ends there (see below). Update `plan.md` right away
+for every change.
 
 1. Run `playwright-cli open`, then `playwright-cli resize 1280 720` (the video size), so the page lays out as it
    will in the video. With a storage state file, run `playwright-cli state-load <file>` before the first `goto`.
@@ -251,7 +276,7 @@ write it down as the scenario, a script that step 3 runs without searching.
    `playwright-cli run-code "async page => { … }"`, then write each step of the video with the helpers and run it
    right away, with its check, e.g.
    `playwright-cli run-code "async page => { await page.presenter.click(page.getByRole('button', { name: 'Active' })) }"`.
-   Do every step, including the ones that change data: step 3 runs them again in a new browser session. Debug freely:
+   Do every step, including the ones that change data: step 4 runs them again in a new browser session. Debug freely:
    nothing is recorded.
 4. **Check every locator against the live page**: compare `await loc.count()` with
    `await loc.filter({ visible: true }).count()`. Pages often render hidden copies of an element (e.g. a mobile
@@ -347,7 +372,7 @@ await step('Highlight the version', () => page.presenter.highlight(about.getByTe
 - While exploring, `tab-list` and `tab-select <n>` switch the tab that `run-code` and `snapshot` see: after
   `tab-select 1`, `page` in `run-code` is the new tab, and `page.presenter` works there too.
 - Once the video moves to a new tab, it stays there: don't close the tab or go back to an earlier one. Each tab
-  records its own video, and step 4 joins them in the order the tabs opened. If the plan needs to go back, open
+  records its own video, and step 5 joins them in the order the tabs opened. If the plan needs to go back, open
   that page again in the new tab with `goto`.
 
 When a step fails (the page doesn't reach its goal after waiting: an expected element is missing, a value is
@@ -356,9 +381,9 @@ wrong value, an error), the last step highlights it in red (see "Highlight failu
 missing element, leave out the failing check: the video ends on the page without it, and the report says what's
 missing.
 
-## 3. Record video
+## 4. Record video
 
-Write the scenario in step 2 by the rules for the video below, then record it here.
+Write the scenario in step 3 by the rules for the video below, then record it here.
 
 Use the helpers for everything in the video. Don't use the CLI's `click`, `fill` and `hover` commands while
 recording: viewers wouldn't see the pointer.
@@ -413,7 +438,7 @@ point, prefer one that is already on screen.
 Each recording is an **attempt**; make at most as many as the attempts input says. Each one:
 
 1. Starts in a new browser session, even when a reload would reset the app: run `playwright-cli close`, then the
-   commands the scenario's header comment names, with the values from step 2 (the video size, the first page's URL),
+   commands the scenario's header comment names, with the values from step 3 (the video size, the first page's URL),
    before starting the video, so the video starts from a
    fresh page. When the new session still shows what exploring or an earlier attempt changed (e.g. an added todo, an
    empty list) because the cleanup couldn't undo it, record anyway and say so in the report.
@@ -426,7 +451,7 @@ Each recording is an **attempt**; make at most as many as the attempts input say
    action or its check did.
 4. Runs `playwright-cli video-stop`, then checks that the video file exists. Each tab the scenario opened has its
    own video next to it: the first tab records to `video.webm`, and the tabs it opens to `video-1.webm`,
-   `video-2.webm`, … in the order they opened. Leave them there for step 4, and delete them with the video when an
+   `video-2.webm`, … in the order they opened. Leave them there for step 5, and delete them with the video when an
    attempt is dropped.
 
 When the scenario passes, that video is the one: run the cleanup, then `playwright-cli close`. When it fails,
@@ -436,7 +461,7 @@ attempt's video is dropped, so you may click and scroll.
 
 - **The script is wrong** (a locator, timing, an expected value, a step that doesn't fit the page): fix
   `scenario.js`, delete the video and start the next attempt.
-- **The app is wrong** (the page really doesn't reach the step's goal): end the scenario at that step as step 2
+- **The app is wrong** (the page really doesn't reach the step's goal): end the scenario at that step as step 3
   says, delete the video and make the next attempt the last one, so the video shows the failure.
 
 When no attempts are left, keep the last video and report the failure.
@@ -454,7 +479,7 @@ For example:
 3. Highlight "Walk the dog", checked. Caption: "Done already".
 ```
 
-## 4. Trim the video and convert it
+## 5. Trim the video and convert it
 
 Unless the caller trims it, and only when `ffmpeg` is on the PATH, run
 `node <skill-dir>/scripts/post-process.mjs <video path>`, adding `--max-mb <size limit>` when there is one and
@@ -468,7 +493,7 @@ build in Playwright's browser cache (`ms-playwright/ffmpeg-*`): it's stripped do
 filters and encoders this needs. Without FFmpeg, skip this step and say the video is untrimmed and still WebM, and
 that installing ffmpeg would fix it.
 
-## 5. Report
+## 6. Report
 
 Report to the caller:
 
@@ -481,7 +506,7 @@ Report to the caller:
   nothing although the page shows the element, the page didn't load, or the data needed is missing). Say so when
   you can't tell. Quote every error message the page showed word for word, e.g. "Internal Server Error".
 - **Attempts:** how many recordings it took, and what you fixed in the scenario between them.
-- **Video:** its path after step 4 (e.g. the `.mp4`), as a link.
+- **Video:** its path after step 5 (e.g. the `.mp4`), as a link.
 - **Plan:** the path of `plan.md`, as a link.
 - **Scenario:** the path of `scenario.js`, as a link.
 - **Cleanup:** what the cleanup undid, and what this run left changed in the app and why. Leave it out when the run
