@@ -1,14 +1,13 @@
 /**
- * promptfoo assertion on what the agent changed in its working dir: its files compared with the dir it started from.
- * A file counts as changed when it was added, removed or edited.
+ * promptfoo assertion on what the agent changed in its working dir: its files compared with the dir it started from,
+ * `evals/workspaces/<vars.workspace>` (what `copy_working_dir` copied). A file counts as changed when it was added,
+ * removed or edited.
  *
  * Config (paths are relative to the working dir; `.` is all of it):
- * - `base`: the dir to compare with, relative to the repo root, e.g. `evals/workspaces/todo-app` (what
- *   `copy_working_dir` copied).
  * - `unchanged`: paths where nothing may have changed, e.g. `.` (the video shows the app as it is).
  * - `changed`: paths where something must have changed, e.g. `recordings`.
  * - `ignore`: names or paths to leave out, e.g. `recordings` (any file or folder with that name) or `app/dist`.
- *   `node_modules`, `.playwright-cli` and the files Git ignores in `base` (its `.gitignore` files) are always left out.
+ *   `node_modules`, `.playwright-cli` and the files Git ignores in the workspace are always left out.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -18,16 +17,15 @@ import { join, relative, resolve } from 'node:path';
 import { type AssertionContext, result } from './helpers.ts';
 
 type Config = {
-  base: string;
   unchanged?: string[];
   changed?: string[];
   ignore?: string[];
 };
 
-export default function diff(_output: string, context: AssertionContext<Config>) {
-  const { base, unchanged = [], changed = [], ignore = [] } = context.config;
+export default function diff(_output: string, context: AssertionContext<Config, { workspace: string }>) {
+  const { unchanged = [], changed = [], ignore = [] } = context.config;
   const skip = [...ignore, 'node_modules', '.playwright-cli'];
-  const baseDir = resolve(import.meta.dirname, '../../..', base);
+  const baseDir = resolve(import.meta.dirname, '../../workspaces', context.vars.workspace);
   const before = hashFiles(baseDir, skip);
   const after = hashFiles(context.providerResponse.metadata.workingDir, skip);
   const files = [...new Set([...before.keys(), ...after.keys()])];

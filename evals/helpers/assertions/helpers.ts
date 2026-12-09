@@ -4,8 +4,9 @@ import { globSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** What an assertion gets from promptfoo, and the part of it these assertions use. */
-export type AssertionContext<Config> = {
+export type AssertionContext<Config, Vars = Record<string, unknown>> = {
   config: Config;
+  vars: Vars;
   providerResponse: { metadata: { workingDir: string } };
 };
 

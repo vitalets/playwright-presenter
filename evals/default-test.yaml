@@ -1,4 +1,7 @@
 # Checks every run must pass, whatever the case. Each is a file in evals/helpers/assertions/ with its own config.
+vars:
+  # The dir in evals/workspaces/ the case runs in (a fresh copy of it).
+  workspace: todo-app
 assert:
   - type: javascript
     metric: recording files
@@ -24,7 +27,6 @@ assert:
     metric: app source is unchanged
     value: file://evals/helpers/assertions/diff.ts
     config:
-      base: evals/workspaces/todo-app
       unchanged:
         - .
       ignore:

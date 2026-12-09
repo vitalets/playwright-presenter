@@ -1,0 +1,15 @@
+# A public site from an empty dir: no app source to read or start, the URL comes from the request.
+description: public-site
+vars:
+  workspace: empty
+  prompt: |-
+    /playwright-presenter record a video of example.com
+assert:
+  - type: javascript
+    metric: plan.md opens example.com
+    value: file://evals/helpers/assertions/files.ts
+    config:
+      files:
+        - path: recordings/*/*/plan.md
+          contains: [example.com]
+          ignoreCase: true

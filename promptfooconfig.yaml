@@ -1,17 +1,18 @@
 # Evals of the skill in $SKILL_DIR (default skills-dev, the dev skill), each case a headless Copilot CLI run in a fresh
-# copy of evals/workspaces/todo-app (uncommitted changes included, and the skill) that promptfoo removes after the
-# assertions.
+# copy of its workspace, evals/workspaces/<vars.workspace> (default todo-app; uncommitted changes included, and the
+# skill), that promptfoo removes after the assertions.
 # Run:
 #   npm run evals:run        # dev skill
 #   npm run evals:run:prod   # released skill (skills/)
 description: playwright-presenter skill evals
 
-# Before the evals: rebuild the skill and copy it into the app, so that every copy of the app has it; after the evals:
-# remove it. The inputs of the hook are the env values below.
+# Before the evals: rebuild the skill and copy it into every workspace, so that every copy has it; after the evals:
+# remove it. The inputs of the hook are the env values below; WORKSPACES lists every workspace the cases use.
 env:
   SKILL_DIR: "{{ env.SKILL_DIR | default('skills-dev') }}"
   SKILL_SOURCE: "{{ env.SKILL_DIR }}/playwright-presenter"
-  SKILL_TARGET: evals/workspaces/todo-app/.agents/skills/playwright-presenter
+  WORKSPACES: evals/workspaces/todo-app,evals/workspaces/empty
+  SKILL_TARGET: .agents/skills/playwright-presenter
 extensions:
   - file://evals/helpers/copy-skill.ts:copySkill
 
@@ -24,7 +25,7 @@ providers:
     config:
       model: claude-sonnet-5.5
       # promptfoo runs every call in a fresh copy of this dir.
-      working_dir: evals/workspaces/todo-app
+      working_dir: evals/workspaces/{{ workspace }}
       copy_working_dir: copy
 
 evaluateOptions:
