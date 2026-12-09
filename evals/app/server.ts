@@ -1,18 +1,18 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
 
-/** `EMPTY_AFTER_FIRST` returns an empty list from the second GET on, so a list disappears after exploration. */
-const emptyAfterFirst = Boolean(process.env.EMPTY_AFTER_FIRST);
 /** `ADDING_FAILS` makes adding a todo fail. */
 const addingFails = Boolean(process.env.ADDING_FAILS);
 
 type Todo = { id: number; title: string; done: boolean };
 
-/** In-memory backend for the evals. Restart the dev server to reset todos and IDs. */
+/**
+ * In-memory backend for the evals. Restart the dev server to reset todos and IDs. A case can put a bug in place of a
+ * `// PLACEHOLDER_FOR_…` line with its `patch` var (see `evals/helpers/copilot-provider.ts`).
+ */
 export function todosApi(): Plugin {
   const todos: Todo[] = [];
   let nextId = 1;
-  let emptyAfterFirstServed = false;
 
   const send = (res: ServerResponse, status: number, body: unknown) => {
     res.statusCode = status;
@@ -30,10 +30,7 @@ export function todosApi(): Plugin {
     configureServer(server) {
       server.middlewares.use('/api/todos', async (req, res) => {
         if (req.method === 'GET') {
-          if (emptyAfterFirst) {
-            if (emptyAfterFirstServed) return send(res, 200, []);
-            emptyAfterFirstServed = true;
-          }
+          // PLACEHOLDER_FOR_GET_TODOS
           return send(res, 200, todos);
         }
         if (req.method === 'POST') {

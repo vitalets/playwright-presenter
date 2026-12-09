@@ -21,14 +21,9 @@ filter) and `--repeat`. `npm run evals` opens the results in the browser. The Co
 - `cases/*.yaml`: one case per file, with its prompt and its own checks. `description` is the name `--filter-pattern`
   matches.
 - `default-test.yaml`: checks every case must pass.
-- `helpers/assertions/`: the checks, each configured by its `config` in the YAML. `files.ts` takes `files`, each with
-  `path`, `exists`, `contains`, `notContains` and `ignoreCase`. `diff.ts` compares the run with the app: `base`,
-  `unchanged`, `changed`, `ignore`. `video.ts` checks only the video's `path`, `width` and `height`. A `*` in a path
-  matches one segment, as in `recordings/*/*/scenario.js`.
-- `app/`: the todo app the agent records. Test modes are env vars the dev server reads at start: `ADDING_FAILS` makes
-  adding a todo fail, and `EMPTY_AFTER_FIRST` returns an empty list from the second request on. A case sets them in
-  `vars.env`, which the provider passes to the Copilot CLI, so the agent doesn't see them. The "About" link opens a new
-  tab.
+- `helpers/assertions/`: the checks, each configured by its `config` in the YAML and documented at the top of its file.
+- `app/`: the todo app the agent records. A case can break it with `vars.env` or `vars.patch` (see
+  `helpers/copilot-provider.ts`).
 
 ## Isolation
 
@@ -39,3 +34,9 @@ filter) and `--repeat`. `npm run evals` opens the results in the browser. The Co
 - `helpers/copilot-provider.ts` gives each call a private `COPILOT_HOME` and its own `PLAYWRIGHT_CLI_SESSION`, so runs
   share no Copilot session or browser. The app's Vite server takes a free port when the default one is busy, so cases
   run in parallel (`maxConcurrency` in the config).
+
+## Editing this file
+
+The evals are still experimental. Keep this file to major milestones: how to run them, the layout and the isolation.
+Don't add every small decision (a new var, a test mode, an assertion's config); document those in the code they
+belong to.

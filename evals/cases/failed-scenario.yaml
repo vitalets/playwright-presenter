@@ -1,7 +1,10 @@
 description: failed-scenario
 vars:
-  env:
-    EMPTY_AFTER_FIRST: "1"
+  # The API returns an empty list, so the added todos never show.
+  patch:
+    - file: server.ts
+      find: // PLACEHOLDER_FOR_GET_TODOS
+      replace: return send(res, 200, []);
   prompt: |-
     /playwright-presenter
     - start the fresh app

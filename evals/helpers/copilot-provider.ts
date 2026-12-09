@@ -6,20 +6,26 @@
  *
  * Config: `model`, the model to run.
  *
- * Vars: `env`, extra environment variables for the Copilot CLI. The agent's commands inherit them, so a case can switch
- * the app into a test mode (e.g. `EMPTY_AFTER_FIRST`) without the agent seeing it.
+ * Vars:
+ * - `env`: extra environment variables for the Copilot CLI. The agent's commands inherit them, so a case can switch the
+ *   app into a test mode (e.g. `ADDING_FAILS`).
+ * - `patch`: edits to the copy before the run, each `{ file, find, replace }` with `file` relative to the working dir,
+ *   e.g. a bug in place of a placeholder comment. They are reverted after the run, so the diff assertion only sees the
+ *   agent's own changes (an edit the agent changed can't be reverted and shows up there).
  */
 
 import { execFile, execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 
 const copilot = join(import.meta.dirname, '../../node_modules/.bin/copilot');
 
 type Config = { model?: string };
+type Patch = { file: string; find: string; replace: string };
 type CallContext = {
   prompt: { config: { working_dir: string } };
-  vars: { env?: Record<string, string> };
+  vars: { env?: Record<string, string>; patch?: Patch[] };
 };
 
 export default class CopilotProvider {
@@ -48,7 +54,26 @@ export default class CopilotProvider {
       PLAYWRIGHT_CLI_SESSION: basename(dirname(cwd)),
     };
     const args = ['-p', prompt, '-s', '--no-ask-user', '--allow-all', '--model', String(this.config.model)];
-    const { stdout } = await promisify(execFile)(copilot, args, { cwd, env, maxBuffer: 1e8 });
-    return { output: stdout.trim() };
+    const patches = context.vars.patch ?? [];
+    for (const { file, find, replace } of patches) replaceOnce(join(cwd, file), find, replace);
+    try {
+      const { stdout } = await promisify(execFile)(copilot, args, { cwd, env, maxBuffer: 1e8 });
+      return { output: stdout.trim() };
+    } finally {
+      for (const { file, find, replace } of patches) replaceOnce(join(cwd, file), replace, find, false);
+    }
   }
+}
+
+/** Replaces the first `find` in a file; throws when it's missing, unless `required` is false. */
+function replaceOnce(path: string, find: string, replace: string, required = true) {
+  const text = readFileSync(path, 'utf8');
+  if (!text.includes(find)) {
+    if (required) throw new Error(`patch: ${path} has no ${JSON.stringify(find)}`);
+    return;
+  }
+  writeFileSync(
+    path,
+    text.replace(find, () => replace),
+  );
 }
