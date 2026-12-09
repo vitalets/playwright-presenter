@@ -1,7 +1,8 @@
 # Agent notes
 
-The evals run the dev skill (`skills-dev/playwright-presenter`) with [promptfoo](https://www.promptfoo.dev), using the
-headless Copilot CLI, and check the result with assertions. The config is `promptfooconfig.yaml` in the repo root.
+The evals run the skill (by default the dev one, `skills-dev/playwright-presenter`) with
+[promptfoo](https://www.promptfoo.dev), using the headless Copilot CLI, and check the result with assertions. The config
+is `promptfooconfig.yaml` in the repo root.
 
 ## Running
 
@@ -11,6 +12,9 @@ presenter that the eval can show). Run a single eval yourself, selected by its d
 ```bash
 npm run evals:run -- --filter-pattern verify-feature-success
 ```
+
+`npm run evals:run:prod` runs the same evals on the released skill (`skills/`) instead of the dev one; it takes the
+same options.
 
 Ask the user to approve before running more than one eval, which includes the full set (`npm run evals:run` without a
 filter) and `--repeat`. `npm run evals` opens the results in the browser. The Copilot CLI authenticates with
@@ -29,8 +33,8 @@ filter) and `--repeat`. `npm run evals` opens the results in the browser. The Co
 
 - Every call runs in a fresh copy of `workspaces/todo-app/` (uncommitted changes and `node_modules` included), which
   promptfoo removes after the checks.
-- `helpers/copy-skill.ts` rebuilds the bundle and copies the dev skill into `workspaces/todo-app/.agents/` (gitignored)
-  before the run, and removes it afterwards.
+- `helpers/copy-skill.ts` rebuilds the bundle and copies the skill under test into `workspaces/todo-app/.agents/`
+  (gitignored) before the run, and removes it afterwards.
 - `helpers/copilot-provider.ts` gives each call a private `COPILOT_HOME` and its own `PLAYWRIGHT_CLI_SESSION`, so runs
   share no Copilot session or browser. The app's Vite server takes a free port when the default one is busy, so cases
   run in parallel (`maxConcurrency` in the config).
