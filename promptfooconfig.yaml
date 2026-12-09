@@ -1,5 +1,6 @@
 # Evals of the dev skill (skills-dev/playwright-presenter), each case a headless Copilot CLI run in a fresh copy of
-# evals/app (uncommitted changes included, and the skill) that promptfoo removes after the assertions. Run:
+# evals/workspaces/todo-app (uncommitted changes included, and the skill) that promptfoo removes after the assertions.
+# Run:
 #   npm run evals:run
 description: playwright-presenter skill evals
 
@@ -7,7 +8,7 @@ description: playwright-presenter skill evals
 # remove it. The inputs of the hook are the env values below.
 env:
   SKILL_SOURCE: skills-dev/playwright-presenter
-  SKILL_TARGET: evals/app/.agents/skills/playwright-presenter
+  SKILL_TARGET: evals/workspaces/todo-app/.agents/skills/playwright-presenter
 extensions:
   - file://evals/helpers/copy-skill.ts:copySkill
 
@@ -20,7 +21,7 @@ providers:
     config:
       model: claude-sonnet-5.5
       # promptfoo runs every call in a fresh copy of this dir.
-      working_dir: evals/app
+      working_dir: evals/workspaces/todo-app
       copy_working_dir: copy
 
 evaluateOptions:

@@ -5,7 +5,7 @@
  *
  * Inputs, from the `env` section of the config, with paths relative to the repo root:
  * - `SKILL_SOURCE`: the skill to copy, e.g. `skills-dev/playwright-presenter`.
- * - `SKILL_TARGET`: where to copy it to, e.g. `evals/app/.agents/skills/playwright-presenter`.
+ * - `SKILL_TARGET`: where to copy it to, e.g. `evals/workspaces/todo-app/.agents/skills/playwright-presenter`.
  */
 
 import { cpSync, mkdirSync, rmdirSync, rmSync } from 'node:fs';

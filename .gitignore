@@ -14,4 +14,4 @@ playwright-report/
 /test-snapshots/
 /recordings/
 evals/.promptfoo/
-evals/app/.agents/
+evals/workspaces/todo-app/.agents/

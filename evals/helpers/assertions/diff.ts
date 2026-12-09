@@ -3,7 +3,8 @@
  * A file counts as changed when it was added, removed or edited.
  *
  * Config (paths are relative to the working dir; `.` is all of it):
- * - `base`: the dir to compare with, relative to the repo root, e.g. `evals/app` (what `copy_working_dir` copied).
+ * - `base`: the dir to compare with, relative to the repo root, e.g. `evals/workspaces/todo-app` (what
+ *   `copy_working_dir` copied).
  * - `unchanged`: paths where nothing may have changed, e.g. `.` (the video shows the app as it is).
  * - `changed`: paths where something must have changed, e.g. `recordings`.
  * - `ignore`: names or paths to leave out, e.g. `recordings` (any file or folder with that name) or `app/dist`.

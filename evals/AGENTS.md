@@ -22,15 +22,15 @@ filter) and `--repeat`. `npm run evals` opens the results in the browser. The Co
   `description` is the name `--filter-pattern` matches.
 - `default-test.yaml`: checks every case must pass.
 - `helpers/assertions/`: the checks, each configured by its `config` in the YAML and documented at the top of its file.
-- `app/`: the todo app the agent records. A case can break it with `vars.env` or `vars.patch` (see
+- `workspaces/todo-app/`: the todo app the agent records. A case can break it with `vars.env` or `vars.patch` (see
   `helpers/copilot-provider.ts`).
 
 ## Isolation
 
-- Every call runs in a fresh copy of `app/` (uncommitted changes and `node_modules` included), which promptfoo removes
-  after the checks.
-- `helpers/copy-skill.ts` rebuilds the bundle and copies the dev skill into `app/.agents/` (gitignored) before the
-  run, and removes it afterwards.
+- Every call runs in a fresh copy of `workspaces/todo-app/` (uncommitted changes and `node_modules` included), which
+  promptfoo removes after the checks.
+- `helpers/copy-skill.ts` rebuilds the bundle and copies the dev skill into `workspaces/todo-app/.agents/` (gitignored)
+  before the run, and removes it afterwards.
 - `helpers/copilot-provider.ts` gives each call a private `COPILOT_HOME` and its own `PLAYWRIGHT_CLI_SESSION`, so runs
   share no Copilot session or browser. The app's Vite server takes a free port when the default one is busy, so cases
   run in parallel (`maxConcurrency` in the config).

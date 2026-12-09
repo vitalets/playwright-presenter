@@ -24,7 +24,7 @@ assert:
     metric: app source is unchanged
     value: file://evals/helpers/assertions/diff.ts
     config:
-      base: evals/app
+      base: evals/workspaces/todo-app
       unchanged:
         - .
       ignore:
