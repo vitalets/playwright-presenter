@@ -70,7 +70,8 @@ function renderMenu() {
       card.setAttribute('aria-label', pizza.name);
 
       const image = el('div', { className: 'pizza-image' });
-      image.append(el('img', { src: pizza.image, alt: '' }));
+      const img = el('img', { src: pizza.image, alt: '' });
+      image.append(img);
 
       const title = el('h2', { textContent: pizza.name });
       if (pizza.veggie) title.append(el('span', { className: 'tag', textContent: 'Veggie' }));
@@ -88,6 +89,7 @@ function renderMenu() {
         return { value, button };
       });
       sizes.append(...sizeButtons.map((s) => s.button));
+      sizes.style.setProperty('--count', String(sizeButtons.length));
 
       const qtyValue = el('output', { className: 'qty-value' });
       qtyValue.setAttribute('aria-label', 'Quantity');
@@ -106,24 +108,26 @@ function renderMenu() {
       const stepper = el('div', { className: 'stepper' });
       stepper.append(minus, qtyValue, plus);
 
-      const add = el('button', { type: 'button', className: 'primary' });
+      const add = el('button', { type: 'button', className: 'primary add' });
       add.addEventListener('click', () => {
         addToCart(pizza, size, qty);
+        flyToCart(img);
         qty = 1;
         update();
         add.classList.add('added');
         setTimeout(() => add.classList.remove('added'), 600);
       });
 
-      const actions = el('div', { className: 'actions' });
-      actions.append(stepper, add);
+      const controls = el('div', { className: 'controls' });
+      controls.append(sizes, stepper);
 
       const body = el('div', { className: 'pizza-body' });
-      body.append(title, el('p', { textContent: pizza.description }), sizes, actions);
+      body.append(title, el('p', { textContent: pizza.description }), controls, add);
       card.append(image, body);
 
       function update() {
         for (const s of sizeButtons) s.button.setAttribute('aria-pressed', String(s.value === size));
+        sizes.style.setProperty('--index', String(sizeButtons.findIndex((s) => s.value === size)));
         qtyValue.textContent = String(qty);
         minus.disabled = qty === 1;
         add.textContent = `Add to cart · ${money(pizza.prices[size] * qty)}`;
@@ -141,13 +145,51 @@ function addToCart(pizza: Pizza, size: Size, qty: number) {
   renderCart();
 }
 
+function bumpCartCount() {
+  cartCount.classList.remove('bump');
+  void cartCount.offsetWidth;
+  cartCount.classList.add('bump');
+}
+
+/** Flies a copy of the product image along an arc into the cart badge, then bumps the badge. */
+function flyToCart(source: HTMLImageElement) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return bumpCartCount();
+  const from = source.getBoundingClientRect();
+  const to = cartCount.getBoundingClientRect();
+  const fly = el('img', { src: source.src, alt: '', className: 'fly' });
+  Object.assign(fly.style, {
+    left: `${from.left}px`,
+    top: `${from.top}px`,
+    width: `${from.width}px`,
+    height: `${from.height}px`,
+  });
+  document.body.append(fly);
+  const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+  const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+  const scale = to.height / from.height;
+  const lift = Math.min(120, Math.abs(dy) / 2 + 40);
+  const animation = fly.animate(
+    [
+      { transform: 'translate(0, 0) scale(1) rotate(0deg)', opacity: 1 },
+      {
+        transform: `translate(${dx * 0.45}px, ${dy * 0.45 - lift}px) scale(0.55) rotate(180deg)`,
+        opacity: 1,
+        offset: 0.45,
+      },
+      { transform: `translate(${dx}px, ${dy}px) scale(${scale}) rotate(360deg)`, opacity: 0.4 },
+    ],
+    { duration: 750, easing: 'cubic-bezier(0.45, 0, 0.55, 1)' },
+  );
+  animation.onfinish = () => {
+    fly.remove();
+    bumpCartCount();
+  };
+}
+
 function renderCart() {
   const count = cart.reduce((sum, line) => sum + line.qty, 0);
   cartCount.textContent = String(count);
   cartCount.classList.toggle('empty', !count);
-  cartCount.classList.remove('bump');
-  void cartCount.offsetWidth;
-  if (count) cartCount.classList.add('bump');
 
   cartList.replaceChildren(
     ...cart.map((line) => {
@@ -194,6 +236,7 @@ placeOrder.addEventListener('click', () => {
 });
 
 function route() {
+  for (const fly of document.querySelectorAll('.fly')) for (const a of fly.getAnimations()) a.finish();
   let view: keyof typeof views =
     location.hash === '#/checkout' ? 'checkout' : location.hash === '#/done' ? 'done' : 'menu';
   if (view === 'done' && !orderNumber.textContent) view = 'menu';
@@ -201,17 +244,14 @@ function route() {
   window.scrollTo(0, 0);
 }
 
-const themeButtons = document.querySelectorAll<HTMLButtonElement>('.themes button');
-
-function setTheme(theme: string) {
-  document.documentElement.dataset.theme = theme;
-  for (const button of themeButtons) button.setAttribute('aria-pressed', String(button.dataset.theme === theme));
-}
-
-for (const button of themeButtons) button.addEventListener('click', () => setTheme(button.dataset.theme as string));
+const themeSelect = $<HTMLSelectElement>('#theme');
+const applyTheme = () => {
+  document.documentElement.dataset.theme = themeSelect.value;
+};
+themeSelect.addEventListener('change', applyTheme);
 
 window.addEventListener('hashchange', route);
-setTheme('cool');
+applyTheme();
 renderMenu();
 renderCart();
 route();

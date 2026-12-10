@@ -1,42 +1,117 @@
-/* Cool theme (default): its slate and blue keep the presenter's yellow highlight easy to see. */
+/* Shared defaults; every theme below overrides the palette and shape. No theme uses yellow, so the presenter's highlight stays visible. */
 :root {
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh;
+  font-family: var(--font);
   color: var(--text);
-  background: var(--bg);
-  --text: #0f172a;
-  --bg: #f1f5f9;
-  --accent: #2563eb;
-  --accent-dark: #1d4ed8;
-  --accent-disabled: #a9c1f5;
-  --muted: #64748b;
-  --faint: #b6c2d1;
-  --line: #e2e8f0;
-  --soft: #eef2f7;
-  --logo-bg: #dbeafe;
-  --tile-from: #f5f9ff;
-  --tile-to: #d6e4fb;
-  --shadow: rgb(15 23 42 / 0.08);
-  --pizza-shadow: rgb(15 23 42 / 0.25);
-  --danger: #dc2626;
-  --danger-bg: #fee2e2;
+  background: var(--bg-pattern), var(--bg);
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font);
+  --display-weight: 800;
+  --display-transform: none;
+  --display-tracking: -0.02em;
+  --bg-pattern: linear-gradient(transparent, transparent);
+  --surface: #fff;
+  --surface-raised: #fff;
+  --on-accent: #fff;
+  --radius: 24px;
+  --radius-sm: 14px;
+  --card-border: 0 solid transparent;
+  --card-shadow: 0 10px 30px var(--shadow);
+  --topbar-bg: var(--surface);
+  --topbar-text: var(--text);
+  --topbar-border: 1px solid var(--line);
+  --success: #3f9b3a;
+  --tag-text: #2f7a2b;
+  --tag-bg: #e3f4df;
 }
 
-/* Warm theme: the original pizzeria palette. */
+/* Fjord (default): petrol ink and sea fog, serif headings, a dark header and crisp square cards. */
+:root[data-theme="fjord"] {
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --display-weight: 600;
+  --display-tracking: -0.01em;
+  --text: #102a33;
+  --bg: #e6ecee;
+  --surface: #fbfcfc;
+  --surface-raised: #fff;
+  --accent: #0e6e78;
+  --accent-dark: #0a525a;
+  --accent-disabled: #9cc3c6;
+  --muted: #3d5660;
+  --faint: #9fb3b9;
+  --line: #d0dcdf;
+  --soft: #e3ebed;
+  --logo-bg: #1d4450;
+  --tile-from: #f3f7f8;
+  --tile-to: #cddfe2;
+  --shadow: rgb(16 42 51 / 0.06);
+  --pizza-shadow: rgb(16 42 51 / 0.3);
+  --radius: 12px;
+  --radius-sm: 9px;
+  --card-border: 1px solid var(--line);
+  --card-shadow: 0 1px 0 var(--line), 0 12px 24px -16px var(--shadow);
+  --topbar-bg: #102a33;
+  --topbar-text: #e6f0f2;
+  --topbar-border: 3px solid var(--accent);
+  --danger: #b3261e;
+  --danger-bg: #f9dedc;
+  --success: #2e7d5b;
+  --tag-text: #0a525a;
+  --tag-bg: #d3ebe8;
+}
+
+/* Midnight: dark navy with a glacier-mint accent, rounded type and soft glowing tiles. */
+:root[data-theme="midnight"] {
+  color-scheme: dark;
+  --font-display: ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  --display-weight: 700;
+  --display-tracking: -0.01em;
+  --text: #e4edf4;
+  --bg: #0b141c;
+  --bg-pattern: radial-gradient(circle at 15% -10%, rgb(125 211 200 / 0.12), transparent 45%);
+  --surface: #131f2a;
+  --surface-raised: #24384a;
+  --accent: #7dd3c8;
+  --accent-dark: #a6e6dd;
+  --accent-disabled: #2c4a4f;
+  --on-accent: #06211f;
+  --muted: #b0c2d0;
+  --faint: #5d7386;
+  --line: #22323f;
+  --soft: #0d1821;
+  --logo-bg: #1b3a3f;
+  --tile-from: #23434b;
+  --tile-to: #101b25;
+  --shadow: rgb(0 0 0 / 0.4);
+  --pizza-shadow: rgb(0 0 0 / 0.6);
+  --radius: 28px;
+  --radius-sm: 16px;
+  --card-border: 1px solid var(--line);
+  --card-shadow: 0 20px 40px var(--shadow);
+  --topbar-bg: rgb(11 20 28 / 0.85);
+  --danger: #ff8a80;
+  --danger-bg: #3b1d22;
+  --success: #2f9e6a;
+  --tag-text: #8fe3ae;
+  --tag-bg: #173a2b;
+}
+
+/* Warm: the original pizzeria palette. */
 :root[data-theme="warm"] {
   --text: #2b1d14;
   --bg: #fdf6ec;
   --accent: #e4572e;
   --accent-dark: #c4421d;
   --accent-disabled: #e9b9a8;
-  --muted: #7a6a5d;
-  --faint: #cbbfb2;
+  --muted: #5f4f43;
+  --faint: #b9ab9c;
   --line: #eadfce;
   --soft: #f6efe6;
   --logo-bg: #ffe8d6;
   --tile-from: #fff1e0;
   --tile-to: #ffd9b5;
-  --shadow: var(--shadow);
-  --pizza-shadow: var(--pizza-shadow);
+  --shadow: rgb(43 29 20 / 0.08);
+  --pizza-shadow: rgb(43 29 20 / 0.25);
   --danger: #c4421d;
   --danger-bg: #fde4da;
 }
@@ -46,6 +121,9 @@
 }
 
 body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
   margin: 0;
 }
 
@@ -66,17 +144,20 @@ button {
   align-items: center;
   justify-content: space-between;
   padding: 14px 40px;
-  background: #fff;
-  border-bottom: 1px solid var(--line);
+  color: var(--topbar-text);
+  background: var(--topbar-bg);
+  border-bottom: var(--topbar-border);
 }
 
 .brand {
   display: flex;
   gap: 10px;
   align-items: center;
+  font-family: var(--font-display);
   font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
+  text-transform: var(--display-transform);
 }
 
 .logo {
@@ -95,63 +176,50 @@ button {
   align-items: center;
 }
 
-.themes {
-  display: flex;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.themes button {
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px var(--line);
-}
-
-.themes button[aria-pressed="true"] {
-  box-shadow: 0 0 0 2px var(--muted);
-}
-
-.themes [data-theme="cool"] {
-  background: #2563eb;
-}
-
-.themes [data-theme="warm"] {
-  background: #e4572e;
-}
-
 .cart-link {
   display: flex;
   gap: 8px;
   align-items: center;
-  padding: 8px 14px;
+  padding: 8px 10px 8px 16px;
   font-weight: 600;
-  border: 1px solid var(--line);
+  color: var(--on-accent);
+  background: var(--accent);
   border-radius: 999px;
-  transition: background 0.15s;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 35%, transparent);
+  transition:
+    background 0.15s,
+    transform 0.15s;
+}
+
+.cart-icon {
+  width: 20px;
+  height: 20px;
+  margin-right: -2px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .cart-link:hover {
-  background: var(--bg);
+  background: var(--accent-dark);
+  transform: translateY(-1px);
 }
 
 .badge {
   min-width: 24px;
   padding: 2px 7px;
   font-size: 13px;
-  color: #fff;
+  color: var(--accent-dark);
   text-align: center;
-  background: var(--accent);
+  background: var(--on-accent);
   border-radius: 999px;
 }
 
 .badge.empty {
-  color: var(--muted);
-  background: var(--soft);
+  color: var(--on-accent);
+  background: color-mix(in srgb, var(--on-accent) 22%, transparent);
 }
 
 .badge.bump {
@@ -165,15 +233,24 @@ button {
 }
 
 main {
+  flex: 1;
+  width: 100%;
   max-width: 1080px;
   margin: 0 auto;
   padding: 32px 40px 48px;
 }
 
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
+  text-transform: var(--display-transform);
+}
+
 h1 {
   margin: 0;
   font-size: 34px;
-  letter-spacing: -0.02em;
 }
 
 .subtitle {
@@ -189,9 +266,10 @@ h1 {
 
 .pizza {
   overflow: hidden;
-  background: #fff;
-  border-radius: 18px;
-  box-shadow: 0 10px 30px var(--shadow);
+  background: var(--surface);
+  border: var(--card-border);
+  border-radius: var(--radius);
+  box-shadow: var(--card-shadow);
 }
 
 .pizza-image {
@@ -227,9 +305,12 @@ h1 {
 .tag {
   padding: 2px 8px;
   font-size: 12px;
+  font-family: var(--font);
   font-weight: 600;
-  color: #2f7a2b;
-  background: #e3f4df;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--tag-text);
+  background: var(--tag-bg);
   border-radius: 999px;
 }
 
@@ -242,11 +323,27 @@ h1 {
 }
 
 .sizes {
+  position: relative;
   display: flex;
+  flex: 1;
   padding: 4px;
-  margin-bottom: 14px;
   background: var(--soft);
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
+}
+
+/* Sliding thumb behind the selected size; main.ts sets --index and --count. */
+.sizes::before {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / var(--count, 2));
+  content: "";
+  background: var(--surface-raised);
+  border-radius: calc(var(--radius-sm) * 0.7);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+  transform: translateX(calc(100% * var(--index, 0)));
+  transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.4, 1);
 }
 
 .sizes button {
@@ -257,9 +354,11 @@ h1 {
   align-items: baseline;
   padding: 7px 0;
   font-size: 14px;
+  font-weight: 500;
+  position: relative;
   color: var(--muted);
   background: transparent;
-  border-radius: 7px;
+  transition: color 0.25s;
 }
 
 .sizes button small {
@@ -267,22 +366,26 @@ h1 {
 }
 
 .sizes button[aria-pressed="true"] {
-  font-weight: 600;
   color: var(--text);
-  background: #fff;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
 }
 
-.actions {
+.controls {
   display: flex;
   gap: 10px;
+  margin-bottom: 12px;
+}
+
+.add {
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 15px;
 }
 
 .stepper {
   display: flex;
   align-items: center;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
 }
 
 .stepper button {
@@ -307,9 +410,9 @@ h1 {
   flex: 1;
   padding: 10px 14px;
   font-weight: 600;
-  color: #fff;
+  color: var(--on-accent);
   background: var(--accent);
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   transition:
     background 0.15s,
     transform 0.15s;
@@ -325,7 +428,8 @@ h1 {
 }
 
 .primary.added {
-  background: #3f9b3a;
+  color: #fff;
+  background: var(--success);
   transform: scale(0.97);
 }
 
@@ -336,8 +440,8 @@ h1 {
   margin-right: 8px;
   vertical-align: -2px;
   content: "";
-  border: 2px solid rgb(255 255 255 / 0.5);
-  border-top-color: #fff;
+  border: 2px solid color-mix(in srgb, currentColor 50%, transparent);
+  border-top-color: currentColor;
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
 }
@@ -369,9 +473,10 @@ h1 {
   max-width: 520px;
   margin: 0 auto;
   padding: 28px;
-  background: #fff;
-  border-radius: 18px;
-  box-shadow: 0 10px 30px var(--shadow);
+  background: var(--surface);
+  border: var(--card-border);
+  border-radius: var(--radius);
+  box-shadow: var(--card-shadow);
 }
 
 #checkout-view {
@@ -429,7 +534,7 @@ h1 {
   font-size: 18px;
   color: var(--faint);
   background: transparent;
-  border-radius: 6px;
+  border-radius: calc(var(--radius-sm) * 0.6);
 }
 
 .remove:hover {
@@ -462,11 +567,207 @@ h1 {
   margin: 0 auto 16px;
   font-size: 32px;
   color: #fff;
-  background: #3f9b3a;
+  background: var(--success);
   border-radius: 50%;
 }
 
 .button-link {
   display: inline-block;
   padding: 12px 24px;
+}
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: calc(100% - 80px);
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 14px 0 20px;
+  font-size: 12px;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+
+.theme-picker {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  opacity: 0.8;
+}
+
+.theme-picker select {
+  padding: 2px 4px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+}
+
+.theme-picker select:hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.theme-picker option {
+  color: var(--text);
+  background: var(--surface);
+}
+
+/* Product image that flies from the card to the cart badge; main.ts animates it. */
+.fly {
+  position: fixed;
+  z-index: 10;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 12px var(--pizza-shadow));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sizes::before {
+    transition: none;
+  }
+}
+
+/* Tablet: three narrower cards per row, with the size selector and quantity stacked. */
+@media (max-width: 900px) {
+  .topbar {
+    padding: 12px 24px;
+  }
+
+  main {
+    padding: 28px 24px 40px;
+  }
+
+  .menu {
+    gap: 16px;
+  }
+
+  .footer {
+    width: calc(100% - 48px);
+  }
+
+  .pizza-image {
+    height: 150px;
+  }
+
+  .pizza-image img {
+    width: 124px;
+    height: 124px;
+  }
+
+  .pizza-body {
+    padding: 16px 14px;
+  }
+
+  .pizza h2 {
+    font-size: 18px;
+  }
+
+  .pizza p {
+    min-height: 60px;
+  }
+
+  .controls {
+    flex-direction: column;
+  }
+
+  .sizes button {
+    font-size: 13px;
+  }
+
+  .stepper {
+    justify-content: space-between;
+  }
+}
+
+/* Mobile: a vertical list of cards, compact header and panels. */
+@media (max-width: 640px) {
+  .topbar {
+    gap: 10px;
+    padding: 10px 14px;
+  }
+
+  .brand {
+    gap: 8px;
+    font-size: 18px;
+  }
+
+  .logo {
+    width: 32px;
+    height: 32px;
+    font-size: 18px;
+  }
+
+  .topbar-actions {
+    gap: 8px;
+  }
+
+  .cart-link {
+    padding: 6px 8px 6px 12px;
+  }
+
+  main {
+    padding: 20px 14px 32px;
+  }
+
+  h1 {
+    font-size: 27px;
+  }
+
+  .subtitle {
+    margin-bottom: 18px;
+    font-size: 15px;
+  }
+
+  .menu {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .pizza-image {
+    height: 160px;
+  }
+
+  .pizza-image img {
+    width: 136px;
+    height: 136px;
+  }
+
+  .pizza-body {
+    padding: 16px 18px 18px;
+  }
+
+  .pizza p {
+    min-height: 0;
+  }
+
+  .controls {
+    flex-direction: row;
+  }
+
+  .sizes button {
+    font-size: 14px;
+  }
+
+  .panel {
+    padding: 20px 16px;
+  }
+
+  .cart li {
+    gap: 10px;
+  }
+
+  .thumb {
+    width: 44px;
+    height: 44px;
+  }
+
+  .done {
+    margin-top: 16px;
+  }
+
+  .footer {
+    width: calc(100% - 28px);
+  }
 }
