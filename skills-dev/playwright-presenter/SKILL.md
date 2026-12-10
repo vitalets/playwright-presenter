@@ -15,7 +15,7 @@ because the app is wrong, record the failure and report it. Don't edit the app's
 mock its responses or state (e.g. with `page.route`), to make the scenario pass; only `scenario.js`, `setup.js` and
 `cleanup.js` are yours to fix. `setup.js` may add the data the plan needs through the app's own UI or API. Change or
 mock something only when the user explicitly asks for it for the requested scenario, and list every such change in
-the report (step 6).
+the report (step 6, "Report").
 
 The presenter visuals (a hand pointer that moves to each target, a yellow drag-selection with a caption, a ripple
 on clicks) are drawn with Playwright's screencast overlays, so they show in the video but not in the page DOM,
@@ -49,17 +49,17 @@ The caller may pass any of these explicitly; infer the rest. Explicit inputs alw
 | Auth         | Given as a storage state file (load it with `state-load`), test user credentials, or as _preloaded_ (the browser already starts signed in). Otherwise, if the app needs sign-in, see [auth.md](references/auth.md). When it has no sign-in, just open it. |
 | Output dir   | `recordings/<YYYY-MM-DD>/recording-<N>/` in the current working directory, with today's date and `<N>` the lowest number from 1 that no folder there uses yet. A folder, never a file path.                                                               |
 | Video size   | 1280×720.                                                                                                                                                                                                                                                 |
-| Size limit   | None. Given as MB, passed to the trim script (step 5).                                                                                                                                                                                                    |
-| Video format | MP4, which plays nearly everywhere (e.g. Jira previews it, not WebM). Given as `mp4` or `webm`, passed to the trim script (step 5).                                                                                                                       |
-| Attempts     | 3: how many times step 4 may record the scenario, the first time included.                                                                                                                                                                                |
+| Size limit   | None. Given as MB, passed to the trim script (step 5, "Trim the video and convert it").                                                                                                                                                                   |
+| Video format | MP4, which plays nearly everywhere (e.g. Jira previews it, not WebM). Given as `mp4` or `webm`, passed to the trim script (step 5, "Trim the video and convert it").                                                                                      |
+| Attempts     | 3: how many times step 4 ("Record video") may record the scenario, the first time included.                                                                                                                                                               |
 
 Never create or edit `.gitignore` yourself. When you use the default `recordings/` and it didn't exist before this
 run, check whether it's inside a Git repository (`git rev-parse --show-toplevel`); if it is and Git doesn't
 ignore it already (`git check-ignore -q recordings`), suggest in the report adding it to `.gitignore`.
 
-Step 1 creates the output dir. Put the plan (`plan.md`), scenario (`scenario.js`), optional data setup
-(`setup.js`) and cleanup (`cleanup.js`), and recorded video (`video.webm`) there. Step 5 converts the video to the
-requested format.
+Step 1 ("Collect context") creates the output dir. Put the plan (`plan.md`), scenario (`scenario.js`), optional data
+setup (`setup.js`) and cleanup (`cleanup.js`), and recorded video (`video.webm`) there. Step 5 ("Trim the video and
+convert it") converts the video to the requested format.
 
 ### Make sure the app is running
 
@@ -101,9 +101,9 @@ timeout, so `waitFor`, `waitForEvent` and actions all use it, with no hardcoded 
 `playwright-cli run-code "async page => { page.setDefaultTimeout(page.presenter.options.timeout) }"`. Then wait for
 the content your plan expects, e.g.
 `playwright-cli run-code "async page => { await page.getByText(/\d+ items?/).filter({ visible: true }).waitFor() }"`,
-then take the `snapshot`. Wait with `.filter({ visible: true })`, not `.first()`: the first match may be a hidden
-copy (see step 3), and the wait then runs into its timeout. Playwright actions and the presenter helpers wait for
-their element the same way.
+then take the `snapshot`. Prefer `.filter({ visible: true })` to a bare `.first()`: the first match may be a hidden
+copy (see "Check every locator" in step 3, "Explore"), and the wait then runs into its timeout. Playwright actions and
+the presenter helpers wait for their element the same way.
 
 **With Playwright MCP** instead of the CLI, the same steps apply: load the helpers by calling
 `browser_run_code_unsafe` with `{ "filename": "<skill-dir>/scripts/presenter.js" }`, then call them with
@@ -161,15 +161,15 @@ All methods are async and return a short message. Call them with
   - `no visible element matches … (2 hidden matches)`: the element exists but isn't shown. Open the menu, tab or
     section that shows it first, with a helper so the viewer sees it. Without a hidden count, nothing matched: fix
     the locator.
-  - `the locator must match exactly 1 visible element, it matches 2`: narrow it (see step 3), rather than with
-    `.first()`, which may point at a different element than you meant.
+  - `the locator must match exactly 1 visible element, it matches 2`: make the locator more specific (see "Check
+    every locator" in step 3, "Explore").
 
 ## Cleanup
 
 Leave the app's data as you found it: undo exactly what this run added or changed (while exploring, with `setup.js`
 and in the scenario), and leave everything else as it was.
 
-- Before step 3 changes any data, note what the app already has, so you can tell this run's data apart.
+- Before step 3 ("Explore") changes any data, note what the app already has, so you can tell this run's data apart.
 - Write the cleanup to `cleanup.js` in the output dir: one function expression for `run-code` that undoes this run's
   changes with whatever the app offers (its API, its UI) and is safe to run again.
 - **Run it right before every `playwright-cli close`**: after exploring, and after each attempt, once you've looked at
@@ -220,7 +220,7 @@ highlight the done todo there.
 Write the plan down in your reasoning:
 
 - A **coverage list**: every page where the change shows, marked _shown_ or _follow-up_. The follow-ups go into
-  the report (step 6), so the user can ask for them in another video.
+  the report (step 6, "Report"), so the user can ask for them in another video.
 - For the shown pages: their order and URLs, how to get from one to the next (menu and link names), and per page
   what to highlight, the texts and values to expect, and the captions. No locators yet: you find them on the live
   pages while exploring.
@@ -253,13 +253,13 @@ follow-ups go into the report. No locators or code, and never credentials or tok
 ```
 
 Keep the file in sync with the video: when exploring or recording changes the plan (see "Changing the plan" in
-step 3), update it to match what the video shows. Leave the steps unmarked until recording
-is done (step 4 marks them).
+step 3, "Explore"), update it to match what the video shows. Leave the steps unmarked until recording
+is done (step 4, "Record video", marks them).
 
 ## 3. Explore
 
 Go through the plan once on the live app, without recording, to find working locators and check the flow, and
-write it down as the scenario, a script that step 4 runs without searching.
+write it down as the scenario, a script that step 4 ("Record video") runs without searching.
 
 **Changing the plan.** The live app may show that the plan guessed wrong about _how_ to show something. Change the
 plan then: the navigation (a menu or link named differently), what to highlight (a better element for the same
@@ -279,8 +279,8 @@ for every change.
    `playwright-cli run-code "async page => { … }"`, then write each step of the video with the helpers and run it
    right away, with its check, e.g.
    `playwright-cli run-code "async page => { await page.presenter.click(page.getByRole('button', { name: 'Active' })) }"`.
-   Do every step, including the ones that change data: step 4 runs them again in a new browser session. Debug freely:
-   nothing is recorded.
+   Do every step, including the ones that change data: step 4 ("Record video") runs them again in a new browser
+   session. Debug freely: nothing is recorded.
 4. **Check every locator against the live page**: compare `await loc.count()` with
    `await loc.filter({ visible: true }).count()`. Pages often render hidden copies of an element (e.g. a mobile
    and a desktop layout), and a locator that also matches them makes the helpers wait for an invisible element.
@@ -375,8 +375,8 @@ await step('Highlight the version', () => page.presenter.highlight(about.getByTe
 - While exploring, `tab-list` and `tab-select <n>` switch the tab that `run-code` and `snapshot` see: after
   `tab-select 1`, `page` in `run-code` is the new tab, and `page.presenter` works there too.
 - Once the video moves to a new tab, it stays there: don't close the tab or go back to an earlier one. Each tab
-  records its own video, and step 5 joins them in the order the tabs opened. If the plan needs to go back, open
-  that page again in the new tab with `goto`.
+  records its own video, and step 5 ("Trim the video and convert it") joins them in the order the tabs opened. If
+  the plan needs to go back, open that page again in the new tab with `goto`.
 
 When a step fails (the page doesn't reach its goal after waiting: an expected element is missing, a value is
 wrong, or an unexpected error shows), end the scenario at that step. When the page shows something instead (a
@@ -386,7 +386,7 @@ missing.
 
 ## 4. Record video
 
-Write the scenario in step 3 by the rules for the video below, then record it here.
+Write the scenario in step 3 ("Explore") by the rules for the video below, then record it here.
 
 Use the helpers for everything in the video. Don't use the CLI's `click`, `fill` and `hover` commands while
 recording: viewers wouldn't see the pointer.
@@ -441,10 +441,10 @@ point, prefer one that is already on screen.
 Each recording is an **attempt**; make at most as many as the attempts input says. Each one:
 
 1. Starts in a new browser session, even when a reload would reset the app: run `playwright-cli close`, then the
-   commands the scenario's header comment names, with the values from step 3 (the video size, the first page's URL),
-   before starting the video, so the video starts from a
-   fresh page. When the new session still shows what exploring or an earlier attempt changed (e.g. an added todo, an
-   empty list) because the cleanup couldn't undo it, record anyway and say so in the report.
+   commands the scenario's header comment names, with the values from step 3 ("Explore"): the video size and the
+   first page's URL, before starting the video, so the video starts from a fresh page. When the new session still
+   shows what exploring or an earlier attempt changed (e.g. an added todo, an empty list) because the cleanup couldn't
+   undo it, record anyway and say so in the report.
 2. Runs `playwright-cli video-start <video path> --size 1280x720`, with the same size as the viewport (another
    size when the user asks for one: then `resize` to it too). Without `--size`, the video is shrunk to fit
    800×800 and small text gets blurry. Always record, even when exploring found the feature broken or the page
@@ -454,8 +454,8 @@ Each recording is an **attempt**; make at most as many as the attempts input say
    action or its check did.
 4. Runs `playwright-cli video-stop`, then checks that the video file exists. Each tab the scenario opened has its
    own video next to it: the first tab records to `video.webm`, and the tabs it opens to `video-1.webm`,
-   `video-2.webm`, … in the order they opened. Leave them there for step 5, and delete them with the video when an
-   attempt is dropped.
+   `video-2.webm`, … in the order they opened. Leave them there for step 5 ("Trim the video and convert it"), and
+   delete them with the video when an attempt is dropped.
 
 When the scenario passes, that video is the one: run the cleanup, then `playwright-cli close`. When it fails,
 telling a real bug from a broken script is your job. Before the cleanup and closing the browser, look at the page as
@@ -465,7 +465,7 @@ attempt's video is dropped, so you may click and scroll.
 - **The script is wrong** (a locator, timing, an expected value, a step that doesn't fit the page): fix
   `scenario.js`, delete the video and start the next attempt.
 - **The app is wrong** (the page really doesn't reach the step's goal): end the scenario at that step as step 3
-  says, delete the video and make the next attempt the last one, so the video shows the failure.
+  ("Explore") says, delete the video and make the next attempt the last one, so the video shows the failure.
 
 When no attempts are left, keep the last video and report the failure.
 
@@ -512,7 +512,7 @@ Report to the caller:
   nothing although the page shows the element, the page didn't load, or the data needed is missing). Say so when
   you can't tell. Quote every error message the page showed word for word, e.g. "Internal Server Error".
 - **Attempts:** how many recordings it took, and what you fixed in the scenario between them.
-- **Video:** its path after step 5 (e.g. the `.mp4`), as a link.
+- **Video:** its path after step 5 ("Trim the video and convert it"), e.g. the `.mp4`, as a link.
 - **Plan:** the path of `plan.md`, as a link.
 - **Scenario:** the path of `scenario.js`, as a link.
 - **Cleanup:** what the cleanup undid, and what this run left changed in the app and why. Leave it out when the run

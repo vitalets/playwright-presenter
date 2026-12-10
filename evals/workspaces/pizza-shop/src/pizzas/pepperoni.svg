@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <title>Pepperoni pizza</title>
+  <circle cx="100" cy="100" r="92" fill="#d89a4e"/>
+  <circle cx="100" cy="100" r="80" fill="#c8361f"/>
+  <circle cx="100" cy="100" r="76" fill="#f4c95d"/>
+  <g fill="#e9b544">
+    <circle cx="80" cy="50" r="6"/>
+    <circle cx="150" cy="96" r="5"/>
+    <circle cx="56" cy="128" r="6"/>
+    <circle cx="112" cy="150" r="5"/>
+  </g>
+  <g fill="#b3261e" stroke="#8e1b15" stroke-width="2">
+    <circle cx="70" cy="70" r="15"/>
+    <circle cx="122" cy="58" r="14"/>
+    <circle cx="140" cy="122" r="15"/>
+    <circle cx="96" cy="104" r="15"/>
+    <circle cx="62" cy="118" r="13"/>
+    <circle cx="100" cy="148" r="13"/>
+    <circle cx="146" cy="80" r="11"/>
+  </g>
+  <g fill="#7d1712">
+    <circle cx="66" cy="66" r="2.5"/><circle cx="75" cy="74" r="2"/>
+    <circle cx="118" cy="55" r="2.5"/><circle cx="126" cy="62" r="2"/>
+    <circle cx="136" cy="118" r="2.5"/><circle cx="145" cy="126" r="2"/>
+    <circle cx="92" cy="100" r="2.5"/><circle cx="101" cy="108" r="2"/>
+    <circle cx="59" cy="115" r="2"/><circle cx="97" cy="145" r="2"/>
+    <circle cx="144" cy="78" r="2"/>
+  </g>
+</svg>

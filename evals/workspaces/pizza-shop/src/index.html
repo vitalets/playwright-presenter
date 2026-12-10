@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pizza Planet</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <a href="#/" class="brand"><span class="logo" aria-hidden="true">🍕</span>Pizza Planet</a>
+      <div class="topbar-actions">
+        <fieldset class="themes" aria-label="Theme">
+          <button type="button" data-theme="cool" aria-label="Cool theme" title="Cool theme"></button>
+          <button type="button" data-theme="warm" aria-label="Warm theme" title="Warm theme"></button>
+        </fieldset>
+        <a href="#/checkout" class="cart-link">Cart <span id="cart-count" class="badge">0</span></a>
+      </div>
+    </header>
+
+    <main>
+      <section id="menu-view" class="view" aria-labelledby="menu-title">
+        <h1 id="menu-title">Pick your pizza</h1>
+        <p class="subtitle">Hand-stretched dough, baked fresh in our stone oven.</p>
+        <div id="menu" class="menu"></div>
+      </section>
+
+      <section id="checkout-view" class="view" aria-labelledby="checkout-title" hidden>
+        <a href="#/" class="back">← Back to menu</a>
+        <div class="panel">
+          <h1 id="checkout-title">Your order</h1>
+          <ul id="cart" class="cart" aria-label="Cart"></ul>
+          <div class="total">
+            <span>Total</span>
+            <strong id="total">$0</strong>
+          </div>
+          <button id="place-order" type="button" class="primary wide">Place order</button>
+        </div>
+      </section>
+
+      <section id="done-view" class="view" aria-labelledby="done-title" hidden>
+        <div class="panel done">
+          <div class="check" aria-hidden="true">✓</div>
+          <h1 id="done-title">Order placed 🍕</h1>
+          <p>Order <strong id="order-number"></strong> is in the oven. Arriving in about 30 minutes.</p>
+          <a href="#/" class="primary button-link">Back to menu</a>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/main.ts"></script>
+  </body>
+</html>

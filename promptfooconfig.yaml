@@ -11,7 +11,7 @@ description: playwright-presenter skill evals
 env:
   SKILL_DIR: "{{ env.SKILL_DIR | default('skills-dev') }}"
   SKILL_SOURCE: "{{ env.SKILL_DIR }}/playwright-presenter"
-  WORKSPACES: evals/workspaces/todo-app,evals/workspaces/empty
+  WORKSPACES: evals/workspaces/todo-app,evals/workspaces/pizza-shop,evals/workspaces/empty
   SKILL_TARGET: .agents/skills/playwright-presenter
 extensions:
   - file://evals/helpers/copy-skill.ts:copySkill

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <title>Margherita pizza</title>
+  <circle cx="100" cy="100" r="92" fill="#d89a4e"/>
+  <circle cx="100" cy="100" r="80" fill="#c8361f"/>
+  <circle cx="100" cy="100" r="80" fill="none" stroke="#b02a16" stroke-width="3"/>
+  <g fill="#fdf6e3">
+    <ellipse cx="70" cy="68" rx="18" ry="15"/>
+    <ellipse cx="128" cy="62" rx="16" ry="14"/>
+    <ellipse cx="135" cy="118" rx="19" ry="16"/>
+    <ellipse cx="88" cy="132" rx="17" ry="15"/>
+    <ellipse cx="62" cy="108" rx="12" ry="10"/>
+    <ellipse cx="104" cy="96" rx="13" ry="11"/>
+  </g>
+  <g fill="#3f9b3a">
+    <path d="M92 70c8-10 22-8 26 0-8 8-20 8-26 0z"/>
+    <path d="M60 135c2-12 14-18 22-12-4 10-14 15-22 12z"/>
+    <path d="M118 140c10-6 22-2 24 6-10 5-20 3-24-6z"/>
+    <path d="M140 84c4-10 16-12 22-4-6 8-16 9-22 4z"/>
+  </g>
+  <g fill="none" stroke="#2c7a28" stroke-width="1.5">
+    <path d="M94 70h22"/>
+    <path d="M62 133l18-9"/>
+    <path d="M120 140l20 5"/>
+    <path d="M142 83l18-3"/>
+  </g>
+</svg>

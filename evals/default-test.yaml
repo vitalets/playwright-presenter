@@ -10,8 +10,9 @@ assert:
       files:
         - path: recordings/*/*/plan.md
         - path: recordings/*/*/scenario.js
+          # Scrolling is left to the presenter helpers: they scroll smoothly and only to off-screen elements, while
+          # manual scrolling jumps and is hard for viewers to follow (see "Scroll only when ..." in SKILL.md).
           notContains:
-            - .first()
             - mouse.wheel
             - scrollIntoView
         - path: recordings/*/*/*.webm

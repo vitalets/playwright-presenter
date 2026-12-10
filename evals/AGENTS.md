@@ -29,11 +29,8 @@ filter) and `--repeat`. `npm run evals` opens the results in the browser. The Co
   `description` is the name `--filter-pattern` matches.
 - `default-test.yaml`: checks every case must pass.
 - `helpers/assertions/`: the checks, each configured by its `config` in the YAML and documented at the top of its file.
-- `workspaces/`: the dirs the agent runs in, picked by a case's `vars.workspace` (default `todo-app`, see
-  `default-test.yaml`), each listed in `WORKSPACES` in the config:
-  - `todo-app/`: the todo app the agent records. A case can break it with `vars.env` or `vars.patch` (see
-    `helpers/copilot-provider.ts`).
-  - `empty/`: no app at all (only a `.gitkeep`), e.g. for recording a public site.
+- `workspaces/`: each folder is a workspace, usually an app, copied for every eval run. A case picks one with
+  `vars.workspace`; every workspace must be listed in `WORKSPACES` in the config.
 
 ## Isolation
 
