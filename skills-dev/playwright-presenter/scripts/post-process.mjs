@@ -34,7 +34,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const MAX_STILL_S = 3;
-// Shorter at the start: the first helper call already pauses to let viewers take in the page.
+// Shorter at the start: the first helper call already pauses (startPauseMs) to let viewers take in the page.
 const START_STILL_S = 1.5;
 // Motion before this counts as part of the start still (see parseStills); must stay below START_STILL_S.
 const START_SETTLE_S = 1;

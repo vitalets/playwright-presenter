@@ -10,6 +10,8 @@
 - Rename `configure()` to `setOptions()`, and replace the `options` getter with `getOptions()`.
 - Make the cursor a bit bigger, and animate a press on click, with the ripple starting when the press bottoms out.
 - Add the `cursorSize` option (default 40 px), and a matching skill input.
+- Raise the `startPauseMs` default from 500 to 1500 ms, so the video shows the page before the pointer moves even when
+  the scenario runs right after `video-start`.
 - Fade every video out at the end, dimming its last frame halfway to black, and repeat that frame when the
   recording ends too soon for it.
 

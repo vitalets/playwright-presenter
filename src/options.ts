@@ -18,7 +18,7 @@ export type PresenterOptions = {
   moveMs?: number;
   /** Fade in/out duration, ms. Default 450. */
   fadeMs?: number;
-  /** Pause before the first helper call, ms, so viewers see the page first. Default 500. */
+  /** Pause before the first helper call, ms, so viewers see the page first. Default 1500. */
   startPauseMs?: number;
   /**
    * When false, helpers only perform the real actions (click/hover/fill) and skip all visuals and waits. `'auto'`
@@ -56,7 +56,7 @@ export const DEFAULTS: PresenterOptionsResolved = {
   cursorSize: 40,
   moveMs: 800,
   fadeMs: 450,
-  startPauseMs: 500,
+  startPauseMs: 1500,
   enabled: 'auto',
 };
 

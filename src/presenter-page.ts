@@ -93,7 +93,7 @@ export class PresenterPage {
   }
 
   /**
-   * A short pause before the presenter's first move on the page, so viewers take in the page before the pointer starts
+   * A pause before the presenter's first move on the page, so viewers take in the page before the pointer starts
    * moving. Without it, the first helper call moves the pointer as soon as the page shows up, which is hard to follow.
    * Later calls return right away.
    *
@@ -103,8 +103,9 @@ export class PresenterPage {
    * - Helpers skip it with the rest of the visuals when the presenter is disabled (e.g. a test run without a video),
    *   while a `page.waitForTimeout()` in the scenario would slow every run.
    *
-   * It's short (`startPauseMs`, 500 ms by default): the time between starting the recording and the first helper call
-   * already shows the still page.
+   * `startPauseMs` is 1500 ms by default: the scenario often runs right after `video-start`, so this pause is all the
+   * still page viewers get. A longer still start (the agent thinking before the scenario) is cut back to 1.5 s by the
+   * skill's post-process script.
    */
   async pauseAtStart(): Promise<void> {
     if (this.#started) return;

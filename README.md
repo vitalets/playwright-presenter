@@ -254,7 +254,7 @@ ones. `highlight` accepts several matches; `click`, `hover` and `fill` need exac
 | `cursorSize`   | `40`                        | Hand pointer size, px.                                                                                                                                           |
 | `moveMs`       | `800`                       | Pointer move duration.                                                                                                                                           |
 | `fadeMs`       | `450`                       | Fade in/out duration.                                                                                                                                            |
-| `startPauseMs` | `500`                       | Pause before the first helper on a page, so viewers see the page first.                                                                                          |
+| `startPauseMs` | `1500`                      | Pause before the first helper on a page, so viewers see the page first.                                                                                          |
 | `enabled`      | `'auto'`                    | `'auto'`: visuals on pages that record a video (`page.video()`). `false`: helpers only perform the actions. `true`: always, e.g. with `page.screencast.start()`. |
 
 ## License
