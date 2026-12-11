@@ -62,7 +62,8 @@ Everything except the request is optional; the agent infers the rest from your p
 | App URL      | Detected automatically from the project; the agent starts the app if it isn't running.                                     |
 | Auth         | Storage state file, test credentials, or found in the project.                                                             |
 | Output dir   | `recordings/<date>/recording-<N>/`                                                                                         |
-| Video size   | 1280×720                                                                                                                   |
+| Video size   | 1280 wide, with the height that shows the steps without scrolling. Give width×height, or only a width.                     |
+| High density | Off. Ask for it to record at 2×, see [High density recordings](#high-density-recordings).                                  |
 | Size limit   | None. Give it in MB to fit an attachment limit.                                                                            |
 | Video format | MP4 (`webm` also supported)                                                                                                |
 | Attempts     | 3                                                                                                                          |
@@ -94,6 +95,25 @@ The skill automatically cuts the pauses left by the agent thinking between steps
 When the scenario opens new tabs, each tab is recorded to its own file, and they are joined into one video.
 This requires a full `ffmpeg` on `PATH`; without it, the video stays
 untrimmed WebM.
+
+### High density recordings
+
+By default the video has one pixel per CSS pixel, so it looks soft on HiDPI (e.g. Retina) screens. Ask for high
+density to record at 2×: a 1280×720 page becomes a sharp 2560×1440 video.
+
+```text
+/playwright-presenter ordering a pizza.
+- video width 960
+- high density
+```
+
+Notes:
+
+- 2× recording requires a headed browser and a HiDPI display.
+- Headed browsers show scrollbars, and the video files are larger.
+
+For a GitHub README, which shows videos about 830–900px wide, a 960 wide video at high density stays readable and
+sharp.
 
 ## How the skill works
 

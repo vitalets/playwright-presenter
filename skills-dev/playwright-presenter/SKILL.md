@@ -48,7 +48,8 @@ The caller may pass any of these explicitly; infer the rest. Explicit inputs alw
 | App URL      | Infer from the project: a running dev server, the Playwright config's `baseURL` or `webServer`, the dev script in `package.json`. When nothing responds there, start the app (see "Make sure the app is running").                                        |
 | Auth         | Given as a storage state file (load it with `state-load`), test user credentials, or as _preloaded_ (the browser already starts signed in). Otherwise, if the app needs sign-in, see [auth.md](references/auth.md). When it has no sign-in, just open it. |
 | Output dir   | `recordings/<YYYY-MM-DD>/recording-<N>/` in the current working directory, with today's date and `<N>` the lowest number from 1 that no folder there uses yet. A folder, never a file path.                                                               |
-| Video size   | 1280×720.                                                                                                                                                                                                                                                 |
+| Video size   | Chosen while exploring (step 3, "Choose the video size"): 1280 wide, and the height that fits what the steps show without scrolling. Given as width×height, used as is; given as a width only, the height is chosen.                                      |
+| High density | Off. When the user asks for it (high density, HiDPI, 2×, retina), record at twice the video size, sharp on HiDPI screens (see "High density").                                                                                                            |
 | Size limit   | None. Given as MB, passed to the trim script (step 5, "Trim the video and convert it").                                                                                                                                                                   |
 | Video format | MP4, which plays nearly everywhere (e.g. Jira previews it, not WebM). Given as `mp4` or `webm`, passed to the trim script (step 5, "Trim the video and convert it").                                                                                      |
 | Attempts     | 3: how many times step 4 ("Record video") may record the scenario, the first time included.                                                                                                                                                               |
@@ -60,6 +61,23 @@ ignore it already (`git check-ignore -q recordings`), suggest in the report addi
 Step 1 ("Collect context") creates the output dir. Put the plan (`plan.md`), scenario (`scenario.js`), optional data
 setup (`setup.js`) and cleanup (`cleanup.js`), and recorded video (`video.webm`) there. Step 5 ("Trim the video and
 convert it") converts the video to the requested format.
+
+### High density
+
+Headless Chromium records at 1× only, so a high density recording runs a visible (headed) browser at 2×. Before each
+`open`, write `cli.config.json` to the output dir, with the current video size as the viewport (rewrite it when step
+3, "Explore", picks another size):
+
+```json
+{ "browser": { "contextOptions": { "viewport": { "width": 1280, "height": 720 }, "deviceScaleFactor": 2 } } }
+```
+
+Then every `open` (exploring and each attempt) is `playwright-cli open --headed --config <output dir>/cli.config.json`,
+and `video-start` gets `--size` at twice the video size (e.g. `2560x1440` for 1280×720). Everything else, `resize`
+included, uses the video size as usual. The 2× frames come from the screen, so this needs a HiDPI (e.g. Retina)
+display: on a 1× display the page fills only the top-left quarter of the video and the rest is gray. After the first
+attempt, check a frame of the video (e.g. with `ffmpeg`); if the page fills only a quarter, record again without high
+density and say so in the report. Mention the config file in the report, next to the other files.
 
 ### Make sure the app is running
 
@@ -269,8 +287,9 @@ step's **goal** stays as planned: when the page shows something other than the g
 an error, a missing element), the step fails, and the scenario ends there (see below). Update `plan.md` right away
 for every change.
 
-1. Run `playwright-cli open`, then `playwright-cli resize 1280 720` (the video size), so the page lays out as it
-   will in the video. With a storage state file, run `playwright-cli state-load <file>` before the first `goto`.
+1. Run `playwright-cli open` (with high density, see "High density"), then `playwright-cli resize <width> <height>`
+   with the video size (1280×720 until point 6, "Choose the video size", picks one), so the page lays out as it will
+   in the video. With a storage state file, run `playwright-cli state-load <file>` before the first `goto`.
 2. Run `playwright-cli goto <URL of the first page>`, wait for its data and run `playwright-cli snapshot`. If it
    lands on a sign-in page, fix the auth first. When the plan needs data the app doesn't start with (e.g. 20
    todos to make the list scroll), add it now with one `run-code` call, the **setup**, and save its code as
@@ -280,7 +299,8 @@ for every change.
    right away, with its check, e.g.
    `playwright-cli run-code "async page => { await page.presenter.click(page.getByRole('button', { name: 'Active' })) }"`.
    Do every step, including the ones that change data: step 4 ("Record video") runs them again in a new browser
-   session. Debug freely: nothing is recorded.
+   session. Debug freely: nothing is recorded. On each page, note how far down the lowest element a step acts on
+   or highlights ends, in page coordinates (`el.getBoundingClientRect().bottom + scrollY`), for point 6.
 4. **Check every locator against the live page**: compare `await loc.count()` with
    `await loc.filter({ visible: true }).count()`. Pages often render hidden copies of an element (e.g. a mobile
    and a desktop layout), and a locator that also matches them makes the helpers wait for an invisible element.
@@ -295,7 +315,15 @@ for every change.
    set after loading the helpers) and compare values yourself, e.g.
    `const n = await todos.count(); if (n !== 3) throw new Error('expected 3 todos, got ' + n)`. A check only reads
    the page: no clicks, scrolling or navigation. Run each check right after its step and make sure it passes.
-6. Write the **scenario** to `scenario.js` in the output dir: one function expression for `run-code`, with every
+6. **Choose the video size**, so the video doesn't scroll when it doesn't have to: scrolling moves the page under
+   the viewer's eyes. Skip this point when the user gave the size. Keep the width (1280, or the width the user
+   gave): it decides the layout. For the height, take the lowest bottom you noted in point 3, across all pages,
+   plus 24px for the highlights and captions, and pick the first of these heights that fits it: 16:9, 16:10, 3:2,
+   4:3 of the width (720, 800, 854, 960 for 1280; round to an even number). When none fits, use that height
+   itself, rounded up to an even number, up to the width (a square). When even a square is too short, the video
+   has to scroll: keep 16:9. Then `resize` to the chosen size, `snapshot` the pages again to check the layout
+   didn't change with the height (e.g. a layout that fills the window), and update the size in `plan.md`.
+7. Write the **scenario** to `scenario.js` in the output dir: one function expression for `run-code`, with every
    step as a `step(title, action, check)` call, in order. `action` is the helper call you ran in point 3, with your
    checked locators, and `check` the check from point 5, for the steps that change the page. The titles say what
    each step does in plain words, like the steps of the plan. `step` numbers the steps, adds the step's number and
@@ -345,7 +373,7 @@ for every change.
 
    Code outside the steps runs before the first one, so keep it to the default timeout line
    and locators, which do nothing until used. Don't end the file with `;`: `run-code` rejects that.
-7. When the run changed data, write `cleanup.js` and run it (see "Cleanup"), and check that the app shows the data
+8. When the run changed data, write `cleanup.js` and run it (see "Cleanup"), and check that the app shows the data
    the setup expects again.
 
 ### A page in a new tab
@@ -445,10 +473,9 @@ Each recording is an **attempt**; make at most as many as the attempts input say
    first page's URL, before starting the video, so the video starts from a fresh page. When the new session still
    shows what exploring or an earlier attempt changed (e.g. an added todo, an empty list) because the cleanup couldn't
    undo it, record anyway and say so in the report.
-2. Runs `playwright-cli video-start <video path> --size 1280x720`, with the same size as the viewport (another
-   size when the user asks for one: then `resize` to it too). Without `--size`, the video is shrunk to fit
-   800×800 and small text gets blurry. Always record, even when exploring found the feature broken or the page
-   didn't load: then the video shows that state.
+2. Runs `playwright-cli video-start <video path> --size <width>x<height>`, with the video size, the viewport's (twice
+   that with high density). Without `--size`, the video is shrunk to fit 800×800 and small text gets blurry. Always
+   record, even when exploring found the feature broken or the page didn't load: then the video shows that state.
 3. Runs the whole scenario in one call, `playwright-cli run-code --filename <scenario path>`, so the video has no
    pauses between steps. It returns the steps that ran, or an error naming the step that failed and whether its
    action or its check did.

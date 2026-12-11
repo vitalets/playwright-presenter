@@ -40,6 +40,11 @@ const PIZZAS: Pizza[] = [
 ];
 
 const SIZE_LABELS: Record<Size, string> = { small: 'Small', large: 'Large' };
+const SIZE_DIAMETERS: Record<Size, string> = { small: '25 cm', large: '33 cm' };
+/** Stepper icons, drawn as SVG so they sit exactly in the middle of the button, unlike text glyphs. */
+const ICON_PATHS = { minus: 'M2 7h10', plus: 'M2 7h10M7 2v10' };
+const icon = (d: string) =>
+  `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="${d}" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 
 // The cart lives only in the page: no server, so every browser session starts empty.
 let cart: CartLine[] = [];
@@ -80,8 +85,14 @@ function renderMenu() {
       sizes.setAttribute('role', 'group');
       sizes.setAttribute('aria-label', 'Size');
       const sizeButtons = (Object.keys(SIZE_LABELS) as Size[]).map((value) => {
-        const button = el('button', { type: 'button' });
-        button.append(SIZE_LABELS[value], el('small', { textContent: money(pizza.prices[value]) }));
+        const button = el('button', { type: 'button', className: 'size' });
+        const name = el('span', { className: 'size-name', textContent: `${SIZE_LABELS[value]} ` });
+        name.append(el('span', { className: 'size-diameter', textContent: SIZE_DIAMETERS[value] }));
+        button.append(
+          el('span', { className: 'radio' }),
+          name,
+          el('span', { className: 'size-price', textContent: money(pizza.prices[value]) }),
+        );
         button.addEventListener('click', () => {
           size = value;
           update();
@@ -89,17 +100,16 @@ function renderMenu() {
         return { value, button };
       });
       sizes.append(...sizeButtons.map((s) => s.button));
-      sizes.style.setProperty('--count', String(sizeButtons.length));
 
       const qtyValue = el('output', { className: 'qty-value' });
       qtyValue.setAttribute('aria-label', 'Quantity');
-      const minus = el('button', { type: 'button', textContent: '−' });
+      const minus = el('button', { type: 'button', innerHTML: icon(ICON_PATHS.minus) });
       minus.setAttribute('aria-label', 'Decrease quantity');
       minus.addEventListener('click', () => {
         qty = Math.max(1, qty - 1);
         update();
       });
-      const plus = el('button', { type: 'button', textContent: '+' });
+      const plus = el('button', { type: 'button', innerHTML: icon(ICON_PATHS.plus) });
       plus.setAttribute('aria-label', 'Increase quantity');
       plus.addEventListener('click', () => {
         qty = Math.min(9, qty + 1);
@@ -119,18 +129,20 @@ function renderMenu() {
       });
 
       const controls = el('div', { className: 'controls' });
-      controls.append(sizes, stepper);
+      controls.append(stepper, add);
 
       const body = el('div', { className: 'pizza-body' });
-      body.append(title, el('p', { textContent: pizza.description }), controls, add);
+      body.append(title, el('p', { textContent: pizza.description }), sizes, controls);
       card.append(image, body);
 
       function update() {
         for (const s of sizeButtons) s.button.setAttribute('aria-pressed', String(s.value === size));
-        sizes.style.setProperty('--index', String(sizeButtons.findIndex((s) => s.value === size)));
         qtyValue.textContent = String(qty);
         minus.disabled = qty === 1;
-        add.textContent = `Add to cart · ${money(pizza.prices[size] * qty)}`;
+        add.replaceChildren(
+          'Add to cart · ',
+          el('span', { className: 'price', textContent: money(pizza.prices[size] * qty) }),
+        );
       }
       update();
       return card;

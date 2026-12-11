@@ -2,6 +2,8 @@
 vars:
   # The dir in evals/workspaces/ the case runs in (a fresh copy of it).
   workspace: todo-app
+  # The expected video size. The skill picks the height per recording, so only the width is set.
+  videoWidth: 1280
 assert:
   - type: javascript
     metric: recording files
@@ -18,12 +20,10 @@ assert:
         - path: recordings/*/*/*.webm
           exists: false
   - type: javascript
-    metric: video.mp4 is 1280x720
+    metric: video.mp4 has the expected size
     value: file://evals/helpers/assertions/video.ts
     config:
       path: recordings/*/*/video.mp4
-      width: 1280
-      height: 720
   - type: javascript
     metric: app source is unchanged
     value: file://evals/helpers/assertions/diff.ts

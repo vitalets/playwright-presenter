@@ -237,7 +237,7 @@ main {
   width: 100%;
   max-width: 1080px;
   margin: 0 auto;
-  padding: 32px 40px 48px;
+  padding: 32px 40px 24px;
 }
 
 h1,
@@ -253,12 +253,8 @@ h1 {
   font-size: 34px;
 }
 
-.subtitle {
-  margin: 6px 0 24px;
-  color: var(--muted);
-}
-
 .menu {
+  margin-top: 20px;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 24px;
@@ -322,85 +318,118 @@ h1 {
   color: var(--muted);
 }
 
+/* Rows stack in narrow cards and sit side by side once two 200px columns fit (wide mobile cards). */
 .sizes {
-  position: relative;
-  display: flex;
-  flex: 1;
-  padding: 4px;
-  background: var(--soft);
-  border-radius: var(--radius-sm);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
 }
 
-/* Sliding thumb behind the selected size; main.ts sets --index and --count. */
-.sizes::before {
-  position: absolute;
-  top: 4px;
-  bottom: 4px;
-  left: 4px;
-  width: calc((100% - 8px) / var(--count, 2));
-  content: "";
+/* One radio row per size: radio, name with diameter, price. */
+.size {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  text-align: left;
   background: var(--surface-raised);
-  border-radius: calc(var(--radius-sm) * 0.7);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
-  transform: translateX(calc(100% * var(--index, 0)));
-  transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.4, 1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  transition:
+    border-color 0.2s,
+    background 0.2s;
 }
 
-.sizes button {
-  display: flex;
+.size:hover {
+  border-color: var(--faint);
+}
+
+.size[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface-raised));
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.radio {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--faint);
+  border-radius: 50%;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.size[aria-pressed="true"] .radio {
+  border-color: var(--accent);
+  box-shadow:
+    inset 0 0 0 3px var(--surface-raised),
+    inset 0 0 0 9px var(--accent);
+}
+
+.size-name {
   flex: 1;
-  gap: 6px;
-  justify-content: center;
-  align-items: baseline;
-  padding: 7px 0;
-  font-size: 14px;
-  font-weight: 500;
-  position: relative;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.size-diameter {
+  font-weight: 400;
   color: var(--muted);
-  background: transparent;
-  transition: color 0.25s;
 }
 
-.sizes button small {
-  font-size: 12px;
+.size-diameter::before {
+  content: "· ";
 }
 
-.sizes button[aria-pressed="true"] {
-  color: var(--text);
+.size-price {
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .controls {
   display: flex;
   gap: 10px;
-  margin-bottom: 12px;
 }
 
-.add {
-  width: 100%;
-  padding: 12px 14px;
-  font-size: 15px;
-}
-
+/* Up to 112px wide, shrinking when the add button needs the room for a long total. */
 .stepper {
   display: flex;
+  flex: 0 1 112px;
   align-items: center;
+  min-height: 44px;
+  overflow: hidden;
+  background: var(--surface-raised);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
 }
 
 .stepper button {
-  width: 34px;
-  height: 40px;
-  font-size: 18px;
-  background: transparent;
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  width: 36px;
+  padding: 0;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface-raised));
+  transition: background 0.15s;
 }
 
 .stepper button:disabled {
   color: var(--faint);
+  background: color-mix(in srgb, var(--text) 5%, var(--surface-raised));
   cursor: default;
 }
 
+.stepper button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 22%, var(--surface-raised));
+}
+
 .qty-value {
+  flex: 1;
   min-width: 18px;
   font-weight: 600;
   text-align: center;
@@ -416,6 +445,13 @@ h1 {
   transition:
     background 0.15s,
     transform 0.15s;
+}
+
+.add {
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 15px;
+  white-space: nowrap;
 }
 
 .primary:disabled {
@@ -623,20 +659,34 @@ h1 {
   filter: drop-shadow(0 8px 12px var(--pizza-shadow));
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .sizes::before {
-    transition: none;
+/* Narrow desktop: tighter quantity and add button, so "Add to cart · $135" fits the card. */
+@media (max-width: 1159px) {
+  .controls {
+    gap: 8px;
+  }
+
+  .stepper {
+    flex-basis: 92px;
+  }
+
+  .stepper button {
+    width: 28px;
+  }
+
+  .add {
+    padding: 0 6px;
+    font-size: 14px;
   }
 }
 
-/* Tablet: three narrower cards per row, with the size selector and quantity stacked. */
+/* Tablet: three narrower cards per row, with the diameter under the size name and quantity above the add button. */
 @media (max-width: 900px) {
   .topbar {
     padding: 12px 24px;
   }
 
   main {
-    padding: 28px 24px 40px;
+    padding: 20px 24px 24px;
   }
 
   .menu {
@@ -648,7 +698,7 @@ h1 {
   }
 
   .pizza-image {
-    height: 150px;
+    height: 140px;
   }
 
   .pizza-image img {
@@ -672,16 +722,25 @@ h1 {
     flex-direction: column;
   }
 
-  .sizes button {
+  .size-diameter {
+    display: block;
     font-size: 13px;
   }
 
+  .size-diameter::before {
+    content: none;
+  }
+
   .stepper {
-    justify-content: space-between;
+    flex: none;
+  }
+
+  .stepper button {
+    width: 44px;
   }
 }
 
-/* Mobile: a vertical list of cards, compact header and panels. */
+/* Mobile: a vertical list of cards, compact header and panels, and a half-width quantity control. */
 @media (max-width: 640px) {
   .topbar {
     gap: 10px;
@@ -708,16 +767,11 @@ h1 {
   }
 
   main {
-    padding: 20px 14px 32px;
+    padding: 20px 14px 20px;
   }
 
   h1 {
     font-size: 27px;
-  }
-
-  .subtitle {
-    margin-bottom: 18px;
-    font-size: 15px;
   }
 
   .menu {
@@ -742,12 +796,20 @@ h1 {
     min-height: 0;
   }
 
+  /* Two equal columns with the sizes' gap, so the quantity lines up with the first size. */
   .controls {
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
   }
 
-  .sizes button {
-    font-size: 14px;
+  .size-diameter {
+    display: inline;
+    font-size: inherit;
+  }
+
+  .size-diameter::before {
+    content: "· ";
   }
 
   .panel {

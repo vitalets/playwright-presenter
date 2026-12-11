@@ -4,7 +4,8 @@
  * Config:
  * - `path`: the video file, relative to the working dir. A `*` stands for one path segment; with several matches, the
  *   newest file is used.
- * - `width`, `height`: the expected size in pixels.
+ *
+ * Vars `videoWidth` and `videoHeight`: the expected size in pixels; an unset one isn't checked.
  *
  * The video must not be empty. Needs `ffprobe` on the PATH.
  */
@@ -15,12 +16,13 @@ import { type AssertionContext, findFile, result } from './helpers.ts';
 
 type Config = {
   path: string;
-  width?: number;
-  height?: number;
 };
 
-export default function video(_output: string, context: AssertionContext<Config>) {
-  const { path, width, height } = context.config;
+type Vars = { videoWidth?: number; videoHeight?: number };
+
+export default function video(_output: string, context: AssertionContext<Config, Vars>) {
+  const { path } = context.config;
+  const { videoWidth: width, videoHeight: height } = context.vars;
   const file = findFile(context.providerResponse.metadata.workingDir, path);
   if (!file) return result(false, `${path} does not exist`);
 
