@@ -23,6 +23,16 @@ Ask the user to approve before running more than one eval, which includes the fu
 filter) and `--repeat`. `npm run evals` opens the results in the browser. The Copilot CLI authenticates with
 `COPILOT_GITHUB_TOKEN`, or else with `gh auth token`.
 
+## Running an eval with a custom prompt
+
+Set `OVERWRITE_EVAL_PROMPT` to run a case with a custom prompt. It replaces the prompt of every case that runs, so
+filter down to one case. The case still sets up the workspace and applies its `patch` and `env`, and its checks still
+run: failures are expected when the prompt asks for something different. The results go to `eval-results/` as usual:
+
+```bash
+OVERWRITE_EVAL_PROMPT='/playwright-presenter …' npm run evals:run -- --filter-pattern 'verify-feature \(success\)'
+```
+
 ## Layout
 
 - `cases/*.yaml`: one scenario per file, as a list of cases (e.g. success and fail) with their prompts and own checks.

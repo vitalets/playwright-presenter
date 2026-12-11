@@ -15,6 +15,7 @@ env:
   SKILL_TARGET: .agents/skills/playwright-presenter
 extensions:
   - file://evals/helpers/copy-skill.ts:copySkill
+  - file://evals/helpers/overwrite-prompt.ts:overwritePrompt
 
 prompts:
   - "{{prompt}}"
