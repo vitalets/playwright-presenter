@@ -113,15 +113,13 @@ and report when they decline. Run its commands one at a time, never in parallel:
 
 **Wait like Playwright's auto-waiting.** Pages keep loading after `goto` and clicks return: lists, counters, menus
 and other data appear seconds later, and until then the page may show an empty state (e.g. "No items found") or a
-spinner. So every step waits for what it needs, up to the presenter's timeout (`page.presenter.options.timeout`,
-20 seconds by default), before you decide it's missing. Right after loading the helpers, make it the page's default
-timeout, so `waitFor`, `waitForEvent` and actions all use it, with no hardcoded values:
-`playwright-cli run-code "async page => { page.setDefaultTimeout(page.presenter.options.timeout) }"`. Then wait for
-the content your plan expects, e.g.
-`playwright-cli run-code "async page => { await page.getByText(/\d+ items?/).filter({ visible: true }).waitFor() }"`,
-then take the `snapshot`. Prefer `.filter({ visible: true })` to a bare `.first()`: the first match may be a hidden
-copy (see "Check every locator" in step 3, "Explore"), and the wait then runs into its timeout. Playwright actions and
-the presenter helpers wait for their element the same way.
+spinner. So every step waits for what it needs before you decide it's missing: wait for the content your plan
+expects with a locator's `waitFor()`, then take the `snapshot`. Playwright actions and the presenter helpers wait for
+their element the same way, all up to the page's default timeout (30 seconds). Keep that default. When one step
+takes longer (e.g. a report that generates for a minute), give the wait for its result its own `{ timeout }`, in
+that step's check, so the next helper finds its element already there. Wait for visible matches,
+`.filter({ visible: true })`, rather than a bare `.first()`: the first match may be a hidden copy (see "Check every
+locator" in step 3, "Explore"), and the wait then runs into its timeout.
 
 **With Playwright MCP** instead of the CLI, the same steps apply: load the helpers by calling
 `browser_run_code_unsafe` with `{ "filename": "<skill-dir>/scripts/presenter.js" }`, then call them with
@@ -143,20 +141,19 @@ playwright-cli run-code --filename <skill-dir>/scripts/presenter.js
   `target="_blank"`, `window.open`) gets its own pointer, and the helpers act there when given its locators (see
   "A page in a new tab"). Loading it twice is safe: the old pointers are removed.
 
-All methods are async and return a short message. Call them with
-`playwright-cli run-code "async page => { … }"` (one line):
+Call the helpers with `playwright-cli run-code "async page => { … }"` (one line), e.g.
+`await page.presenter.highlight(page.getByRole('listitem'), '3 todos, 1 done')`. The first five act on the page: they
+are async and return a short message.
 
-| Method                                                     | Example                                                                                                |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `highlightPageHeading(caption, page?)` selects the heading | `await page.presenter.highlightPageHeading('Todos page')`                                              |
-| `highlight(locator, caption, options?)`                    | `await page.presenter.highlight(page.getByRole('listitem'), '3 todos, 1 done')`                        |
-| … with a wrong value                                       | `await page.presenter.highlight(page.getByText('0 items'), 'Should be 3 items', { style: 'error' })`   |
-| … an element without a box of its own                      | `await page.presenter.highlight(page.locator('.filters'), 'Filters', { area: 'box' })`                 |
-| `click(locator, caption?)` moves, clicks                   | `await page.presenter.click(page.getByRole('button', { name: 'Add' }))`                                |
-| … saying why, before the click                             | `await page.presenter.click(page.getByRole('button', { name: 'Active' }), 'Keep only active todos')`   |
-| `hover(locator, caption?)`                                 | `await page.presenter.hover(page.getByRole('link', { name: 'About' }))`                                |
-| `fill(locator, text, caption?)`                            | `await page.presenter.fill(page.getByPlaceholder('What needs to be done?'), 'Buy milk', 'Add a todo')` |
-| `configure(options)`                                       | `page.presenter.configure({ moveMs: 600, colors: { ripple: '#38bdf8' } })`                             |
+```js
+page.presenter.highlightPageHeading(caption, page?)
+page.presenter.highlight(locator, caption, { style?, area? })
+page.presenter.click(locator, caption?)
+page.presenter.hover(locator, caption?)
+page.presenter.fill(locator, text, caption?)
+page.presenter.scenario(async (step) => { await step(title, action, check?) })
+page.presenter.setOptions(options)
+```
 
 - `highlightPageHeading(caption, page?)` drags a selection over the page's main heading and shows the caption, so
   viewers see which page they're on. Pass the page when it's a new tab.
@@ -173,6 +170,8 @@ All methods are async and return a short message. Call them with
     background (e.g. a card).
 - `click`, `hover` and `fill` do the action, with the pointer moving there first and a ripple on clicks. With a
   caption, they rest the pointer on the element and show the caption next to it, without a selection, then act.
+- `scenario` runs the steps of the video in order and reports them (see point 7 of step 3, "Explore").
+- `setOptions` changes the look and pace, e.g. `{ moveMs: 600, colors: { ripple: '#38bdf8' } }`.
 - `highlight` takes any number of matches; `click`, `hover` and `fill` need exactly 1 visible match. Hidden
   matches (e.g. a mobile copy of a menu) are ignored. All of them throw if nothing visible matches within the
   timeout. The errors say what's wrong:
@@ -296,14 +295,13 @@ for every change.
    `setup.js` in the output dir. Then load the helpers (see "Presenter helpers").
 3. Follow the plan step by step. Look around with `snapshot` and plain Playwright in
    `playwright-cli run-code "async page => { … }"`, then write each step of the video with the helpers and run it
-   right away, with its check, e.g.
-   `playwright-cli run-code "async page => { await page.presenter.click(page.getByRole('button', { name: 'Active' })) }"`.
-   Do every step, including the ones that change data: step 4 ("Record video") runs them again in a new browser
-   session. Debug freely: nothing is recorded. On each page, note how far down the lowest element a step acts on
-   or highlights ends, in page coordinates (`el.getBoundingClientRect().bottom + scrollY`), for point 6.
-4. **Check every locator against the live page**: compare `await loc.count()` with
-   `await loc.filter({ visible: true }).count()`. Pages often render hidden copies of an element (e.g. a mobile
-   and a desktop layout), and a locator that also matches them makes the helpers wait for an invisible element.
+   right away, with its check. Do every step, including the ones that change data: step 4 ("Record video") runs
+   them again in a new browser session. Debug freely: nothing is recorded. On each page, note how far down the
+   lowest element a step acts on or highlights ends, in page coordinates
+   (`el.getBoundingClientRect().bottom + scrollY`), for point 6.
+4. **Check every locator against the live page**: count its matches, and how many of them are visible. Pages
+   often render hidden copies of an element (e.g. a mobile and a desktop layout), and a locator that also matches
+   them makes the helpers wait for an invisible element.
    A locator for an action (click, hover, fill) must match exactly the one visible element to act on; a locator
    for a highlight must match exactly the visible elements that prove the point (e.g. the one counter, or all 3
    todos). Narrow a locator that matches more, e.g. with `.filter({ visible: true })`, a container, an exact name
@@ -311,9 +309,8 @@ for every change.
    change after a reload.
 5. Write a **check** for each step that changes the page (opening it, a click, typing): plain Playwright that
    waits for what the step should show (a text, a value, a count of elements) and throws when it's wrong.
-   Playwright Test's `expect` isn't available in `run-code`, so wait with `waitFor()` (it uses the default timeout
-   set after loading the helpers) and compare values yourself, e.g.
-   `const n = await todos.count(); if (n !== 3) throw new Error('expected 3 todos, got ' + n)`. A check only reads
+   Playwright Test's `expect` isn't available in `run-code`, so wait with `waitFor()`, compare values yourself and
+   throw an `Error` saying what was expected and found, e.g. `expected 3 todos, got 2`. A check only reads
    the page: no clicks, scrolling or navigation. Run each check right after its step and make sure it passes.
 6. **Choose the video size**, so the video doesn't scroll when it doesn't have to: scrolling moves the page under
    the viewer's eyes. Skip this point when the user gave the size. Keep the width (1280, or the width the user
@@ -323,12 +320,13 @@ for every change.
    itself, rounded up to an even number, up to the width (a square). When even a square is too short, the video
    has to scroll: keep 16:9. Then `resize` to the chosen size, `snapshot` the pages again to check the layout
    didn't change with the height (e.g. a layout that fills the window), and update the size in `plan.md`.
-7. Write the **scenario** to `scenario.js` in the output dir: one function expression for `run-code`, with every
-   step as a `step(title, action, check)` call, in order. `action` is the helper call you ran in point 3, with your
-   checked locators, and `check` the check from point 5, for the steps that change the page. The titles say what
-   each step does in plain words, like the steps of the plan. `step` numbers the steps, adds the step's number and
-   title to an error, and the scenario returns the steps that ran with what their helpers returned (e.g.
-   `No heading found.` from `highlightPageHeading`). Start the file with a two-line comment that names, in order, the
+7. Write the **scenario** to `scenario.js` in the output dir: one function expression for `run-code` that passes
+   every step to `page.presenter.scenario()` as a `step(title, action, check?)` call, in order. `action` is the
+   helper call you ran in point 3, with your checked locators, and `check` the check from point 5, for the steps
+   that change the page. The titles say what each step does in plain words, like the steps of the plan. The scenario
+   returns the steps that passed with what their helpers returned (e.g. `No heading found.` from
+   `highlightPageHeading`). A failed step throws an error with its number and title, whether its action or its check
+   failed, and the steps that passed before it. Start the file with a two-line comment that names, in order, the
    `playwright-cli` commands expected to run before this file: `open`, `resize`, `state-load` when signing in,
    `goto`, `run-code (setup.js)` when there is a setup, and `run-code (presenter helpers)`. Only the command names,
    no values (sizes, URLs, file paths): they come from the inputs and the plan. Leave out the video commands (the
@@ -337,69 +335,31 @@ for every change.
    ```js
    // Before the scenario, run the following playwright-cli commands:
    // open, resize, state-load, goto, run-code (presenter helpers).
-   async (page) => {
-     page.setDefaultTimeout(page.presenter.options.timeout);
-     const ran = [];
-     const step = async (title, action, check) => {
-       const name = `Step ${ran.length + 1} (${title})`;
-       let result;
-       try { result = await action(); } catch (e) { e.message = `${name}, action: ${e.message}`; throw e; }
-       try { await check?.(); } catch (e) { e.message = `${name}, check: ${e.message}`; throw e; }
-       ran.push(`${ran.length + 1}. ${title}: ${result}`);
-     };
+   async (page) => page.presenter.scenario(async (step) => {
      const counter = page.getByRole('status').filter({ visible: true });
-     const todos = page.getByRole('listitem').filter({ visible: true });
 
      await step(
        'Show the Todos page',
        () => page.presenter.highlightPageHeading('Todos page'),
-       async () => {
-         await counter.getByText('3 items').waitFor();
-         const n = await todos.count();
-         if (n !== 3) throw new Error('expected 3 todos, got ' + n);
-       },
+       () => counter.getByText('3 items').waitFor(),
      );
      await step('Highlight the counter', () => page.presenter.highlight(counter, '3 todos, 1 done'));
-     const done = todos.filter({ hasText: 'Walk the dog' });
-     await step('Highlight the done todo', () => page.presenter.highlight(done, 'Done already'));
-     await step(
-       'Keep only active todos',
-       () => page.presenter.click(page.getByRole('button', { name: 'Active' }), 'Keep only active todos'),
-       () => counter.getByText('2 active items').waitFor(),
-     );
-     return ran;
-   }
+   })
    ```
 
-   Code outside the steps runs before the first one, so keep it to the default timeout line
-   and locators, which do nothing until used. Don't end the file with `;`: `run-code` rejects that.
+   Code outside the steps runs before the first one, so keep it to locators, which do nothing until used. End the
+   file at the closing `)`, with no `;` after it: `run-code` rejects that.
 8. When the run changed data, write `cleanup.js` and run it (see "Cleanup"), and check that the app shows the data
    the setup expects again.
 
 ### A page in a new tab
 
-When a step opens a new tab, wait for the tab in that step's action, starting before the click, and keep it in a
-variable for the steps that follow:
+When a step opens a new tab, its action starts waiting for the tab (the page's `popup` event) before the click, and
+returns the tab. `step` passes what the action returned to the check, and returns it: keep it in a variable for the
+steps that follow.
 
-```js
-let about;
-await step(
-  'Open the About page',
-  async () => {
-    const opened = page.waitForEvent('popup');
-    const result = await page.presenter.click(aboutLink, 'Open the About page');
-    about = await opened;
-    about.setDefaultTimeout(page.presenter.options.timeout);
-    return result;
-  },
-  () => about.getByRole('heading', { name: 'About Todos' }).filter({ visible: true }).waitFor(),
-);
-await step('Show the About page', () => page.presenter.highlightPageHeading('About page', about));
-await step('Highlight the version', () => page.presenter.highlight(about.getByText('1.4.0'), 'Current version'));
-```
-
-- Keep everything in one scenario file. Call the helpers through `page.presenter`, with locators from the new tab
-  (`about.getBy…`), and pass the tab to `highlightPageHeading`.
+- Keep everything in one scenario file. Call the helpers through `page.presenter`, with locators from the new tab,
+  and pass the tab to `highlightPageHeading`.
 - While exploring, `tab-list` and `tab-select <n>` switch the tab that `run-code` and `snapshot` see: after
   `tab-select 1`, `page` in `run-code` is the new tab, and `page.presenter` works there too.
 - Once the video moves to a new tab, it stays there: don't close the tab or go back to an earlier one. Each tab
@@ -477,8 +437,8 @@ Each recording is an **attempt**; make at most as many as the attempts input say
    that with high density). Without `--size`, the video is shrunk to fit 800×800 and small text gets blurry. Always
    record, even when exploring found the feature broken or the page didn't load: then the video shows that state.
 3. Runs the whole scenario in one call, `playwright-cli run-code --filename <scenario path>`, so the video has no
-   pauses between steps. It returns the steps that ran, or an error naming the step that failed and whether its
-   action or its check did.
+   pauses between steps. It returns the steps that passed, or an error naming the step that failed, whether its
+   action or its check did, and the steps that passed before it.
 4. Runs `playwright-cli video-stop`, then checks that the video file exists. Each tab the scenario opened has its
    own video next to it: the first tab records to `video.webm`, and the tabs it opens to `video-1.webm`,
    `video-2.webm`, … in the order they opened. Leave them there for step 5 ("Trim the video and convert it"), and

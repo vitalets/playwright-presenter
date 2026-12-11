@@ -171,19 +171,19 @@ export class PresenterPage {
   /**
    * Playwright's actions auto-wait for their element, but `locator.all()` and `locator.count()` return what is there
    * right away. On content that is still loading (e.g. a list after `goto`, a menu after a click) they would find
-   * nothing and fail at once, so the helpers first wait for a visible match like Playwright's actions do. Only
-   * visible matches count, so a hidden responsive duplicate matched first doesn't cost a timeout.
+   * nothing and fail at once, so the helpers first wait for a visible match like Playwright's actions do, up to the
+   * page's default timeout. Only visible matches count, so a hidden responsive duplicate matched first doesn't cost a
+   * timeout.
    */
   async #visibleMatches(method: string, locator: Locator): Promise<Locator> {
-    const { timeout } = this.options;
     const visible = locator.filter({ visible: true });
     try {
-      await visible.first().waitFor({ state: 'visible', timeout });
+      await visible.first().waitFor({ state: 'visible' });
     } catch (error) {
       if (this.page.isClosed()) throw error;
       const hidden = await locator.count().catch(() => 0);
       throw new Error(
-        `${method}: no visible element matches ${locator.toString()} after ${timeout / 1000}s` +
+        `${method}: no visible element matches ${locator.toString()}` +
           (hidden ? ` (${plural(hidden, 'hidden match')})` : ''),
         { cause: error },
       );

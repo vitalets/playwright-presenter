@@ -95,7 +95,9 @@ function buildInstalledMessage(): string {
     'click(locator, caption)',
     'hover(locator, caption)',
     'fill(locator, text, caption)',
-    'configure(options)',
+    'scenario(async (step) => { await step(title, action, check) })',
+    'setOptions(options)',
+    'getOptions()',
   ];
   return `Installed page.presenter: ${helpers.join(', ')}.`;
 }

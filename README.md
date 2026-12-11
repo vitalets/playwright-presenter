@@ -200,15 +200,41 @@ Moves the pointer to the element, shows the caption, if any, and hovers, e.g. to
 Clicks the field like `click`, clears it, then types the text key by key, so viewers watch it being typed. Without a
 recording, it's a plain instant `fill()`, so the test stays fast.
 
-### `configure(options)`
+### `scenario(body)`
+
+Runs a scenario as numbered steps, so a failure says which step broke. `body` gets a `step(title, action, check?)`
+function that runs the action, then the check that waits for what the step should show, and returns what the action
+returned (e.g. a tab it opened); the check gets it too.
+
+```ts
+const steps = await presenter.scenario(async (step) => {
+  await step('Show the Todos page', () => presenter.highlightPageHeading('Todos page'));
+  await step(
+    'Keep only active todos',
+    () => presenter.click(page.getByRole('button', { name: 'Active' })),
+    () => page.getByText('2 active items').waitFor(),
+  );
+});
+/*
+ [
+   '1. Show the Todos page: Highlighted 1 element(s).',
+   '2. Keep only active todos: Clicked.'
+ ]
+*/
+```
+
+It returns the steps that passed, each with its action's message. A failed step throws an error with its number and
+title, whether its action or its check failed, and the steps that passed before it, e.g.
+`Step 2 (Keep only active todos), check: Timeout 30000ms exceeded.`
+
+### `setOptions(options)`
 
 Changes [options](#options) after creation. When using playwright-cli, it's the only way to set options: the bundle
 creates the presenter, and `run-code --filename` can't pass it arguments.
 
-### `options`
+### `getOptions()`
 
-The current [options](#options) with defaults applied, read-only. Handy to reuse `timeout` as Playwright's default:
-`page.setDefaultTimeout(presenter.options.timeout)`.
+Returns the current [options](#options) with defaults applied.
 
 ### `dispose()`
 
@@ -216,8 +242,9 @@ Removes the pointers and overlays, and stops following new pages.
 
 ### Matching
 
-Helpers wait up to `timeout` for a visible match and ignore hidden ones. `highlight` accepts several matches;
-`click`, `hover` and `fill` need exactly one.
+Helpers wait for a visible match like Playwright's actions do, up to the page's default timeout (see
+[`page.setDefaultTimeout()`](https://playwright.dev/docs/api/class-page#page-set-default-timeout)), and ignore hidden
+ones. `highlight` accepts several matches; `click`, `hover` and `fill` need exactly one.
 
 ## Options
 
@@ -227,7 +254,6 @@ Helpers wait up to `timeout` for a visible match and ignore hidden ones. `highli
 | `font`         | system sans-serif           | Fallback caption font, used after the page's own font.                                                                                                           |
 | `moveMs`       | `800`                       | Pointer move duration.                                                                                                                                           |
 | `fadeMs`       | `450`                       | Fade in/out duration.                                                                                                                                            |
-| `timeout`      | `20000`                     | How long helpers wait for a visible match.                                                                                                                       |
 | `startPauseMs` | `500`                       | Pause before the first helper on a page, so viewers see the page first.                                                                                          |
 | `enabled`      | `'auto'`                    | `'auto'`: visuals on pages that record a video (`page.video()`). `false`: helpers only perform the actions. `true`: always, e.g. with `page.screencast.start()`. |
 

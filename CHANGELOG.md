@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+- Add `scenario()`: runs a scenario as numbered steps and reports the steps that passed or the one that failed.
+- Remove the `timeout` option: helpers wait for a visible match up to the page's default timeout
+  (`page.setDefaultTimeout()`).
+- Rename `configure()` to `setOptions()`, and replace the `options` getter with `getOptions()`.
+
 ## [0.1.3] - 2026-12-02
 
 ## [0.1.2] - 2026-12-01

@@ -16,8 +16,6 @@ export type PresenterOptions = {
   moveMs?: number;
   /** Fade in/out duration, ms. Default 450. */
   fadeMs?: number;
-  /** How long helpers wait for a visible match, ms. Default 20000. */
-  timeout?: number;
   /** Pause before the first helper call, ms, so viewers see the page first. Default 500. */
   startPauseMs?: number;
   /**
@@ -37,7 +35,6 @@ export type PresenterOptionsResolved = {
   font: string;
   moveMs: number;
   fadeMs: number;
-  timeout: number;
   startPauseMs: number;
   enabled: boolean | 'auto';
 };
@@ -55,7 +52,6 @@ export const DEFAULTS: PresenterOptionsResolved = {
   font: DEFAULT_FONT,
   moveMs: 800,
   fadeMs: 450,
-  timeout: 20000,
   startPauseMs: 500,
   enabled: 'auto',
 };

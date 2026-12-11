@@ -7,7 +7,8 @@ test('ignores hidden duplicates without waiting for the timeout, and returns the
 }) => {
   await open('duplicates');
   const timeout = 10_000;
-  const presenter = new Presenter(page.context(), { timeout, startPauseMs: 0, enabled: true });
+  page.setDefaultTimeout(timeout);
+  const presenter = new Presenter(page.context(), { startPauseMs: 0, enabled: true });
   const start = Date.now();
   expect(await presenter.highlight(page.locator('.item'))).toBe('Highlighted 2 element(s).');
   expect(Date.now() - start).toBeLessThan(timeout);
@@ -19,9 +20,10 @@ test('fails when no element is visible, and counts the hidden matches', async ({
   await page.locator('.desktop').evaluateAll((els) => {
     for (const el of els) el.remove();
   });
-  const presenter = new Presenter(page.context(), { timeout: 500, enabled: true });
+  page.setDefaultTimeout(500);
+  const presenter = new Presenter(page.context(), { enabled: true });
   await expect(presenter.highlight(page.locator('.item'))).rejects.toThrow(
-    "highlight: no visible element matches locator('.item') after 0.5s (2 hidden matches)",
+    "highlight: no visible element matches locator('.item') (2 hidden matches)",
   );
   await presenter.dispose();
 });

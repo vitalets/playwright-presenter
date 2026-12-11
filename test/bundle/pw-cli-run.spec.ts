@@ -30,7 +30,7 @@ test('runs the bundle with playwright cli run-code', { timeout: 60_000 }, async 
     assert.match(installed, /^Installed page\.presenter: /);
     const count = await cli.runCode(`async (page) => {
       const p = page.presenter;
-      p.configure({ startPauseMs: 0, moveMs: 0, fadeMs: 0 });
+      p.setOptions({ startPauseMs: 0, moveMs: 0, fadeMs: 0 });
       await p.highlightPageHeading('Todos page');
       await p.highlight(page.locator('.card'), 'Three todos');
       await p.hover(page.getByRole('heading', { level: 1 }), 'Heading');
@@ -38,6 +38,19 @@ test('runs the bundle with playwright cli run-code', { timeout: 60_000 }, async 
       return await page.locator('#count').textContent();
     }`);
     assert.equal(count, '1');
+
+    const hover = `() => page.presenter.hover(page.getByRole('heading', { level: 1 }))`;
+    const steps = await cli.runCode(`async (page) => page.presenter.scenario(async (step) => {
+      await step('Point at the heading', ${hover});
+    })`);
+    assert.deepEqual(steps, ['1. Point at the heading: Hovered.']);
+    await assert.rejects(
+      cli.runCode(`async (page) => page.presenter.scenario(async (step) => {
+        await step('Point at the heading', ${hover});
+        await step('Mark as done', async () => {}, async () => { throw new Error('expected 2 done, got 1'); });
+      })`),
+      /Error: Step 2 \(Mark as done\), check: expected 2 done, got 1\nPassed steps:\n1\. Point at the heading: Hovered\./,
+    );
 
     // Loading the file again replaces the presenter.
     await cli.runCode('async (page) => { page.previous = page.presenter; }');

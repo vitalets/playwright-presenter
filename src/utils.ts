@@ -10,6 +10,15 @@ export function escapeHtml(text: string): string {
   return text.replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c] ?? c);
 }
 
+/**
+ * Returns the message of a thrown value. It checks for a `message` rather than `instanceof Error`: an error from
+ * another realm (e.g. each `run-code` call's own `vm` context) isn't an instance of this realm's `Error`.
+ */
+export function getErrorMessage(error: unknown): string {
+  const message = (error as { message?: unknown } | null)?.message;
+  return typeof message === 'string' ? message : String(error);
+}
+
 /** Removes the overlay, if any. Failures are ignored: the page may have closed. */
 export async function disposeOverlay(overlay: Overlay | null): Promise<void> {
   if (overlay) await overlay.dispose().catch(() => {});

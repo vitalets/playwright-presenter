@@ -20,6 +20,8 @@ Problems found with it:
 - **Scenario:** `scenario.js`, a single function expression for `run-code`, in the output dir. Each step is a
   `step(title, action, check)` call. `step` numbers the steps, prefixes errors with `Step N (title), action|check:`,
   and the script returns the steps that ran with what their helpers returned (e.g. `No heading found.`).
+  (Changed from a `step` function written out in every `scenario.js`: it's now `page.presenter.scenario()`, so the
+  agent can't get it wrong and the skill doesn't carry its code.)
 - **Header comment:** one line naming, in order, the `playwright-cli` commands expected to run before the file
   (open, resize, state-load, goto, run-code for `setup.js` and for the helpers), without values: sizes, URLs and
   paths change between machines and come from the inputs and the plan. Not the video commands: the file may also

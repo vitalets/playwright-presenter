@@ -2,10 +2,12 @@ import type { BrowserContext, Locator, Page } from 'playwright-core';
 import type { HighlightOptions } from './highlight.js';
 import { DEFAULTS, type PresenterOptions, type PresenterOptionsResolved, resolveOptions } from './options.js';
 import { PresenterPage } from './presenter-page.js';
+import { runScenario, type StepFn } from './scenario.js';
 import type { Point } from './types.js';
 
 export type { HighlightOptions } from './highlight.js';
 export type { PresenterOptions } from './options.js';
+export type { StepFn } from './scenario.js';
 
 /**
  * A presenter for the pages of the browser context: the open ones and those opened later (e.g. a link to a new tab).
@@ -29,11 +31,6 @@ export class Presenter {
     this.#options = resolveOptions(DEFAULTS, options);
     context.on('page', this.#onPage);
     for (const page of context.pages()) this.#addPage(page);
-  }
-
-  /** The current options with defaults applied, e.g. `timeout` to pass to `page.setDefaultTimeout()`. */
-  get options(): Readonly<PresenterOptionsResolved> {
-    return this.#options;
   }
 
   /**
@@ -72,12 +69,27 @@ export class Presenter {
   }
 
   /**
+   * Runs a scenario as numbered steps: `step(title, action, check?)` runs the action, then the check that waits for
+   * what the step should show, and returns what the action returned; the check gets it too. Returns the steps that
+   * passed, each with its action's message. A failed step throws an error with its number and title, whether its
+   * action or its check failed, and the steps that passed before it.
+   */
+  async scenario(body: (step: StepFn) => Promise<void>): Promise<string[]> {
+    return await runScenario(body);
+  }
+
+  /**
    * Changes options after creation. When using playwright-cli, it's the only way to set them: `run-code --filename`
    * can't pass arguments to the bundle.
    */
-  configure(options: PresenterOptions): void {
+  setOptions(options: PresenterOptions): void {
     this.#options = resolveOptions(this.#options, options);
     for (const presenterPage of this.#pages.values()) presenterPage.setOptions(this.#options);
+  }
+
+  /** Returns the current options with defaults applied. */
+  getOptions(): Readonly<PresenterOptionsResolved> {
+    return this.#options;
   }
 
   /** Removes the pointers and any pending overlays, and stops following new pages. */
