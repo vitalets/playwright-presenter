@@ -7,34 +7,60 @@ import { scrollTo } from './scrolling.js';
 import type { Overlay, Point } from './types.js';
 import { disposeOverlay } from './utils.js';
 
-/** Fingertip of the hand, relative to the top left corner of the SVG. */
-export const HAND_HOTSPOT = [12, 3] as const;
+/** Fingertip of the hand in the SVG's 24×24 viewBox. */
+const FINGERTIP = [10, 2.5] as const;
+
+/** Time from the start of a click until the pressing hand is at its lowest, ms: the moment the ripple and click start. */
+export const PRESS_DOWN_MS = 200;
+
+/** Duration of the whole press, down and back up, ms. */
+const PRESS_MS = 450;
 
 /**
- * Pointing-hand cursor, drawn here so it needs no icon library. Playwright's overlay stylesheet collapses every `svg`
- * to zero height, so it needs an inline `position:static; width; height`.
+ * Pointing-hand cursor, `size` px wide, drawn here so it needs no icon library. It's an SVG, so any size stays sharp.
+ * Playwright's overlay stylesheet collapses every `svg` to zero height, so it needs an inline `position:static; width;
+ * height`.
  */
-export const HAND_SVG =
-  '<svg style="position:static; width:30px; height:30px; overflow:visible" viewBox="0 0 24 24" fill="white" stroke="black" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 4a1.5 1.5 0 0 1 3 0v6.3a1.5 1.5 0 0 1 3 .2a1.5 1.5 0 0 1 3 .3a1.5 1.5 0 0 1 3 .5V16c0 3.5-2.5 6-6 6h-2.2c-1.9 0-3.2-.7-4.4-1.9L3.9 16.1a1.4 1.4 0 0 1 2-2L8.5 16.5Z"/><path d="M11.5 10.3V13M14.5 10.5V13M17.5 10.8V13"/></svg>';
-
-/** The hand pointer with its fingertip at (x, y), with an optional CSS `animation` declaration. */
-export function cursorHtml(x: number, y: number, animation = ''): string {
-  return `<div style="position:absolute; left:${x - HAND_HOTSPOT[0]}px; top:${y - HAND_HOTSPOT[1]}px; ${animation}">${HAND_SVG}</div>`;
+function handSvg(size: number): string {
+  return `<svg style="position:static; width:${size}px; height:${size}px; overflow:visible" viewBox="0 0 24 24" fill="white" stroke="black" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 4a1.5 1.5 0 0 1 3 0v6.3a1.5 1.5 0 0 1 3 .2a1.5 1.5 0 0 1 3 .3a1.5 1.5 0 0 1 3 .5V16c0 3.5-2.5 6-6 6h-2.2c-1.9 0-3.2-.7-4.4-1.9L3.9 16.1a1.4 1.4 0 0 1 2-2L8.5 16.5Z"/><path d="M11.5 10.3V13M14.5 10.5V13M17.5 10.8V13"/></svg>`;
 }
 
-/** The hand moving from `from` to `to` over `ms`, with ease-in-out timing. */
-export function moveHtml(id: string, from: Point, to: Point, ms: number): string {
+/**
+ * The hand pointer, `size` px wide, with its fingertip at (x, y), with an optional CSS `animation` declaration.
+ * Transforms are centered on the fingertip, so a scaling animation keeps it in place.
+ */
+export function cursorHtml(x: number, y: number, size: number, animation = ''): string {
+  const hx = (FINGERTIP[0] * size) / 24;
+  const hy = (FINGERTIP[1] * size) / 24;
+  return `<div style="position:absolute; left:${x - hx}px; top:${y - hy}px; transform-origin:${hx}px ${hy}px; ${animation}">${handSvg(size)}</div>`;
+}
+
+/**
+ * The hand clicking at (x, y): it gently shrinks toward the fingertip and eases back, and when it's at its lowest
+ * (`PRESS_DOWN_MS`), a ripple starts around the fingertip.
+ */
+export function clickHtml(id: string, x: number, y: number, size: number, color: string): string {
+  const down = ((PRESS_DOWN_MS / PRESS_MS) * 100).toFixed(1);
   return (
-    `<style>@keyframes ${id} { from { transform: translate(${from.x - to.x}px, ${from.y - to.y}px); } to { transform: none; } }</style>` +
-    cursorHtml(to.x, to.y, `animation: ${id} ${ms}ms cubic-bezier(.5, 0, .3, 1) both;`)
+    `<style>@keyframes ${id}-press { ${down}% { transform: scale(.9); } }</style>` +
+    cursorHtml(x, y, size, `animation: ${id}-press ${PRESS_MS}ms ease-in-out;`) +
+    rippleHtml(`${id}-ripple`, x, y, color, PRESS_DOWN_MS)
   );
 }
 
-/** A ripple growing and fading out around (x, y) over 800ms. */
-export function rippleHtml(id: string, x: number, y: number, color: string): string {
+/** A ripple growing and fading out around (x, y) over 800ms, after `delayMs`. It's invisible before and after. */
+function rippleHtml(id: string, x: number, y: number, color: string, delayMs: number): string {
   return (
     `<style>@keyframes ${id} { from { transform: scale(.2); opacity: .9; } to { transform: scale(1); opacity: 0; } }</style>` +
-    `<div style="position:absolute; left:${x - 28}px; top:${y - 28}px; width:56px; height:56px; border-radius:50%; background:${color}; animation:${id} 800ms ease-out both"></div>`
+    `<div style="position:absolute; left:${x - 28}px; top:${y - 28}px; width:56px; height:56px; border-radius:50%; background:${color}; opacity:0; animation:${id} 800ms ease-out ${delayMs}ms forwards"></div>`
+  );
+}
+
+/** The hand moving from `from` to `to` over `ms`, with ease-in-out timing. */
+export function moveHtml(id: string, from: Point, to: Point, size: number, ms: number): string {
+  return (
+    `<style>@keyframes ${id} { from { transform: translate(${from.x - to.x}px, ${from.y - to.y}px); } to { transform: none; } }</style>` +
+    cursorHtml(to.x, to.y, size, `animation: ${id} ${ms}ms cubic-bezier(.5, 0, .3, 1) both;`)
   );
 }
 
@@ -64,7 +90,7 @@ export class Cursor {
     const { width, height } = await presenterPage.viewport();
     if (at) this.#setPosition(Math.min(Math.max(at.x, 0), width), Math.min(Math.max(at.y, 0), height));
     else this.#setPosition(width / 2, height / 2);
-    this.#overlay = await presenterPage.show(cursorHtml(this.#x, this.#y));
+    this.#overlay = await presenterPage.show(cursorHtml(this.#x, this.#y, presenterPage.options.cursorSize));
   }
 
   /** Removes the pointer from the screen; the next `show()` brings it back. */
@@ -77,7 +103,8 @@ export class Cursor {
   /** Draws the pointer at (x, y) right away, replacing the one on screen, if any. */
   async drawAt(x: number, y: number): Promise<void> {
     const previous = this.#overlay;
-    this.#overlay = await this.#presenterPage.show(cursorHtml(x, y));
+    const presenterPage = this.#presenterPage;
+    this.#overlay = await presenterPage.show(cursorHtml(x, y, presenterPage.options.cursorSize));
     this.#setPosition(x, y);
     await disposeOverlay(previous);
   }
@@ -87,10 +114,12 @@ export class Cursor {
     const { options } = presenterPage;
     await this.show();
     const from = { x: this.#x, y: this.#y };
-    const moving = await presenterPage.show(moveHtml(presenterPage.nextId('move'), from, { x, y }, options.moveMs));
+    const moving = await presenterPage.show(
+      moveHtml(presenterPage.nextId('move'), from, { x, y }, options.cursorSize, options.moveMs),
+    );
     await disposeOverlay(this.#overlay);
     await presenterPage.wait(options.moveMs);
-    this.#overlay = await presenterPage.show(cursorHtml(x, y));
+    this.#overlay = await presenterPage.show(cursorHtml(x, y, options.cursorSize));
     await disposeOverlay(moving);
     this.#setPosition(x, y);
   }
@@ -101,11 +130,14 @@ export class Cursor {
     await this.show();
     await presenterPage.pauseAtStart();
     await this.#pointAt(visible, 'click', caption);
-    const ripple = await presenterPage.show(
-      rippleHtml(presenterPage.nextId('ripple'), this.#x, this.#y, options.ripple ?? options.highlight.caption),
+    // The ripple is part of the pointer's overlay, so it starts in sync with the press; it's invisible once it ends.
+    const color = options.ripple ?? options.highlight.caption;
+    const previous = this.#overlay;
+    this.#overlay = await presenterPage.show(
+      clickHtml(presenterPage.nextId('click'), this.#x, this.#y, options.cursorSize, color),
     );
-    presenterPage.removeAfter(ripple, 850);
-    await presenterPage.wait(200);
+    await disposeOverlay(previous);
+    await presenterPage.wait(PRESS_DOWN_MS);
     await visible.click();
     await presenterPage.wait(900);
     return 'Clicked.';

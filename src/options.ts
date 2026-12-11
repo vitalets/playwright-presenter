@@ -12,6 +12,8 @@ export type PresenterOptions = {
   };
   /** Font stack for captions, appended after the page's own body font. */
   font?: string;
+  /** Hand pointer size, px. Default 40. */
+  cursorSize?: number;
   /** Pointer move duration, ms. Default 800. */
   moveMs?: number;
   /** Fade in/out duration, ms. Default 450. */
@@ -33,6 +35,7 @@ export type PresenterOptionsResolved = {
   error: Palette;
   ripple: string | undefined;
   font: string;
+  cursorSize: number;
   moveMs: number;
   fadeMs: number;
   startPauseMs: number;
@@ -50,6 +53,7 @@ export const DEFAULTS: PresenterOptionsResolved = {
   error: { caption: '#f87171', fill: 'rgba(248, 113, 113, .38)' },
   ripple: undefined,
   font: DEFAULT_FONT,
+  cursorSize: 40,
   moveMs: 800,
   fadeMs: 450,
   startPauseMs: 500,

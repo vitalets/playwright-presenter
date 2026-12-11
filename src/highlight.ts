@@ -90,6 +90,7 @@ export function dragHtml(
   fadeDelay: number,
   fadeMs: number,
   palette: Palette,
+  cursorSize: number,
 ): string {
   const last = steps.at(-1);
   if (!last) throw new Error('dragHtml needs at least one animation step');
@@ -101,7 +102,7 @@ export function dragHtml(
     `@keyframes ${id}-hand { ${frames((st) => `transform:translate(${st.x - end.x}px, ${st.y - end.y}px);`)} }` +
     `@keyframes ${id}-out { to { opacity: 0; } }</style>` +
     `<div style="position:absolute; left:${area.x}px; background:${palette.fill}; border-radius:4px; animation:${id}-rect ${ms}ms linear both, ${id}-out ${fadeMs}ms ${fadeDelay}ms both"></div>` +
-    cursorHtml(end.x, end.y, `animation:${id}-hand ${ms}ms linear both;`)
+    cursorHtml(end.x, end.y, cursorSize, `animation:${id}-hand ${ms}ms linear both;`)
   );
 }
 
@@ -195,7 +196,7 @@ async function dragSelect(
   const end = dragState(1, context);
   const fadeDelay = ms + Math.max(0, fadeOutAfter - options.fadeMs);
   const drag = presenterPage.show(
-    dragHtml(presenterPage.nextId('drag'), area, steps, ms, fadeDelay, options.fadeMs, colors),
+    dragHtml(presenterPage.nextId('drag'), area, steps, ms, fadeDelay, options.fadeMs, colors, options.cursorSize),
   );
   const scrolling =
     end.scroll > scroll0

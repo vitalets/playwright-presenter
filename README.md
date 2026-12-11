@@ -67,6 +67,7 @@ Everything except the request is optional; the agent infers the rest from your p
 | Size limit   | None. Give it in MB to fit an attachment limit.                                                                            |
 | Video format | MP4 (`webm` also supported)                                                                                                |
 | Attempts     | 3                                                                                                                          |
+| Cursor size  | 40 px                                                                                                                      |
 
 Example prompt with inputs:
 
@@ -252,6 +253,7 @@ ones. `highlight` accepts several matches; `click`, `hover` and `fill` need exac
 | -------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `colors`       | yellow highlight, red error | `{ highlight?: { caption, fill }, error?: { caption, fill }, ripple? }`                                                                                          |
 | `font`         | system sans-serif           | Fallback caption font, used after the page's own font.                                                                                                           |
+| `cursorSize`   | `40`                        | Hand pointer size, px.                                                                                                                                           |
 | `moveMs`       | `800`                       | Pointer move duration.                                                                                                                                           |
 | `fadeMs`       | `450`                       | Fade in/out duration.                                                                                                                                            |
 | `startPauseMs` | `500`                       | Pause before the first helper on a page, so viewers see the page first.                                                                                          |

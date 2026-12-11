@@ -8,6 +8,8 @@
 - Remove the `timeout` option: helpers wait for a visible match up to the page's default timeout
   (`page.setDefaultTimeout()`).
 - Rename `configure()` to `setOptions()`, and replace the `options` getter with `getOptions()`.
+- Make the cursor a bit bigger, and animate a press on click, with the ripple starting when the press bottoms out.
+- Add the `cursorSize` option (default 40 px), and a matching skill input.
 
 ## [0.1.3] - 2026-12-02
 

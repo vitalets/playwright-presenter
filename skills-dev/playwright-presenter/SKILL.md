@@ -53,6 +53,7 @@ The caller may pass any of these explicitly; infer the rest. Explicit inputs alw
 | Size limit   | None. Given as MB, passed to the trim script (step 5, "Trim the video and convert it").                                                                                                                                                                   |
 | Video format | MP4, which plays nearly everywhere (e.g. Jira previews it, not WebM). Given as `mp4` or `webm`, passed to the trim script (step 5, "Trim the video and convert it").                                                                                      |
 | Attempts     | 3: how many times step 4 ("Record video") may record the scenario, the first time included.                                                                                                                                                               |
+| Cursor size  | 40 (px), the presenter's default. Given as px, `scenario.js` sets it before its steps: `async (page) => { page.presenter.setOptions({ cursorSize: 48 }); return page.presenter.scenario(…); }`.                                                           |
 
 Never create or edit `.gitignore` yourself. When you use the default `recordings/` and it didn't exist before this
 run, check whether it's inside a Git repository (`git rev-parse --show-toplevel`); if it is and Git doesn't
@@ -171,7 +172,7 @@ page.presenter.setOptions(options)
 - `click`, `hover` and `fill` do the action, with the pointer moving there first and a ripple on clicks. With a
   caption, they rest the pointer on the element and show the caption next to it, without a selection, then act.
 - `scenario` runs the steps of the video in order and reports them (see point 7 of step 3, "Explore").
-- `setOptions` changes the look and pace, e.g. `{ moveMs: 600, colors: { ripple: '#38bdf8' } }`.
+- `setOptions` changes the look and pace, e.g. `{ moveMs: 600, cursorSize: 48, colors: { ripple: '#38bdf8' } }`.
 - `highlight` takes any number of matches; `click`, `hover` and `fill` need exactly 1 visible match. Hidden
   matches (e.g. a mobile copy of a menu) are ignored. All of them throw if nothing visible matches within the
   timeout. The errors say what's wrong:
