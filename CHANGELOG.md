@@ -10,6 +10,8 @@
 - Rename `configure()` to `setOptions()`, and replace the `options` getter with `getOptions()`.
 - Make the cursor a bit bigger, and animate a press on click, with the ripple starting when the press bottoms out.
 - Add the `cursorSize` option (default 40 px), and a matching skill input.
+- Fade every video out at the end, dimming its last frame halfway to black, and repeat that frame when the
+  recording ends too soon for it.
 
 ## [0.1.3] - 2026-12-02
 

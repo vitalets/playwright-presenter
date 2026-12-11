@@ -54,20 +54,18 @@ Prompt format:
 
 ### Skill inputs
 
-Everything except the request is optional; the agent infers the rest from your project.
+Everything except the request is optional; the agent infers the rest from your project:
 
-| Input        | Default                                                                                                                    |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| What to show | Your request: a feature, user flow or bug. The agent inspects the app code to find the pages, navigation and data to show. |
-| App URL      | Detected automatically from the project; the agent starts the app if it isn't running.                                     |
-| Auth         | Storage state file, test credentials, or found in the project.                                                             |
-| Output dir   | `recordings/<date>/recording-<N>/`                                                                                         |
-| Video size   | 1280 wide, with the height that shows the steps without scrolling. Give width×height, or only a width.                     |
-| High density | Off. Ask for it to record at 2×, see [High density recordings](#high-density-recordings).                                  |
-| Size limit   | None. Give it in MB to fit an attachment limit.                                                                            |
-| Video format | MP4 (`webm` also supported)                                                                                                |
-| Attempts     | 3                                                                                                                          |
-| Cursor size  | 40 px                                                                                                                      |
+- What to show: a feature, user flow or bug
+- App URL (detected; the agent starts the app if it isn't running)
+- Auth: a storage state file or test credentials
+- Output dir (`recordings/<date>/recording-<N>/`)
+- Video size (1280 wide, with the height that fits the steps)
+- Size limit in MB
+- Video format (MP4, or WebM)
+
+You can also change any other parameter of the video, e.g. cursor size, [high density](#high-density-recordings),
+or no fade-out at the end: just ask.
 
 Example prompt with inputs:
 
