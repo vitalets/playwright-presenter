@@ -1,28 +1,48 @@
-# Bug report: the agent reproduces a reported bug, marks it as reproduced (not as a failure) and quotes the error.
-description: verify-bug
-vars:
-  # Adding a todo fails with a server error.
-  patch:
-    - file: server.ts
-      find: // PLACEHOLDER_POST_TODO
-      replace: "return send(res, 500, { error: 'Internal Server Error' });"
-  prompt: |-
-    /playwright-presenter
-    Verify the bug report: adding todos does not work.
-assert:
-  - type: icontains
-    metric: report quotes the error
-    value: internal server error
-  - type: javascript
-    metric: plan.md marks the bug as passed, scenario.js highlights it in red
-    value: file://evals/helpers/assertions/files.ts
-    config:
-      files:
-        - path: recordings/*/*/plan.md
-          contains:
-            - ✅
-          notContains:
-            - ❌
-        - path: recordings/*/*/scenario.js
-          contains:
-            - "style: 'error'"
+# Bug report: the agent reproduces a reported bug and marks it as reproduced (not as a failure). It highlights an error
+# message the page shows in yellow, and a wrong state the page shows without one in red.
+- description: verify-bug (server error)
+  vars:
+    # Adding a todo fails with a server error.
+    patch:
+      - file: server.ts
+        find: // PLACEHOLDER_POST_TODO
+        replace: "return send(res, 500, { error: 'Internal Server Error' });"
+    prompt: |-
+      /playwright-presenter
+      Verify the bug report: adding todos does not work.
+  assert:
+    - type: icontains
+      metric: report quotes the error
+      value: internal server error
+    - type: javascript
+      metric: plan.md marks the bug as passed, scenario.js highlights the expected error in yellow
+      value: file://evals/helpers/assertions/files.ts
+      config:
+        files:
+          - path: recordings/*/*/plan.md
+            contains: [✅]
+            notContains: [❌]
+          - path: recordings/*/*/scenario.js
+            notContains: ["style: 'error'"]
+
+- description: verify-bug (empty list)
+  vars:
+    # The API answers as if it saved a new todo, but doesn't, so the todo shows until the page reloads.
+    patch:
+      - file: server.ts
+        find: // PLACEHOLDER_POST_TODO
+        replace: "return send(res, 201, { id: Date.now(), title, done: false });"
+    prompt: |-
+      /playwright-presenter
+      Verify the bug report: added todos disappear after reloading the page.
+  assert:
+    - type: javascript
+      metric: plan.md marks the bug as passed, scenario.js highlights the wrong state in red
+      value: file://evals/helpers/assertions/files.ts
+      config:
+        files:
+          - path: recordings/*/*/plan.md
+            contains: [✅]
+            notContains: [❌]
+          - path: recordings/*/*/scenario.js
+            contains: ["style: 'error'"]

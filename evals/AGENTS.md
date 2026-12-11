@@ -48,6 +48,11 @@ After each call, `helpers/copilot-provider.ts` copies the recording's `plan.md`,
 `cleanup.js` and `video.mp4` to `eval-results/run-<N>/<case description>/` (gitignored), a new `N` per eval run. Never
 delete old results: the user clears them by hand.
 
+## Writing cases
+
+Write a single string in `contains` or `notContains` inline, e.g. `notContains: [❌]`, and two or more as a block list,
+one per line. Biome formats the YAML but doesn't change between the two.
+
 ## Editing this file
 
 The evals are still experimental. Keep this file to major milestones: how to run them, the layout and the isolation.

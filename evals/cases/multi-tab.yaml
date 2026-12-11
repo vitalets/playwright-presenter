@@ -10,6 +10,5 @@ assert:
     config:
       files:
         - path: recordings/*/*/scenario.js
-          contains:
-            - about
+          contains: [about]
           ignoreCase: true

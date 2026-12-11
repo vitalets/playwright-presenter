@@ -161,8 +161,8 @@ page.presenter.setOptions(options)
   don't fit on screen, and stopping a gap above the bottom), then shows the caption, and keeps the page still
   meanwhile. The caption goes above the selection when there's room, otherwise inside it when it's large enough,
   or next to it, so add no captions of your own. Options:
-  - `{ style: 'error' }`: the selection and caption are red instead of yellow, for a failed step or an error (see
-    "Highlight failures and errors in red").
+  - `{ style: 'error' }`: the selection and caption are red instead of yellow, for something wrong on the page (see
+    "Highlight what's wrong in red").
   - `{ area }`: what to select. By default (`'auto'`), a single matched element that draws no box of its own (no
     background, shadow, or left or right border, e.g. a paragraph or an underlined title) is selected only where its
     text is, not across its full width, and anything else whole. Several matched elements are always selected whole.
@@ -208,9 +208,10 @@ you open the browser:
 
 Pick the **test case**: the one main thing the context asks to show, and the result that proves it works.
 
-Each step of the plan has a **goal**: the result it expects. A goal may be an error, e.g. when the context asks to
-reproduce a bug ("verify the bug report: adding todos doesn't work"), the step that triggers it expects the error
-message. A step **passes** when the page reaches its goal, even when the goal is an error, and **fails** when it
+Each step of the plan has a **goal**: the result it expects. When the context asks to reproduce a bug, the step that
+triggers it expects the bug, not the correct behavior: an error message ("verify the bug report: adding todos doesn't
+work" expects the error), or a wrong state ("added todos disappear after a reload" expects the list without them after
+reloading). A step **passes** when the page reaches its goal, even when the goal is a bug, and **fails** when it
 doesn't: the page shows something else, or the step can't be done (e.g. an error the plan didn't expect). Title a
 bug's plan after the bug, e.g. "Bug: adding a todo fails".
 
@@ -367,10 +368,10 @@ steps that follow.
   the plan needs to go back, open that page again in the new tab with `goto`.
 
 When a step fails (the page doesn't reach its goal after waiting: an expected element is missing, a value is
-wrong, or an unexpected error shows), end the scenario at that step. When the page shows something instead (a
-wrong value, an error), the last step highlights it in red (see "Highlight failures and errors in red"). For a
-missing element, leave out the failing check: the video ends on the page without it, and the report says what's
-missing.
+wrong, or an unexpected error shows), end the scenario at that step. The last step highlights in red what the page
+shows instead (a wrong value, an error) or, for a missing element, the container it should be in (see "Highlight
+what's wrong in red"). For a missing element, leave out the failing check: the video ends on the page without it,
+and the report says what's missing.
 
 ## 4. Record video
 
@@ -414,12 +415,17 @@ point, prefer one that is already on screen.
 - **A caption never comes before its evidence.** Highlight only what a check has already confirmed (e.g. the
   counter after the check waited for `3 items`), so the video never shows a claim before the page
   supports it, e.g. while a list is still loading.
-- **Highlight failures and errors in red** with `{ style: 'error' }`, and everything else in the default yellow:
-  - A **failed step** that shows something instead of its goal: highlight what it shows, with a caption saying
-    what's wrong, e.g. `2 items` instead of `3 items` gets "2 todos, expected 3". A missing element has nothing to
-    point at, so it gets no highlight.
-  - A **passed step whose goal is an error**: highlight the error, with a caption saying what it proves, e.g.
-    "Adding fails".
+- **Highlight what's wrong in red** with `{ style: 'error' }`, when the page doesn't say so itself, and everything
+  else in the default yellow:
+  - A **failed step**: highlight what the page shows instead of its goal, an unexpected error message included,
+    with a caption saying what's wrong, e.g. `2 items` instead of `3 items` gets "2 todos, expected 3". For a
+    missing element, highlight the container it should be in, e.g. the empty list, with a caption saying what's
+    missing ("New todo not added"). When the page has no such container, there's nothing to point at, so it gets
+    no highlight.
+  - A **passed step whose goal is a wrong state** the page shows without an error message, e.g. when reproducing
+    a bug: highlight it the same way, e.g. the empty list gets "Still empty after adding".
+  - A **passed step whose goal is an error message** stays yellow, since the message already says something
+    failed: highlight it with a caption saying what it proves, e.g. "Adding fails".
 - Leave out chapters (`video-chapter`, `page.screencast.showChapter`), `video-show-actions`,
   `video-start --cursor` and `locator.highlight()`: they cover the page, show technical action names, or draw a
   second pointer.
@@ -456,8 +462,8 @@ attempt's video is dropped, so you may click and scroll.
 
 When no attempts are left, keep the last video and report the failure.
 
-When recording is done, mark every step in `plan.md` by the final video: put ✅ in front of each step that
-passed (reached its goal, an expected error included) and ❌ in front of the step that failed, followed on the
+When recording is done, mark every step in `plan.md` by the final video, right after its number (`1. ✅`): put ✅
+on each step that passed (reached its goal, an expected bug included) and ❌ on the step that failed, followed on the
 failed step by what the page showed, e.g. "**Failed:** shows 2 items". Steps that didn't run after a failure stay
 as written, without a mark.
 For example:
