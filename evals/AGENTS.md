@@ -27,7 +27,7 @@ filter) and `--repeat`. `npm run evals` opens the results in the browser. The Co
 
 Set `OVERWRITE_EVAL_PROMPT` to run a case with a custom prompt. It replaces the prompt of every case that runs, so
 filter down to one case. The case still sets up the workspace and applies its `patch` and `env`, and its checks still
-run: failures are expected when the prompt asks for something different. The results go to `eval-results/` as usual:
+run: failures are expected when the prompt asks for something different. The results go to `evals/results/` as usual:
 
 ```bash
 OVERWRITE_EVAL_PROMPT='/playwright-presenter …' npm run evals:run -- --filter-pattern 'verify-feature \(success\)'
@@ -55,7 +55,7 @@ OVERWRITE_EVAL_PROMPT='/playwright-presenter …' npm run evals:run -- --filter-
 ## Results
 
 After each call, `helpers/copilot-provider.ts` copies the recording's `plan.md`, `scenario.js`, `setup.js`,
-`cleanup.js` and `video.mp4` to `eval-results/run-<N>/<case description>/` (gitignored), a new `N` per eval run. Never
+`cleanup.js` and `video.mp4` to `evals/results/run-<N>/<case description>/` (gitignored), a new `N` per eval run. Never
 delete old results: the user clears them by hand.
 
 ## Writing cases

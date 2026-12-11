@@ -14,7 +14,7 @@
  *   agent's own changes (an edit the agent changed can't be reverted and shows up there).
  *
  * After the run, even a failed one, the recording's files (`RESULT_FILES`, from the newest recording dir) are copied
- * to `eval-results/run-<N>/<case description>/` (`-2`, `-3`… for repeats), whose path goes to `metadata.resultsDir`.
+ * to `evals/results/run-<N>/<case description>/` (`-2`, `-3`… for repeats), whose path goes to `metadata.resultsDir`.
  * `N` is one more than the highest existing run. Old results are never removed.
  */
 
@@ -25,7 +25,7 @@ import { promisify } from 'node:util';
 import { findFile } from './assertions/helpers.ts';
 
 const copilot = join(import.meta.dirname, '../../node_modules/.bin/copilot');
-const resultsRoot = join(import.meta.dirname, '../../eval-results');
+const resultsRoot = join(import.meta.dirname, '../results');
 const RESULT_FILES = ['plan.md', 'scenario.js', 'setup.js', 'cleanup.js', 'video.mp4'];
 
 type Config = { model?: string };
@@ -98,7 +98,7 @@ function saveResults(cwd: string, context: CallContext) {
   return dir;
 }
 
-/** The highest `N` among the `eval-results/run-<N>` dirs, or 0. */
+/** The highest `N` among the `evals/results/run-<N>` dirs, or 0. */
 function lastRunNumber() {
   if (!existsSync(resultsRoot)) return 0;
   const numbers = readdirSync(resultsRoot).map((entry) => Number(/^run-(\d+)$/.exec(entry)?.[1] ?? 0));

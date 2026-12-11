@@ -23,7 +23,9 @@
       value: file://evals/helpers/assertions/files.ts
       config:
         files:
+          # The agent may delete db.json after cleanup, which leaves no todo either.
           - path: db.json
+            optional: true
             notContains: ['"title"']
 
 - description: verify-feature (fail)
