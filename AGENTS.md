@@ -45,9 +45,9 @@ npx playwright test test/lib/caption-positioning.spec.ts -g "right"
 Each visual test plays the presenter's real-time animation (5–10s per test), so the full suite is slow. Run it only
 when the user asks for it.
 
-Visual tests compare screenshots against baselines in `test-snapshots/`, which are macOS-only and gitignored. After a
-change that alters a highlight on purpose, update only the affected baselines (`--update-snapshots` on the same focused
-command), then view the new PNGs to confirm they show the intended result.
+Visual tests compare screenshots against baselines in `test/test-snapshots/`, which are macOS-only and gitignored.
+After a change that alters a highlight on purpose, update only the affected baselines (`--update-snapshots` on the same
+focused command), then view the new PNGs to confirm they show the intended result.
 
 ## Evals
 

@@ -3,7 +3,7 @@
 node_modules/
 dist/
 dist-bundle/
-test-results/
+/test/test-results/
 playwright-report/
 *.tgz
 .playwright-cli/
@@ -11,7 +11,7 @@ playwright-report/
 /skills-dev/playwright-presenter/scripts/presenter.js
 /todo.txt
 # Visual baselines are macOS-only for now and stay local.
-/test-snapshots/
+/test/test-snapshots/
 /eval-results/
 /evals/results/
 evals/.promptfoo/

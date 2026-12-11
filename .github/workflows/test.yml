@@ -33,6 +33,6 @@ jobs:
         with:
           name: test-results
           path: |
-            test-results/
+            test/test-results/
             playwright-report/
           retention-days: 2

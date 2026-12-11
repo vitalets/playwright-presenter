@@ -7,7 +7,8 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   timeout: 60_000,
   fullyParallel: true,
-  snapshotDir: 'test-snapshots',
+  outputDir: 'test/test-results',
+  snapshotDir: 'test/test-snapshots',
   projects: [
     {
       name: 'chromium',
