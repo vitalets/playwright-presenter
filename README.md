@@ -5,7 +5,7 @@
 [![npm version](https://img.shields.io/npm/v/playwright-presenter)](https://www.npmjs.com/package/playwright-presenter)
 [![license](https://img.shields.io/npm/l/playwright-presenter)](https://github.com/vitalets/playwright-presenter/blob/main/LICENSE)
 
-Agent skill and Playwright library for creating polished demos of web apps. Describe the flow in a prompt, and the agent records the video.
+Agent skill and Playwright library for creating polished demos of web apps. Give your agent a short prompt and get a recording.
 
 **Example prompt (for a todo list project):**
 
@@ -19,11 +19,13 @@ https://github.com/user-attachments/assets/ffe7abfd-2a7a-4f5d-ac77-3ad1ec57a13d
 
 ## Use cases
 
-- **Pull requests**: attach video evidence of a feature or fix
-- **Bug reports**: record the steps to reproduce a bug
-- **Release notes**: show what's new in a release
-- **Demos**: present a prototype to stakeholders
-- **Docs**: create step-by-step video guides for users
+| Use case      | Example prompt                                                           |
+| ------------- | ------------------------------------------------------------------------ |
+| Pull requests | _record a video of the new dark mode toggle from this branch_            |
+| Bug reports   | _reproduce the bug where the cart total doesn't update…_                 |
+| Release notes | _make a video of the features added since v1.2_                          |
+| Demos         | _demo the checkout flow from the landing page to the order confirmation_ |
+| Docs          | _record a video guide on inviting a team member_                         |
 
 ## What Presenter adds
 
