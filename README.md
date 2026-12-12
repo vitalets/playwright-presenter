@@ -10,7 +10,7 @@ Agent skill and Playwright library for creating polished demos of web apps. Give
 **Example prompt (inside a pizza project):**
 
 ```text
-/playwright-presenter make a video of ordering a pizza.
+Use playwright-presenter to make a video of ordering a pizza.
 ```
 
 **Generated video:**
@@ -30,9 +30,9 @@ https://github.com/user-attachments/assets/ffe7abfd-2a7a-4f5d-ac77-3ad1ec57a13d
 You can also provide the exact steps:
 
 ```text
-/playwright-presenter make a video of ordering a pizza:
+Use playwright-presenter to make a video of ordering a pizza:
 
-1. Open the pizza menu. Caption: "Pizza shop".
+1. Open the pizza menu, caption: "Pizza menu".
 2. Highlight the available pizza cards.
 3. Select the first pizza.
 4. Increase the quantity to 2.
@@ -60,11 +60,16 @@ npx skills add vitalets/playwright-presenter
 
 ### Ask your agent
 
-Prompt format:
+Mention the `playwright-presenter` skill and describe what to present:
 
 ```text
-/playwright-presenter <what to present>
+Use playwright-presenter to <what to present>
 ```
+
+Or invoke the skill explicitly using your agent's syntax:
+
+- **Claude Code**: `/playwright-presenter ...`
+- **Codex**: `$playwright-presenter ...`
 
 ### Skill inputs
 
