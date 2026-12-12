@@ -160,8 +160,9 @@ page.presenter.setOptions(options)
   viewers see which page they're on. Pass the page when it's a new tab.
 - `highlight` drags one selection over the area of every element the locator matches (scrolling along when they
   don't fit on screen, and stopping a gap above the bottom), then shows the caption, and keeps the page still
-  meanwhile. The caption goes above the selection when there's room, otherwise inside it when it's large enough,
-  or next to it, so add no captions of your own. Options:
+  meanwhile. The caption goes inside the visible selection when there's enough room around it. Otherwise it goes
+  outside the selection wherever there's room.
+  Add no captions of your own. Options:
   - `{ style: 'error' }`: the selection and caption are red instead of yellow, for something wrong on the page (see
     "Highlight what's wrong in red").
   - `{ area }`: what to select. By default (`'auto'`), a single matched element that draws no box of its own (no
@@ -387,7 +388,7 @@ names the page for a viewer who doesn't know the app: the heading plus "page" wh
 is just an ID). Choose whichever gives viewers more context.
 
 The helpers scroll smoothly to off-screen elements themselves, and only then, just far enough to show them: an
-element already on screen stays put, with its caption on whichever side has room. **Scroll only when the next
+element already on screen stays put, with its caption positioned automatically. **Scroll only when the next
 element is off screen**, since scrolling is hard for viewers to follow: leave scrolling to the helpers rather than
 scrolling yourself (e.g. with `mouse.wheel`, `scrollIntoView`, `window.scrollTo` or pressing End), and plan the
 scenario so that elements on the same screen are shown before moving down. When several elements prove the same

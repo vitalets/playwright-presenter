@@ -225,7 +225,7 @@ async function selectBoxes(
   const area = await scrollToArea(presenterPage, areaOf(boxes), caption ? CAPTION_ROOM : 0, positionFixed);
   const holdMs = holdTime(caption);
   const selected = await dragSelect(presenterPage, area, holdMs, colors, positionFixed);
-  if (caption) await showCaption(presenterPage, caption, [selected], colors, holdMs);
+  if (caption) await showCaption(presenterPage, caption, [selected], colors, holdMs, true);
   return holdMs;
 }
 

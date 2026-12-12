@@ -1,4 +1,4 @@
-/** Captions: where they go next to a selection, how they look, and how long they stay on screen. */
+/** Captions: where they go, how they look, and how long they stay on screen. */
 
 import type { PresenterPage } from './presenter-page.js';
 import type { Box, Palette, Point, Size } from './types.js';
@@ -6,8 +6,14 @@ import { escapeHtml } from './utils.js';
 
 /** Room kept above highlighted elements for their caption. */
 export const CAPTION_ROOM = 72;
-/** Estimated height of the caption pill (20px semibold text, 28px line height, plus padding). */
+/** Height of the caption pill (28px line height plus vertical padding). */
 export const CAPTION_HEIGHT = 44;
+/** Total horizontal padding of the caption pill. */
+const CAPTION_HORIZONTAL_PADDING = 32;
+/** Minimum clearance on every side of a caption inside a highlight. */
+const MIN_INSIDE_CLEARANCE = 20;
+/** Minimum clearance on both sides of at least one axis inside a highlight. */
+const LARGE_INSIDE_CLEARANCE = 50;
 
 /** How long a highlight stays on screen: long enough to read the caption, or a short beat without one. */
 export function holdTime(caption?: string): number {
@@ -18,7 +24,7 @@ export type CaptionPlacement = {
   /** Top left corner of the caption, in viewport coordinates. */
   x: number;
   y: number;
-  /** Estimated caption size. */
+  /** Caption size used for placement. */
   width: number;
   height: number;
   /** Max width for the caption element. */
@@ -30,19 +36,16 @@ export type CaptionPlacement = {
 };
 
 /**
- * Places a caption for the selected boxes:
- * - above the selection whenever there is room, so captions show up consistently in the same place;
- * - else in the middle of the selection when it's large enough to hold it with plenty of room around (e.g. a group
- *   of cards filling the screen), so it reads as a label of the whole area;
- * - else to the right of it (a heading under a sticky header usually has room there), then below, then to the left,
- *   in that fixed order so the same element always gets the same spot;
- * - as a last resort at the bottom of the screen over the page.
+ * Places highlight captions inside the visible selection when their measured text width leaves enough clearance.
+ * Outside placements are above, right, below, left, and finally the bottom of the viewport.
+ * Pointer captions keep their original above-first placement.
  */
 export function captionPlacement(
   captionLength: number,
   boxes: readonly Box[],
   { width, height }: Size,
   inset: number,
+  highlightTextWidth?: number,
 ): CaptionPlacement {
   const top = Math.min(...boxes.map((b) => b.y));
   const bottom = Math.max(...boxes.map((b) => b.y + b.height));
@@ -50,17 +53,33 @@ export function captionPlacement(
   const right = Math.max(...boxes.map((b) => b.x + b.width));
   const maxWidth = Math.min(640, width - 32);
   // Estimated width of the caption pill: about 11px per character of 20px semibold text, plus padding.
-  const w = Math.min(maxWidth, captionLength * 11 + 32);
+  const w = Math.min(maxWidth, captionLength * 11 + CAPTION_HORIZONTAL_PADDING);
   const h = CAPTION_HEIGHT;
   const gap = 12;
   const clampX = (x: number) => Math.max(16, Math.min(x, width - w - 16));
   const clampY = (y: number) => Math.max(inset + 8, Math.min(y, height - h - 8));
   const fitsX = (x: number) => x >= 16 && x + w <= width - 16;
   type Spot = { x: number; y: number; fits: boolean; where: CaptionPlacement['where'] };
-  const inside: Spot = {
+  const pointerInside: Spot = {
     x: (left + right - w) / 2,
     y: (top + bottom - h) / 2,
-    fits: bottom - top >= 4 * h && right - left >= w + 96,
+    fits: highlightTextWidth === undefined && bottom - top >= 4 * h && right - left >= w + 96,
+    where: 'inside',
+  };
+  const visibleLeft = Math.max(left, 0);
+  const visibleRight = Math.min(right, width);
+  const visibleTop = Math.max(top, inset);
+  const visibleBottom = Math.min(bottom, height);
+  const insideWidth = Math.min(maxWidth, highlightTextWidth ?? 0) + CAPTION_HORIZONTAL_PADDING;
+  const horizontalClearance = (visibleRight - visibleLeft - insideWidth) / 2;
+  const verticalClearance = (visibleBottom - visibleTop - h) / 2;
+  const highlightInside: Spot = {
+    x: visibleLeft + horizontalClearance,
+    y: visibleTop + verticalClearance,
+    fits:
+      highlightTextWidth !== undefined &&
+      Math.min(horizontalClearance, verticalClearance) >= MIN_INSIDE_CLEARANCE &&
+      Math.max(horizontalClearance, verticalClearance) >= LARGE_INSIDE_CLEARANCE,
     where: 'inside',
   };
   const above: Spot = { x: clampX(left), y: top - gap - h, fits: top - gap - h >= inset + 8, where: 'above' };
@@ -70,14 +89,15 @@ export function captionPlacement(
     { x: left - gap - w, y: clampY(top), fits: fitsX(left - gap - w), where: 'left' },
   ];
   const fallback: Spot = { x: (width - w) / 2, y: height - h - 24, fits: true, where: 'bottom' };
-  const spot = above.fits ? above : inside.fits ? inside : (others.find((c) => c.fits) ?? fallback);
+  const spot = [highlightInside, above, pointerInside, ...others].find((candidate) => candidate.fits) ?? fallback;
+  const captionWidth = spot === highlightInside ? insideWidth : w;
   return {
     x: spot.x,
     y: spot.y,
-    width: w,
+    width: captionWidth,
     height: h,
     maxWidth,
-    center: { x: spot.x + w / 2, y: spot.y + h / 2 },
+    center: { x: spot.x + captionWidth / 2, y: spot.y + h / 2 },
     where: spot.where,
   };
 }
@@ -106,7 +126,7 @@ export function captionHtml(
   riseClass: string,
 ): string {
   const style =
-    `position:absolute; padding:8px 16px; font:600 20px/28px ${font}; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,.3);` +
+    `position:absolute; padding:8px ${CAPTION_HORIZONTAL_PADDING / 2}px; font:600 20px/28px ${font}; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,.3);` +
     ` max-width:${spot.maxWidth}px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; background:${palette.caption}; color:#111827;`;
   return `<div class="${riseClass}" style="${style} left:${spot.x}px; top:${spot.y}px">${escapeHtml(caption)}</div>`;
 }
@@ -123,16 +143,37 @@ async function captionFont(presenterPage: PresenterPage): Promise<string> {
   return site + presenterPage.options.font;
 }
 
-/** Shows the caption next to the boxes, fading in and out within `ms`. Doesn't wait. */
+/** Measures the caption in its rendered font so wide glyphs are included in the inside clearance. */
+async function captionTextWidth(presenterPage: PresenterPage, caption: string, font: string): Promise<number> {
+  return await presenterPage.page.evaluate(
+    ({ caption, font }) => {
+      const context = document.createElement('canvas').getContext('2d');
+      if (!context) throw new Error('Cannot measure caption text without a 2D canvas context');
+      context.font = `600 20px ${font}`;
+      return context.measureText(caption).width;
+    },
+    { caption, font },
+  );
+}
+
+/** Shows the caption, fading in and out within `ms`. Doesn't wait. */
 export async function showCaption(
   presenterPage: PresenterPage,
   caption: string,
   boxes: Box[],
   colors: Palette,
   ms: number,
+  preferInside = false,
 ): Promise<void> {
-  const spot = captionPlacement(caption.length, boxes, await presenterPage.viewport(), await presenterPage.topInset());
   const font = await captionFont(presenterPage);
+  const textWidth = preferInside ? await captionTextWidth(presenterPage, caption, font) : undefined;
+  const spot = captionPlacement(
+    caption.length,
+    boxes,
+    await presenterPage.viewport(),
+    await presenterPage.topInset(),
+    textWidth,
+  );
   const id = presenterPage.nextId('fade');
   const html = captionHtml(caption, spot, colors, font, `${id}-rise`);
   const overlay = await presenterPage.show(fadedHtml(id, html, ms, presenterPage.options.fadeMs));
