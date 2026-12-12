@@ -35,7 +35,9 @@ providers:
     prompts: [codex]
     config: &codex-config
       skip_git_repo_check: true
-      sandbox_mode: workspace-write
+      # needed for headed chrome
+      sandbox_mode: danger-full-access
+      # sandbox_mode: workspace-write
       approval_policy: never
       network_access_enabled: true
       cli_env:
