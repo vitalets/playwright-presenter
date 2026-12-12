@@ -7,10 +7,10 @@
 
 Agent skill and Playwright library for creating polished demos of web apps. Give your agent a short prompt and get a recording.
 
-**Example prompt (for a todo list project):**
+**Example prompt (inside a pizza project):**
 
 ```text
-/playwright-presenter make a video of creating todo items
+/playwright-presenter make a video of ordering a pizza.
 ```
 
 **Generated video:**
@@ -19,13 +19,25 @@ https://github.com/user-attachments/assets/ffe7abfd-2a7a-4f5d-ac77-3ad1ec57a13d
 
 ## Use cases
 
-| Use case      | Example prompt                                                           |
-| ------------- | ------------------------------------------------------------------------ |
-| Pull requests | _record a video of the new dark mode toggle from this branch_            |
-| Bug reports   | _reproduce the bug where the cart total doesn't update…_                 |
-| Release notes | _make a video of the features added since v1.2_                          |
-| Demos         | _demo the checkout flow from the landing page to the order confirmation_ |
-| Docs          | _record a video guide on inviting a team member_                         |
+| Use case              | Example prompt                                                           |
+| --------------------- | ------------------------------------------------------------------------ |
+| Pull request evidence | _record a video of the new dark mode toggle from this branch_            |
+| Bug reports           | _reproduce the bug where the cart total doesn't update…_                 |
+| Release notes         | _make a video of the features added since v1.2_                          |
+| Demos                 | _demo the checkout flow from the landing page to the order confirmation_ |
+| Docs                  | _record a video guide on inviting a team member_                         |
+
+You can also provide the exact steps:
+
+```text
+/playwright-presenter make a video of ordering a pizza:
+
+1. Open the pizza menu. Caption: "Pizza shop".
+2. Highlight the available pizza cards.
+3. Select the first pizza.
+4. Increase the quantity to 2.
+5. Add the pizzas to the cart.
+```
 
 ## What Presenter adds
 
@@ -97,7 +109,7 @@ When the scenario opens new tabs, each tab is recorded to its own file, and they
 This requires a full `ffmpeg` on `PATH`; without it, the video stays
 untrimmed WebM.
 
-### High density recordings
+### High density videos
 
 By default the video has one pixel per CSS pixel, so it looks soft on HiDPI (e.g. Retina) screens. Ask for high
 density to record at 2×: a 1280×720 page becomes a sharp 2560×1440 video.
