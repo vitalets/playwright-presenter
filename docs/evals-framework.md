@@ -7,11 +7,20 @@ They answer one question: what would a purpose-built runner for agent-skill eval
 
 **promptfoo**
 
+- By default, `promptfoo eval` runs every case against all configured providers, using the prompts assigned to each.
+  The first provider has no special status. For day-to-day development, we want one provider selected by default
+  for each developer, with an explicit way to run the full suite against all configured providers.
+- Promptfoo `0.127.0` has no built-in environment variable that selects the default eval provider.
 - No Copilot provider: the ACP provider with an `acp:copilot` preset is an open PR (promptfoo/promptfoo#12507). We wrote
   a provider that runs `copilot -p`.
 - A custom provider returns no token usage or tool calls. Only the built-in Claude and Codex providers fill them in; for
   Copilot we'd parse `events.jsonl` ourselves.
-- `copy_working_dir` deletes the workspace after the assertions. There is no option to keep it for inspection.
+- `copy_working_dir` deletes each workspace after assertions and before `afterEach`. There is no option to retain it or
+  declare files to collect as artifacts. Output transforms run before assertions, but provider errors can skip them,
+  so they cannot reliably preserve a partial recording.
+- `beforeEach` runs before Promptfoo creates the copy. There is no hook to prepare the copied workspace before the agent
+  starts, or to collect artifacts from it before cleanup. We manage our own copy in `beforeEach` so we can apply case
+  patches and snapshot the starting state, then save recordings and remove the copy in `afterEach`.
 - `copy_working_dir: git` needs a clean git repo root, so evaluating an uncommitted app needs a snapshot repo (a nested
   repo). `copy` mode has no `workspaceDiff`, and rejects symlinks that point outside the dir.
 - Setup is not explicit: an `extensions` entry is `file://path:function` with no arguments, and the function is called
@@ -54,8 +63,9 @@ Only worth it if these matter more than promptfoo's viewer, caching, `--repeat`,
    list), its own port and browser session, and stays on disk for inspection. Runs can go in parallel.
 4. **Run-dir assertions built in.** Files, diffs against the starting state, videos, and the agent's transcript, without
    writing glue per eval.
-5. **Explicit setup.** A case is a folder: prompt, fixture app and its mode (healthy, broken, failing after the first
-   request), env, and the answers a simulated user gives when the skill asks. Setup steps take arguments.
+5. **Explicit setup and artifact collection.** A case is a folder with the prompt, fixture app and its mode, environment,
+   and simulated user answers. Provide a hook after making the workspace copy and before starting the agent. Collect
+   declared artifact paths before cleanup, including on agent errors, and let the caller retain the workspace.
 6. **Light.** No LLM-eval stack (SQL parsers, PDF and Azure SDKs) in `devDependencies`; fits a repo whose product ships
    a few kilobytes.
 

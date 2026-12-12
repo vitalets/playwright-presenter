@@ -24,7 +24,7 @@ type FileCheck = {
 };
 
 export default function files(_output: string, context: AssertionContext<{ files: FileCheck[] }>) {
-  const workDir = context.providerResponse.metadata.workingDir;
+  const workDir = context.vars.workingDir;
   const failures = context.config.files.flatMap((check) => {
     const problem = checkFile(workDir, check);
     return problem ? [problem] : [];

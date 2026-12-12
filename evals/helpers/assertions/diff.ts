@@ -1,7 +1,5 @@
 /**
- * promptfoo assertion on what the agent changed in its working dir: its files compared with the dir it started from,
- * `evals/workspaces/<vars.workspace>` (what `copy_working_dir` copied). A file counts as changed when it was added,
- * removed or edited.
+ * Compares the agent's files with a snapshot taken after setup applied the case patches.
  *
  * Config (paths are relative to the working dir; `.` is all of it):
  * - `unchanged`: paths where nothing may have changed, e.g. `.` (the video shows the app as it is).
@@ -12,8 +10,8 @@
 
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
 import { type AssertionContext, result } from './helpers.ts';
 
 type Config = {
@@ -22,14 +20,20 @@ type Config = {
   ignore?: string[];
 };
 
+const skipped = ['node_modules', '.playwright-cli'];
+
+/** Saves the initial file hashes outside the agent workspace. */
+export function writeBaseline(workingDir: string) {
+  writeFileSync(join(dirname(workingDir), 'baseline.json'), JSON.stringify([...hashFiles(workingDir, skipped)]));
+}
+
 export default function diff(_output: string, context: AssertionContext<Config, { workspace: string }>) {
   const { unchanged = [], changed = [], ignore = [] } = context.config;
-  const skip = [...ignore, 'node_modules', '.playwright-cli'];
-  const baseDir = resolve(import.meta.dirname, '../../workspaces', context.vars.workspace);
-  const before = hashFiles(baseDir, skip);
-  const after = hashFiles(context.providerResponse.metadata.workingDir, skip);
-  const files = [...new Set([...before.keys(), ...after.keys()])];
-  const gitIgnored = gitIgnoredFiles(baseDir, files);
+  const { workspace, workingDir } = context.vars;
+  const before = new Map<string, string>(JSON.parse(readFileSync(join(dirname(workingDir), 'baseline.json'), 'utf8')));
+  const after = hashFiles(workingDir, skipped);
+  const files = [...new Set([...before.keys(), ...after.keys()])].filter((file) => !isIgnored(file, ignore));
+  const gitIgnored = gitIgnoredFiles(resolve(import.meta.dirname, '../../workspaces', workspace), files);
   const changes = files.filter((file) => !gitIgnored.has(file) && before.get(file) !== after.get(file));
 
   const inside = (file: string, path: string) => path === '.' || file === path || file.startsWith(`${path}/`);
@@ -45,6 +49,13 @@ export default function diff(_output: string, context: AssertionContext<Config, 
   return result(true, `${changes.length} files changed`);
 }
 
+/** Checks directory or file names, or paths relative to the workspace root. */
+function isIgnored(file: string, ignore: string[]) {
+  return ignore.some((item) =>
+    item.includes('/') ? file === item || file.startsWith(`${item}/`) : file.split('/').includes(item),
+  );
+}
+
 /** The files of a dir as a map of relative path to content hash. */
 function hashFiles(dir: string, ignore: string[]): Map<string, string> {
   const files = new Map<string, string>();
@@ -52,7 +63,7 @@ function hashFiles(dir: string, ignore: string[]): Map<string, string> {
     for (const entry of readdirSync(current, { withFileTypes: true })) {
       const path = join(current, entry.name);
       const file = relative(dir, path);
-      if (ignore.some((item) => (item.includes('/') ? file === item : entry.name === item))) continue;
+      if (isIgnored(file, ignore)) continue;
       if (entry.isDirectory()) walk(path);
       else if (entry.isFile()) files.set(file, createHash('sha1').update(readFileSync(path)).digest('hex'));
     }

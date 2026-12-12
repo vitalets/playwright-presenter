@@ -23,7 +23,7 @@ type Vars = { videoWidth?: number; videoHeight?: number };
 export default function video(_output: string, context: AssertionContext<Config, Vars>) {
   const { path } = context.config;
   const { videoWidth: width, videoHeight: height } = context.vars;
-  const file = findFile(context.providerResponse.metadata.workingDir, path);
+  const file = findFile(context.vars.workingDir, path);
   if (!file) return result(false, `${path} does not exist`);
 
   const size = statSync(file).size;

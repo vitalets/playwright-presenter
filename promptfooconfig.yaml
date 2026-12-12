@@ -1,6 +1,4 @@
-# Evals of the skill in $SKILL_DIR (default skills-dev, the dev skill), each case a headless Copilot CLI run in a fresh
-# copy of its workspace, evals/workspaces/<vars.workspace> (default todo-app; uncommitted changes included, and the
-# skill), that promptfoo removes after the assertions.
+# Evals of the skill in $SKILL_DIR (default skills-dev), run with Copilot or Codex in a fresh workspace copy.
 # Run:
 #   npm run evals:run        # dev skill
 #   npm run evals:run:prod   # released skill (skills/)
@@ -16,18 +14,33 @@ env:
 extensions:
   - file://evals/helpers/copy-skill.ts:copySkill
   - file://evals/helpers/overwrite-prompt.ts:overwritePrompt
+  - file://evals/lib/workspace.ts:beforeEach
+  - file://evals/lib/workspace.ts:afterEach
+  - file://evals/lib/workspace.ts:afterAll
 
 prompts:
-  - "{{prompt}}"
+  - id: "{{prompt}}"
+    label: copilot
+  - id: "{{codexPrompt}}"
+    label: codex
 
 providers:
   - id: file://evals/helpers/copilot-provider.ts
-    label: "{{ env.SKILL_DIR }}"
+    label: copilot
+    prompts: [copilot]
     config:
       model: claude-sonnet-5.5
-      # promptfoo runs every call in a fresh copy of this dir.
-      working_dir: "{{ env.WORKSPACES_DIR }}/{{ workspace }}"
-      copy_working_dir: copy
+  - id: openai:codex-sdk:gpt-6-luna
+    label: codex-default
+    prompts: [codex]
+    config: &codex-config
+      skip_git_repo_check: true
+      sandbox_mode: workspace-write
+      approval_policy: never
+      network_access_enabled: true
+  - id: openai:codex-sdk:gpt-6.1-terra
+    prompts: [codex]
+    config: *codex-config
 
 evaluateOptions:
   maxConcurrency: 2
