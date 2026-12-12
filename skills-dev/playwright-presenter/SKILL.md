@@ -49,6 +49,7 @@ The caller may pass any of these explicitly; infer the rest. Explicit inputs alw
 | Auth         | Given as a storage state file (load it with `state-load`), test user credentials, or as _preloaded_ (the browser already starts signed in). Otherwise, if the app needs sign-in, see [auth.md](references/auth.md). When it has no sign-in, just open it. |
 | Output dir   | `recordings/<YYYY-MM-DD>/recording-<N>/` in the current working directory, with today's date and `<N>` the lowest number from 1 that no folder there uses yet. A folder, never a file path.                                                               |
 | Video size   | Chosen while exploring (step 3, "Choose the video size"): 1280 wide, and the height that fits what the steps show without scrolling. Given as width×height, used as is; given as a width only, the height is chosen.                                      |
+| Frame rate   | 25 fps, the Playwright CLI default. Given in frames per second, e.g. `fps 30`, passed as `--fps 30` in step 4 ("Record the video").                                                                                                                       |
 | High density | Off. When the user asks for it (high density, HiDPI, 2×, retina), record at twice the video size, sharp on HiDPI screens (see "High density").                                                                                                            |
 | Size limit   | None. Given as MB, passed to the trim script (step 5, "Trim the video and convert it").                                                                                                                                                                   |
 | Video format | MP4, which plays nearly everywhere (e.g. Jira previews it, not WebM). Given as `mp4` or `webm`, passed to the trim script (step 5, "Trim the video and convert it").                                                                                      |
@@ -442,8 +443,9 @@ Each recording is an **attempt**; make at most as many as the attempts input say
    shows what exploring or an earlier attempt changed (e.g. an added todo, an empty list) because the cleanup couldn't
    undo it, record anyway and say so in the report.
 2. Runs `playwright-cli video-start <video path> --size <width>x<height>`, with the video size, the viewport's (twice
-   that with high density). Without `--size`, the video is shrunk to fit 800×800 and small text gets blurry. Always
-   record, even when exploring found the feature broken or the page didn't load: then the video shows that state.
+   that with high density). Add `--fps <frame rate>` to every attempt when the caller provides a frame rate. Without
+   `--size`, the video is shrunk to fit 800×800 and small text gets blurry. Always record, even when exploring found
+   the feature broken or the page didn't load: then the video shows that state.
 3. Runs the whole scenario in one call, `playwright-cli run-code --filename <scenario path>`, so the video has no
    pauses between steps. It returns the steps that passed, or an error naming the step that failed, whether its
    action or its check did, and the steps that passed before it.

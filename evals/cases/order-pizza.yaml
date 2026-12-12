@@ -7,7 +7,7 @@ vars:
   prompt: |-
     /playwright-presenter ordering a pizza
     - video width 960
-    - high density
+    - high density, 30 fps
 
     Keep the video short. Follow this plan:
     1. Highlight the page header. Caption: "Pizza menu".

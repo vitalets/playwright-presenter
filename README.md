@@ -80,6 +80,7 @@ Everything except the request is optional; the agent infers the rest from your p
 - Auth: a storage state file or test credentials
 - Output dir (`recordings/<date>/recording-<N>/`)
 - Video size (1280 wide, with the height that fits the steps)
+- Frame rate (25 fps by default)
 - Size limit in MB
 - Video format (MP4, or WebM)
 
@@ -92,6 +93,7 @@ Example prompt with inputs:
 /playwright-presenter creating todo items.
 - app: http://localhost:3000
 - screen: 1920×1080
+- fps 30
 - max size 10 MB
 - save to docs/videos
 ```
