@@ -19,8 +19,8 @@ it for the shell. A pattern that matches nothing runs zero tests and still repor
 `npm run evals:run:prod` runs the same evals on the released skill (`skills/`) instead of the dev one; it takes the
 same options.
 
-The `codex-default` label selects GPT-6 Luna. Set `PROMPTFOO_PROVIDER_ID=copilot` for GitHub
-Copilot, or set `PROMPTFOO_PROVIDER_ID=openai:codex-sdk:gpt-6.1-terra` for GPT-6.1 Terra. The npm script passes this
+The `codex-luna` label selects GPT-6 Luna. Set `PROMPTFOO_PROVIDER_ID=copilot` for GitHub
+Copilot, or set `PROMPTFOO_PROVIDER_ID=codex-terra` for GPT-6.1 Terra. The npm script passes this
 variable to Promptfoo's `--providers` flag. Add other models to the providers list in `promptfooconfig.yaml` before
 selecting them by ID.
 Export the variable in your shell profile to set it for your OS account. Codex can reuse an existing CLI sign-in when

@@ -14,7 +14,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { writeBaseline } from '../helpers/assertions/diff.ts';
 import { findFile } from '../helpers/assertions/helpers.ts';
@@ -34,7 +34,7 @@ type EvalTest = {
     env?: Record<string, string>;
     patch?: { file: string; find: string; replace: string }[];
   };
-  options?: { cli_env?: Record<string, string> };
+  options?: { additional_directories?: string[]; cli_env?: Record<string, string> };
 };
 
 type EvalResult = {
@@ -77,6 +77,12 @@ export function beforeEach({ test }: { test: EvalTest }) {
     }
     writeBaseline(workingDir);
 
+    const playwrightDaemonDir = join(homedir(), 'Library', 'Caches', 'ms-playwright', 'daemon');
+    const additionalDirectories = [...(test.options?.additional_directories ?? [])];
+    if (process.platform === 'darwin' && existsSync(playwrightDaemonDir)) {
+      additionalDirectories.push(playwrightDaemonDir);
+    }
+
     return {
       test: {
         ...test,
@@ -88,7 +94,9 @@ export function beforeEach({ test }: { test: EvalTest }) {
         options: {
           ...test.options,
           working_dir: workingDir,
+          additional_directories: additionalDirectories,
           cli_env: {
+            npm_config_cache: join(root, 'npm-cache'),
             ...test.options?.cli_env,
             ...test.vars.env,
             PLAYWRIGHT_CLI_SESSION: basename(root),

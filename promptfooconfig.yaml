@@ -31,14 +31,18 @@ providers:
     config:
       model: claude-sonnet-5.5
   - id: openai:codex-sdk:gpt-6-luna
-    label: codex-default
+    label: codex-luna
     prompts: [codex]
     config: &codex-config
       skip_git_repo_check: true
       sandbox_mode: workspace-write
       approval_policy: never
       network_access_enabled: true
+      cli_env:
+        # Keep the launcher's tool paths, including version-managed Node and Playwright CLIs.
+        PATH: "{{ env.PATH }}"
   - id: openai:codex-sdk:gpt-6.1-terra
+    label: codex-terra
     prompts: [codex]
     config: *codex-config
 
