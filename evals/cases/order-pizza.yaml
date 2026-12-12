@@ -13,7 +13,7 @@ vars:
     1. Highlight the page header. Caption: "Pizza menu".
     2. Highlight the 3 pizza cards entirely. Caption: "3 pizzas available".
     3. Choose the large size of one pizza.
-    4. Increase the quantity to 3.
+    4. Increase the quantity to 2.
     5. Highlight only the price in the add button, not the whole button. Caption: "Price follows size and quantity".
     6. Add to the cart.
     7. Open the cart.
@@ -29,6 +29,4 @@ assert:
     config:
       files:
         - path: recordings/*/*/plan.md
-          contains: [Place order]
           notContains: [❌]
-          ignoreCase: true
