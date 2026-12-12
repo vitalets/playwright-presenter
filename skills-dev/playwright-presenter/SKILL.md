@@ -290,9 +290,10 @@ step's **goal** stays as planned: when the page shows something other than the g
 an error, a missing element), the step fails, and the scenario ends there (see below). Update `plan.md` right away
 for every change.
 
-1. Run `playwright-cli open` (with high density, see "High density"), then `playwright-cli resize <width> <height>`
-   with the video size (1280×720 until point 6, "Choose the video size", picks one), so the page lays out as it will
-   in the video. With a storage state file, run `playwright-cli state-load <file>` before the first `goto`.
+1. Run `playwright-cli open` (with high density, see "High density"), then `playwright-cli resize <width> <height>`.
+   Use the requested width or 1280, and the requested height or a provisional 16:9 height (720 at 1280 wide).
+   Point 6 chooses the final height when the user leaves it open. With a storage state file, run
+   `playwright-cli state-load <file>` before the first `goto`.
 2. Run `playwright-cli goto <URL of the first page>`, wait for its data and run `playwright-cli snapshot`. If it
    lands on a sign-in page, fix the auth first. When the plan needs data the app doesn't start with (e.g. 20
    todos to make the list scroll), add it now with one `run-code` call, the **setup**, and save its code as
@@ -300,9 +301,10 @@ for every change.
 3. Follow the plan step by step. Look around with `snapshot` and plain Playwright in
    `playwright-cli run-code "async page => { … }"`, then write each step of the video with the helpers and run it
    right away, with its check. Do every step, including the ones that change data: step 4 ("Record video") runs
-   them again in a new browser session. Debug freely: nothing is recorded. On each page, note how far down the
-   lowest element a step acts on or highlights ends, in page coordinates
-   (`el.getBoundingClientRect().bottom + scrollY`), for point 6.
+   them again in a new browser session. Debug freely: nothing is recorded. Before each helper call, measure the
+   bottom of its visible targets in page coordinates (`el.getBoundingClientRect().bottom + scrollY`) for point 6.
+   For a highlight of several elements, use the lowest bottom across all its matches. Measure the text rectangle
+   for text highlights when possible. For fixed elements, use viewport coordinates.
 4. **Check every locator against the live page**: count its matches, and how many of them are visible. Pages
    often render hidden copies of an element (e.g. a mobile and a desktop layout), and a locator that also matches
    them makes the helpers wait for an invisible element.
@@ -316,14 +318,14 @@ for every change.
    Playwright Test's `expect` isn't available in `run-code`, so wait with `waitFor()`, compare values yourself and
    throw an `Error` saying what was expected and found, e.g. `expected 3 todos, got 2`. A check only reads
    the page: no clicks, scrolling or navigation. Run each check right after its step and make sure it passes.
-6. **Choose the video size**, so the video doesn't scroll when it doesn't have to: scrolling moves the page under
-   the viewer's eyes. Skip this point when the user gave the size. Keep the width (1280, or the width the user
-   gave): it decides the layout. For the height, take the lowest bottom you noted in point 3, across all pages,
-   plus 24px for the highlights and captions, and pick the first of these heights that fits it: 16:9, 16:10, 3:2,
-   4:3 of the width (720, 800, 854, 960 for 1280; round to an even number). When none fits, use that height
-   itself, rounded up to an even number, up to the width (a square). When even a square is too short, the video
-   has to scroll: keep 16:9. Then `resize` to the chosen size, `snapshot` the pages again to check the layout
-   didn't change with the height (e.g. a layout that fills the window), and update the size in `plan.md`.
+6. **Choose the video size.** Always calculate the height when the user gave only a width or gave neither dimension.
+   Skip the calculation only when the user specified both dimensions. Keep the width from point 1. Across all
+   steps and pages, take the largest of the action target bottoms and the highlight bottoms plus 80 CSS px each
+   (8 px selection padding and 72 px below the selection for the drag pointer). Pick the first height that fits
+   from 16:9, 16:10, 3:2, and 4:3 (720, 800, 854, 960 at 1280 wide), rounding each height up to an even number.
+   When none fits, use the required height rounded up to an even number, up to a square. When the measured height
+   exceeds a square, use 16:9 and allow the necessary scroll. Write the chosen viewport in `plan.md` and update
+   `cli.config.json` for high density.
 7. Write the **scenario** to `scenario.js` in the output dir: one function expression for `run-code` that passes
    every step to `page.presenter.scenario()` as a `step(title, action, check?)` call, in order. `action` is the
    helper call you ran in point 3, with your checked locators, and `check` the check from point 5, for the steps
@@ -355,6 +357,15 @@ for every change.
    file at the closing `)`, with no `;` after it: `run-code` rejects that.
 8. When the run changed data, write `cleanup.js` and run it (see "Cleanup"), and check that the app shows the data
    the setup expects again.
+9. **Verify the chosen height before recording.** For an automatically chosen height that should fit, start from
+   the recording's initial state at that viewport and replay the scenario without recording. Track vertical
+   scroll events on each scenario page, including scrolls that return to the top. If a target still causes
+   avoidable scrolling, remeasure at that height to account for layout changes, try the next taller candidate
+   that fits, up to a square, and check again. If no height up to a square works, use 16:9. Preserve scrolling
+   that the scenario is meant to demonstrate. Restore the initial state between rehearsals using setup and
+   cleanup as needed. When replaying would repeat an action that can't be safely reset, verify the target geometry
+   at the chosen height wherever possible. Use the verified viewport in `plan.md`, the recording's `resize` and
+   `video-start`, and the high-density config.
 
 ### A page in a new tab
 
