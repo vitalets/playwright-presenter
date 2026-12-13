@@ -15,7 +15,7 @@ Use playwright-presenter to make a video of ordering a pizza.
 
 **Check the generated video:**
 
-https://github.com/user-attachments/assets/b7068da3-0ad2-407b-b55d-3f0cce9d19fc
+https://github.com/user-attachments/assets/cfea7c6f-f9d3-4eda-a91f-980ad171d616
 
 ## Use cases
 
