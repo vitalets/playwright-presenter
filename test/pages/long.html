@@ -1,6 +1,6 @@
 <!doctype html>
-<!-- A long page: #below ("Groceries") sits 1400px down, followed by #rows, 20 todos of 60px, taller than the
-     720px viewport. -->
+<!-- A long page: #below ("Groceries") sits below the fold at all three preset sizes, followed by #rows,
+     20 todos of 60px each. -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -17,6 +17,7 @@
       }
       #rows {
         width: 600px;
+        max-width: 100%;
         border: 1px solid #94a3b8;
       }
       .row {

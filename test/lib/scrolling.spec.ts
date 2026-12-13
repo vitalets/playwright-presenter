@@ -2,12 +2,22 @@ import { expect, screenshotWithCaption, skipVisualOnCI, test } from '../helpers.
 
 skipVisualOnCI();
 
-test('below-the-fold: scrolls just until the element shows, with a gap at the bottom', async ({ page, open }) => {
-  await open('long');
-  const caption = 'Groceries';
-  const png = await screenshotWithCaption(page, caption, (p) => p.highlight(page.locator('#below'), caption));
-  expect(png).toMatchSnapshot('below-the-fold.png');
-});
+for (const { name, width, height, snapshot } of [
+  { name: 'mobile', width: 390, height: 844, snapshot: 'below-the-fold-mobile.png' },
+  { name: 'tablet', width: 768, height: 1024, snapshot: 'below-the-fold-tablet.png' },
+  { name: 'desktop', width: 1280, height: 720, snapshot: 'below-the-fold.png' },
+]) {
+  test(`below-the-fold (${name}): scrolls just until the element shows, with a gap at the bottom`, async ({
+    page,
+    open,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await open('long');
+    const caption = 'Groceries';
+    const png = await screenshotWithCaption(page, caption, (p) => p.highlight(page.locator('#below'), caption));
+    expect(png).toMatchSnapshot(snapshot);
+  });
+}
 
 test('scrolled-back-up: scrolls back to an element above, with room for the caption', async ({ page, open }) => {
   await open('long');
