@@ -145,7 +145,7 @@ playwright-presenter: make a video of ordering a pizza.
 
 ## Library
 
-You can use the `playwright-presenter` library to get visuals API in your Playwright scripts.
+You can use the `playwright-presenter` library to get highlight APIs in your Playwright scripts.
 
 ### Install
 
