@@ -73,16 +73,18 @@ Or invoke the skill explicitly using your agent's syntax:
 
 ### Skill inputs
 
-Everything except the request is optional; the agent infers the rest from your project:
+Describe a feature, user flow, or bug. The other inputs are optional.
 
-- What to show: a feature, user flow or bug
-- App URL (detected; the agent starts the app if it isn't running)
-- Auth: a storage state file or test credentials
-- Output dir (`recordings/<date>/recording-<N>/`)
-- Video size (1280 wide, with the height that fits the steps)
-- Frame rate (25 fps by default)
-- Size limit in MB
-- Video format (MP4, or WebM)
+| Input                      | Default                                                                    |
+| -------------------------- | -------------------------------------------------------------------------- |
+| What to show               | The user's request                                                         |
+| App URL                    | The agent checks he project source and starts the app if needed.           |
+| How to auth                | The agent tries to re-use the auth from your Playwright tests if possible. |
+| Output dir                 | `recordings/<date>/recording-<N>/`                                         |
+| Video size                 | 1280 px wide, with a height that fits the steps                            |
+| Frame rate                 | 25 fps                                                                     |
+| Video format (MP4 or WebM) | MP4                                                                        |
+| Size limit (MB)            | -                                                                          |
 
 You can also change any other parameter of the video, e.g. cursor size, [high density](#high-density-recordings),
 or no fade-out at the end: just ask.
@@ -90,12 +92,12 @@ or no fade-out at the end: just ask.
 Example prompt with inputs:
 
 ```text
-/playwright-presenter creating todo items.
+Make a video of creating todo items:
 - app: http://localhost:3000
 - screen: 1920×1080
+- save to docs/videos
 - fps 30
 - max size 10 MB
-- save to docs/videos
 ```
 
 ### Output
