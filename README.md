@@ -96,7 +96,6 @@ Make a video of creating todo items:
 - app: http://localhost:3000
 - screen: 1920×1080
 - save to docs/videos
-- fps 30
 - max size 10 MB
 ```
 
@@ -120,22 +119,21 @@ untrimmed WebM.
 
 ### High density videos
 
-By default the video has one pixel per CSS pixel, so it looks soft on HiDPI (e.g. Retina) screens. Ask for high
-density to record at 2×: a 1280×720 page becomes a sharp 2560×1440 video.
+By default, Playwright records videos at standard pixel density.
+If you have a HiDPI (Retina) display, you can request **high density** for sharper text and UI details:
 
 ```text
-/playwright-presenter ordering a pizza.
+playwright-presenter: make a video of ordering a pizza.
 - video width 960
 - high density
+- 30 fps
 ```
 
-Notes:
+**Notes:**
 
-- 2× recording requires a headed browser and a HiDPI display.
-- Headed browsers show scrollbars, and the video files are larger.
-
-For a GitHub README, which shows videos about 830–900px wide, a 960 wide video at high density stays readable and
-sharp.
+- Recording at 2× density opens a real browser window.
+- Scrollbars may appear in the video.
+- Video files are larger.
 
 ## How the skill works
 
