@@ -10,17 +10,16 @@ vars:
     - high density, 30 fps
 
     Keep the video short. Follow this plan:
-    1. Highlight the page title. Caption: "Pizza menu".
-    2. Highlight the 3 pizza cards entirely. Caption: "3 pizzas available".
-    3. Choose the large size of one pizza.
-    4. Increase the quantity to 2.
-    5. Highlight only the price in the add button, not the whole button. Caption: "Price follows size and quantity".
-    6. Add to the cart.
-    7. Open the cart.
-    8. Highlight the order line.
-    9. Highlight the total.
-    10. Place the order.
-    11. Highlight the order number on the confirmation.
+    - Highlight the 3 pizza cards entirely.
+    - Choose the large size of one pizza.
+    - Increase the quantity to 2.
+    - Highlight only the price in the add button, not the whole button. Caption: "Price follows size and quantity".
+    - Add to the cart.
+    - Open the cart.
+    - Highlight the order line.
+    - Highlight the total.
+    - Place the order.
+    - Highlight the order number on the confirmation.
     Don't add other steps.
 assert:
   - type: javascript
