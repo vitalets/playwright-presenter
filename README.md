@@ -5,7 +5,7 @@
 [![npm version](https://img.shields.io/npm/v/playwright-presenter)](https://www.npmjs.com/package/playwright-presenter)
 [![license](https://img.shields.io/npm/l/playwright-presenter)](https://github.com/vitalets/playwright-presenter/blob/main/LICENSE)
 
-Agent skill and Playwright library for creating polished demos of web apps. Give your agent a short prompt and get a recording.
+Agent skill and Playwright library for creating polished demo videos of web apps.
 
 **Example prompt (inside a pizza project):**
 
@@ -41,8 +41,8 @@ Use playwright-presenter to make a video of ordering a pizza:
 
 ## What Presenter adds
 
+- Auto highlights with generated captions
 - Smooth pointer movement and click ripples
-- Smart selection with captions
 - Auto-scrolling
 - Character-by-character typing
 - Automatic video trimming (skill)
@@ -58,7 +58,7 @@ Install the `playwright-presenter` skill to your project:
 npx skills add vitalets/playwright-presenter
 ```
 
-### Ask your agent
+### Ask your agent to make a video
 
 Mention the `playwright-presenter` skill and describe what to present:
 
