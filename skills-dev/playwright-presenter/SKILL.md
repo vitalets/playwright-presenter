@@ -450,21 +450,26 @@ Once the target exists, let the helper bring it into view and highlight it.
 - Captions use the page's body font, then a system sans-serif. If they come out serif on a bare Linux machine,
   install `fonts-liberation`.
 
-Each recording is an **attempt**; make at most as many as the attempts input says. Each one:
+Each recording is an **attempt**; make at most as many as the attempts input says. Finish all rehearsals before
+opening the recording session. Run `scenario.js` in the recording session only after `video-start`. If it runs
+earlier, treat that session as another rehearsal. Run `cleanup.js` if the rehearsal changed data, close the browser,
+and start again at step 1.
 
-1. Starts in a new browser session, even when a reload would reset the app: run `playwright-cli close`, then the
-   commands the scenario's header comment names, with the values from step 3 ("Explore"): the viewport and the
-   first page's URL, before starting the video, so the video starts from a fresh page. When the new session still
-   shows what exploring or an earlier attempt changed (e.g. an added todo, an empty list) because the cleanup couldn't
-   undo it, record anyway and say so in the report.
-2. Runs `playwright-cli video-start <video path> --size <width>x<height>` with the viewport dimensions (twice
+For each attempt:
+
+1. Run `playwright-cli close` and open a fresh browser session. Follow the scenario's header comment to set the
+   viewport and open the first page with the values from step 3 ("Explore"). Run `setup.js` if present, load the
+   presenter helpers, and wait for the starting state to render. Reserve `scenario.js` for step 3 below, after
+   `video-start`. When cleanup couldn't restore data changed during exploration or an earlier attempt, record the
+   state the app shows and say so in the report.
+2. Run `playwright-cli video-start <video path> --size <width>x<height>` with the viewport dimensions (twice
    those dimensions with high density). Add `--fps <frame rate>` to every attempt when the caller provides a frame rate. Without
    `--size`, the video is shrunk to fit 800×800 and small text gets blurry. Always record, even when exploring found
    the feature broken or the page didn't load: then the video shows that state.
-3. Runs the whole scenario in one call, `playwright-cli run-code --filename <scenario path>`, so the video has no
+3. Run the whole scenario once, `playwright-cli run-code --filename <scenario path>`, so the video has no
    pauses between steps. It returns the steps that passed, or an error naming the step that failed, whether its
    action or its check did, and the steps that passed before it.
-4. Runs `playwright-cli video-stop`, then checks that the video file exists. Each tab the scenario opened has its
+4. Run `playwright-cli video-stop`, then check that the video file exists. Each tab the scenario opened has its
    own video next to it: the first tab records to `video.webm`, and the tabs it opens to `video-1.webm`,
    `video-2.webm`, … in the order they opened. Leave them there for step 5 ("Trim the video and convert it"), and
    delete them with the video when an attempt is dropped.

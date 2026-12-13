@@ -1,0 +1,32 @@
+# A single selection spans a todo list taller than either recording viewport.
+- description: scrolling (desktop)
+  vars:
+    videoWidth: 1280
+    videoHeight: 720
+    prompt: |-
+      /playwright-presenter
+      - Record on desktop.
+      - Seed 30 todos via the API. Name format: Todo <N>.
+      - Highlight the whole list of todos.
+  assert: &scrolling-assertions
+    - type: javascript
+      metric: setup populated the list and the scenario highlighted it successfully
+      value: file://evals/helpers/assertions/files.ts
+      config:
+        files:
+          - path: recordings/*/*/setup.js
+          - path: log.txt
+            contains: [POST /api/todos 201]
+          - path: recordings/*/*/plan.md
+            notContains: [❌]
+
+- description: scrolling (mobile)
+  vars:
+    videoWidth: 390
+    videoHeight: 844
+    prompt: |-
+      /playwright-presenter
+      - Record on mobile.
+      - Seed 30 todos via the API. Name format: Todo <N>.
+      - Highlight the whole list of todos.
+  assert: *scrolling-assertions

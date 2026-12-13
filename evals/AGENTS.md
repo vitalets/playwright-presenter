@@ -69,6 +69,9 @@ delete old results: the user clears them by hand.
 
 ## Writing cases
 
+Keep prompts concise. Use short bullets for setup, recording steps, and checks when a prompt has several instructions.
+Include only details the agent needs to run the scenario.
+
 Write a single string in `contains` or `notContains` inline, e.g. `notContains: [❌]`, and two or more as a block list,
 one per line. Biome formats the YAML but doesn't change between the two.
 
