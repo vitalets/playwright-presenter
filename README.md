@@ -13,7 +13,7 @@ Agent skill and Playwright library for creating polished demo videos of web apps
 Use playwright-presenter to make a video of ordering a pizza.
 ```
 
-**Generated video:**
+**Check the generated video:**
 
 https://github.com/user-attachments/assets/b7068da3-0ad2-407b-b55d-3f0cce9d19fc
 
