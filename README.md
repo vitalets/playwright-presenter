@@ -50,12 +50,18 @@ Use playwright-presenter to make a video of ordering a pizza:
 
 ## How to use
 
-### Install the skill
+### Install the `playwright-presenter` skill
 
-Install the `playwright-presenter` skill to your project:
+Project-level installation:
 
 ```bash
 npx skills add vitalets/playwright-presenter
+```
+
+Global installation:
+
+```bash
+npx skills add --global vitalets/playwright-presenter
 ```
 
 Requires [Playwright CLI](https://playwright.dev/agent-cli/introduction) **1.59+**. If it's missing, the skill will suggest installing it.
