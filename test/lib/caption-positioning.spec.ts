@@ -3,22 +3,43 @@ import { expect, screenshotWithCaption, skipVisualOnCI, test } from '../helpers.
 skipVisualOnCI();
 
 /**
- * Each scenario puts #target somewhere on a 1280×720 screen that doesn't scroll. The caption prefers the inside of
- * the selection, including its 8 px padding, when it has enough clearance. Otherwise it tries above, right, below,
- * left, and the bottom of the viewport.
+ * Each scenario positions #target on a page that doesn't scroll. The visible selection includes its 8 px padding.
  */
 const scenarios: {
   name: string;
   target: { left: number; top: number; width: number; height: number };
   caption: string;
   header?: boolean;
+  viewport?: { width: number; height: number };
 }[] = [
   { name: 'above', target: { left: 100, top: 300, width: 900, height: 67 }, caption: 'Caption above' },
-  { name: 'inside', target: { left: 100, top: 100, width: 900, height: 68 }, caption: 'Caption inside' },
+  { name: 'inside', target: { left: 100, top: 100, width: 900, height: 360 }, caption: 'Caption inside' },
   {
-    name: 'inside-with-vertical-clearance',
+    name: 'above-wide-shallow-selection',
+    target: { left: 100, top: 300, width: 900, height: 160 },
+    caption: 'Caption above a wide selection',
+  },
+  {
+    name: 'inside-when-outside-is-blocked',
+    target: { left: 440, top: 8, width: 400, height: 704 },
+    caption: 'Inside when all outside spots fail',
+  },
+  {
+    name: 'above-when-caption-covers-too-much',
+    target: { left: 100, top: 100, width: 380, height: 200 },
+    caption: 'WWWWWWWWWWWWWWW',
+    viewport: { width: 640, height: 400 },
+  },
+  {
+    name: 'above-when-caption-lacks-edge-clearance',
+    target: { left: 100, top: 80, width: 320, height: 300 },
+    caption: 'WWWWWWWWWWWWWWW',
+    viewport: { width: 640, height: 400 },
+  },
+  {
+    name: 'above-narrow-selection',
     target: { left: 100, top: 100, width: 230, height: 128 },
-    caption: 'Caption inside',
+    caption: 'Caption above',
   },
   { name: 'right', target: { left: 500, top: 20, width: 200, height: 40 }, caption: 'Caption right' },
   { name: 'below', target: { left: 1010, top: 20, width: 254, height: 40 }, caption: 'Caption below' },
@@ -36,8 +57,9 @@ const scenarios: {
   },
 ];
 
-for (const { name, target, caption, header } of scenarios) {
+for (const { name, target, caption, header, viewport } of scenarios) {
   test(name, async ({ page, open }) => {
+    if (viewport) await page.setViewportSize(viewport);
     await open('positions');
     await page.locator('#target').evaluate((el, box) => {
       for (const [key, px] of Object.entries(box)) el.style.setProperty(key, `${px}px`);

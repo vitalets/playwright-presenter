@@ -14,6 +14,10 @@ const CAPTION_HORIZONTAL_PADDING = 32;
 const MIN_INSIDE_CLEARANCE = 20;
 /** Minimum clearance on both sides of at least one axis inside a highlight. */
 const LARGE_INSIDE_CLEARANCE = 50;
+/** Minimum share of each usable viewport dimension for inside-first placement. */
+const INSIDE_FIRST_VIEWPORT_SHARE = 0.5;
+/** An inside caption must cover less than this share of the visible highlight. */
+const MAX_INSIDE_AREA_SHARE = 0.15;
 
 /** How long a highlight stays on screen: long enough to read the caption, or a short beat without one. */
 export function holdTime(caption?: string): number {
@@ -36,8 +40,8 @@ export type CaptionPlacement = {
 };
 
 /**
- * Places highlight captions inside the visible selection when their measured text width leaves enough clearance.
- * Outside placements are above, right, below, left, and finally the bottom of the viewport.
+ * Large visible highlights try inside first. Other highlights try above, right, below, and left before inside.
+ * Inside requires both edge clearance and a small caption relative to the visible highlight.
  * Pointer captions keep their original above-first placement.
  */
 export function captionPlacement(
@@ -56,7 +60,7 @@ export function captionPlacement(
   const w = Math.min(maxWidth, captionLength * 11 + CAPTION_HORIZONTAL_PADDING);
   const h = CAPTION_HEIGHT;
   const gap = 12;
-  const clampX = (x: number) => Math.max(16, Math.min(x, width - w - 16));
+  const clampX = (x: number, captionWidth = w) => Math.max(16, Math.min(x, width - captionWidth - 16));
   const clampY = (y: number) => Math.max(inset + 8, Math.min(y, height - h - 8));
   const fitsX = (x: number) => x >= 16 && x + w <= width - 16;
   type Spot = { x: number; y: number; fits: boolean; where: CaptionPlacement['where'] };
@@ -70,27 +74,39 @@ export function captionPlacement(
   const visibleRight = Math.min(right, width);
   const visibleTop = Math.max(top, inset);
   const visibleBottom = Math.min(bottom, height);
-  const insideWidth = Math.min(maxWidth, highlightTextWidth ?? 0) + CAPTION_HORIZONTAL_PADDING;
-  const horizontalClearance = (visibleRight - visibleLeft - insideWidth) / 2;
-  const verticalClearance = (visibleBottom - visibleTop - h) / 2;
+  const measuredWidth =
+    highlightTextWidth === undefined ? w : Math.min(maxWidth, highlightTextWidth) + CAPTION_HORIZONTAL_PADDING;
+  const visibleWidth = visibleRight - visibleLeft;
+  const visibleHeight = visibleBottom - visibleTop;
+  const horizontalClearance = (visibleWidth - measuredWidth) / 2;
+  const verticalClearance = (visibleHeight - h) / 2;
   const highlightInside: Spot = {
     x: visibleLeft + horizontalClearance,
     y: visibleTop + verticalClearance,
     fits:
       highlightTextWidth !== undefined &&
       Math.min(horizontalClearance, verticalClearance) >= MIN_INSIDE_CLEARANCE &&
-      Math.max(horizontalClearance, verticalClearance) >= LARGE_INSIDE_CLEARANCE,
+      Math.max(horizontalClearance, verticalClearance) >= LARGE_INSIDE_CLEARANCE &&
+      measuredWidth * h < visibleWidth * visibleHeight * MAX_INSIDE_AREA_SHARE,
     where: 'inside',
   };
-  const above: Spot = { x: clampX(left), y: top - gap - h, fits: top - gap - h >= inset + 8, where: 'above' };
+  const aboveX = highlightTextWidth === undefined ? clampX(left) : clampX(right - measuredWidth, measuredWidth);
+  const above: Spot = { x: aboveX, y: top - gap - h, fits: top - gap - h >= inset + 8, where: 'above' };
+  const leftX = left - gap - measuredWidth;
   const others: Spot[] = [
     { x: right + gap, y: clampY(top), fits: fitsX(right + gap), where: 'right' },
     { x: clampX(left), y: bottom + gap, fits: bottom + gap + h <= height - 8, where: 'below' },
-    { x: left - gap - w, y: clampY(top), fits: fitsX(left - gap - w), where: 'left' },
+    { x: leftX, y: clampY(top), fits: leftX >= 16 && left - gap <= width - 16, where: 'left' },
   ];
   const fallback: Spot = { x: (width - w) / 2, y: height - h - 24, fits: true, where: 'bottom' };
-  const spot = [highlightInside, above, pointerInside, ...others].find((candidate) => candidate.fits) ?? fallback;
-  const captionWidth = spot === highlightInside ? insideWidth : w;
+  const insideFirst =
+    visibleWidth >= width * INSIDE_FIRST_VIEWPORT_SHARE &&
+    visibleHeight >= (height - inset) * INSIDE_FIRST_VIEWPORT_SHARE;
+  const candidates = insideFirst
+    ? [highlightInside, above, pointerInside, ...others]
+    : [above, pointerInside, ...others, highlightInside];
+  const spot = candidates.find((candidate) => candidate.fits) ?? fallback;
+  const captionWidth = spot === highlightInside || spot.where === 'above' || spot.where === 'left' ? measuredWidth : w;
   return {
     x: spot.x,
     y: spot.y,
