@@ -27,7 +27,7 @@ https://github.com/user-attachments/assets/b7068da3-0ad2-407b-b55d-3f0cce9d19fc
 | Demos                 | _demo the checkout flow from the landing page to the order confirmation_ |
 | Docs                  | _record a video guide on inviting a team member_                         |
 
-You can also provide the exact steps:
+You can also provide the exact scenario steps:
 
 ```text
 Use playwright-presenter to make a video of ordering a pizza:
@@ -57,6 +57,8 @@ Install the `playwright-presenter` skill to your project:
 ```bash
 npx skills add vitalets/playwright-presenter
 ```
+
+Requires [Playwright CLI](https://playwright.dev/agent-cli/introduction) **1.59+**. If it's missing, the skill will suggest installing it.
 
 ### Ask your agent to make a video
 
