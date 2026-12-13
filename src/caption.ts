@@ -18,6 +18,8 @@ const LARGE_INSIDE_CLEARANCE = 50;
 const INSIDE_FIRST_VIEWPORT_SHARE = 0.5;
 /** An inside caption must cover less than this share of the visible highlight. */
 const MAX_INSIDE_AREA_SHARE = 0.15;
+/** Minimum ratio of visible highlight width to caption width for centering above the highlight. */
+const ABOVE_CENTER_WIDTH_RATIO = 2;
 
 /** How long a highlight stays on screen: long enough to read the caption, or a short beat without one. */
 export function holdTime(caption?: string): number {
@@ -90,8 +92,16 @@ export function captionPlacement(
       measuredWidth * h < visibleWidth * visibleHeight * MAX_INSIDE_AREA_SHARE,
     where: 'inside',
   };
-  const aboveX = highlightTextWidth === undefined ? clampX(left) : clampX(right - measuredWidth, measuredWidth);
-  const above: Spot = { x: aboveX, y: top - gap - h, fits: top - gap - h >= inset + 8, where: 'above' };
+  const aboveLeft =
+    highlightTextWidth !== undefined && visibleWidth >= measuredWidth * ABOVE_CENTER_WIDTH_RATIO
+      ? visibleLeft + horizontalClearance
+      : left;
+  const above: Spot = {
+    x: clampX(aboveLeft, measuredWidth),
+    y: top - gap - h,
+    fits: top - gap - h >= inset + 8,
+    where: 'above',
+  };
   const leftX = left - gap - measuredWidth;
   const others: Spot[] = [
     { x: right + gap, y: clampY(top), fits: fitsX(right + gap), where: 'right' },

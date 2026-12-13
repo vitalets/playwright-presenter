@@ -21,8 +21,9 @@ const scenarios: {
   },
   {
     name: 'inside-when-outside-is-blocked',
-    target: { left: 440, top: 8, width: 400, height: 704 },
+    target: { left: 350, top: 8, width: 400, height: 704 },
     caption: 'Inside when all outside spots fail',
+    viewport: { width: 1100, height: 720 },
   },
   {
     name: 'above-when-caption-covers-too-much',
