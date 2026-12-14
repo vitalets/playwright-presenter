@@ -17,10 +17,6 @@ mock its responses or state (e.g. with `page.route`), to make the scenario pass;
 mock something only when the user explicitly asks for it for the requested scenario, and list every such change in
 the report (step 6, "Report").
 
-The presenter visuals (a hand pointer that moves to each target, a yellow drag-selection with a caption, a ripple
-on clicks) are drawn with Playwright's screencast overlays, so they show in the video but not in the page DOM,
-snapshots or screenshots of the app's own code.
-
 `<skill-dir>` below is this skill's base directory, e.g. `.agents/skills/playwright-presenter` or
 `.claude/skills/playwright-presenter`.
 
@@ -141,7 +137,8 @@ drive the same browser.
 and other data appear seconds later, and until then the page may show an empty state (e.g. "No items found") or a
 spinner. So every step waits for what it needs before you decide it's missing: wait for the content your plan
 expects with a locator's `waitFor()`, then take the `snapshot`. Playwright actions and the presenter helpers wait for
-their element the same way, all up to the page's default timeout (30 seconds). Keep that default. When one step
+their element the same way (see "Matching" in [presenter-lib.md](references/presenter-lib.md)), all up to the page's
+default timeout (30 seconds). Keep that default. When one step
 takes longer (e.g. a report that generates for a minute), give the wait for its result its own `{ timeout }`, in
 that step's check, so the next helper finds its element already there. Wait for visible matches,
 `.filter({ visible: true })`, rather than a bare `.first()`: the first match may be a hidden copy (see "Check every
@@ -168,70 +165,28 @@ playwright-cli run-code --filename <skill-dir>/scripts/presenter.js
   "A page in a new tab"). Loading it twice is safe: the old pointers are removed.
 
 Call the helpers with `playwright-cli run-code "async page => { … }"` (one line), e.g.
-`await page.presenter.highlight(page.getByRole('listitem'), '3 todos, 1 done')`. The first five act on the page: they
-are async and return a short message.
+`await page.presenter.highlight(page.getByRole('listitem'), '3 todos, 1 done')`.
 
-```js
-page.presenter.highlightPageHeading(caption, page?)
-page.presenter.highlight(locator, caption, { style?, area? })
-page.presenter.click(locator, caption?, { dialog? })
-page.presenter.hover(locator, caption?)
-page.presenter.fill(locator, text, caption?)
-page.presenter.scenario(async (step) => { await step(title, action, check?) })
-page.presenter.setOptions(options)
-```
+**Read [presenter-lib.md](references/presenter-lib.md) before writing the first step**: it documents every helper
+(`highlightPageHeading`, `highlight`, `click`, `hover`, `fill`, `scenario`, `setOptions`), its options and its
+errors. `page.presenter` is the `presenter` there. On top of it:
 
-- `highlightPageHeading(caption, page?)` drags a selection over the page's main heading and shows the caption, so
-  viewers see which page they're on. Pass the page when it's a new tab.
-- `highlight` drags one selection over the area of every element the locator matches (scrolling along when they
-  don't fit on screen, and stopping a gap above the bottom), then shows the caption, and keeps the page still
-  meanwhile. The caption goes inside the visible selection when there's enough room around it. Otherwise it goes
-  outside the selection wherever there's room.
-  Add no captions of your own. Options:
-  - `{ style: 'error' }`: the selection and caption are red instead of yellow, for something wrong on the page (see
-    "Highlight what's wrong in red").
-  - `{ area }`: what to select. By default (`'auto'`), a single matched element that draws no box of its own (no
-    background, shadow, or left or right border, e.g. a paragraph or an underlined title) is selected only where its
-    text is, not across its full width, and anything else whole. Several matched elements are always selected whole.
-    `{ area: 'box' }` selects the whole element; `{ area: 'text' }` only its text, even when it has a border or
-    background (e.g. a card).
-- `click`, `hover` and `fill` do the action, with the pointer moving there first and a ripple on clicks. With a
-  caption, they rest the pointer on the element and show the caption next to it, without a selection, then act.
-- `click` with `{ dialog }` declares the file chooser or dialog the click opens, and how to answer it. The viewer
-  sees a drawn one answered by the pointer, then the real one is answered the same way (see "File uploads and
-  dialogs").
-- `scenario` runs the steps of the video in order and reports them (see point 7 of step 3, "Explore").
-- `setOptions` changes the look and pace, e.g. `{ moveMs: 600, cursorSize: 48, colors: { ripple: '#38bdf8' } }`.
-- `highlight` takes any number of matches; `click`, `hover` and `fill` need exactly 1 visible match. Hidden
-  matches (e.g. a mobile copy of a menu) are ignored. All of them throw if nothing visible matches within the
-  timeout. The errors say what's wrong:
-  - `no visible element matches … (2 hidden matches)`: the element exists but isn't shown. Open the menu, tab or
-    section that shows it first, with a helper so the viewer sees it. Without a hidden count, nothing matched: fix
-    the locator.
-  - `the locator must match exactly 1 visible element, it matches 2`: make the locator more specific (see "Check
-    every locator" in step 3, "Explore").
+- Captions come only from the helpers: draw no overlays of your own.
+- Pass the tab to `highlightPageHeading` when it's a new tab.
+- When a helper finds only hidden matches, open the menu, tab or section that shows the element first, with a
+  helper so the viewer sees it. When nothing matched, fix the locator. When an action's locator matches several,
+  make it more specific (see "Check every locator" in step 3, "Explore").
 
 ## File uploads and dialogs
 
 The CLI turns every file chooser and dialog into a "modal state": `run-code` returns early while its code keeps
 running, and every later command fails until it's handled. The helpers and `scenario` take them over while they run,
-so the scenario runs in one go. Declare each one on the click that opens it:
-
-```js
-page.presenter.click(locator, caption, { dialog: { type: 'upload', files: '/abs/path/todos.txt' } });
-page.presenter.click(locator, caption, { dialog: { type: 'confirm', message: 'Delete "Milk"?', accept: true } });
-```
-
-`dialog` is one of `{ type: 'upload', files }` (an absolute path or an array of them), `{ type: 'alert', message }`,
-`{ type: 'confirm', message, accept }`, `{ type: 'prompt', message, accept: true, text }`,
-`{ type: 'prompt', message, accept: false }` or `{ type: 'beforeunload', accept }` (leaving a page with unsaved
-changes; `accept` leaves).
+so the scenario runs in one go. Declare each one on the click that opens it, with `click`'s `dialog` option (see
+[presenter-lib.md](references/presenter-lib.md)).
 
 - **Declare it on the click, also while exploring:** never click the trigger plainly, use
-  `waitForEvent('filechooser')` or `page.on('dialog')`, or the CLI's `upload` and `dialog-*` commands. An undeclared
-  one fails the step (a dialog is dismissed), and the error shows the declaration to add.
+  `waitForEvent('filechooser')` or `page.on('dialog')`, or the CLI's `upload` and `dialog-*` commands.
 - **Write down each dialog's type and exact message while exploring:** the click fails when the real one differs.
-  `beforeunload` has no message: browsers show their own.
 - **Files come only from the caller** (see "Files" in "Inputs"), as absolute paths: never create, pick or download
   one yourself. Name only the file names, not their paths, in captions, `plan.md` and the report.
 - **The upload's check waits for what the app shows for the files** (e.g. the attached image's preview, the imported
@@ -395,10 +350,9 @@ for every change.
 7. Write the **scenario** to `scenario.js` in the output dir: one function expression for `run-code` that passes
    every step to `page.presenter.scenario()` as a `step(title, action, check?)` call, in order. `action` is the
    helper call you ran in point 3, with your checked locators, and `check` the check from point 5, for the steps
-   that change the page. The titles say what each step does in plain words, like the steps of the plan. The scenario
-   returns the steps that passed with what their helpers returned (e.g. `No heading found.` from
-   `highlightPageHeading`). A failed step throws an error with its number and title, whether its action or its check
-   failed, and the steps that passed before it. Start the file with a two-line comment that names, in order, the
+   that change the page. The titles say what each step does in plain words, like the steps of the plan. For what
+   the scenario returns and throws, see `scenario` in [presenter-lib.md](references/presenter-lib.md). Start the
+   file with a two-line comment that names, in order, the
    `playwright-cli` commands expected to run before this file: `open`, `resize`, `state-load` when signing in,
    `goto`, `run-code (setup.js)` when there is a setup, and `run-code (presenter helpers)`. Only the command names,
    no values (sizes, URLs, file paths): they come from the inputs and the plan. Leave out the video commands (the
@@ -433,8 +387,7 @@ for every change.
 ### A page in a new tab
 
 When a step opens a new tab, its action starts waiting for the tab (the page's `popup` event) before the click, and
-returns the tab. `step` passes what the action returned to the check, and returns it: keep it in a variable for the
-steps that follow.
+returns the tab. `step` returns it too: keep it in a variable for the steps that follow.
 
 - Keep everything in one scenario file. Call the helpers through `page.presenter`, with locators from the new tab,
   and pass the tab to `highlightPageHeading`.
@@ -525,8 +478,7 @@ For each attempt:
    `--size`, the video is shrunk to fit 800×800 and small text gets blurry. Always record, even when exploring found
    the feature broken or the page didn't load: then the video shows that state.
 3. Run the whole scenario once, `playwright-cli run-code --filename <scenario path>`, so the video has no
-   pauses between steps. It returns the steps that passed, or an error naming the step that failed, whether its
-   action or its check did, and the steps that passed before it.
+   pauses between steps. It returns the steps that passed, or the error of the step that failed.
 4. Run `playwright-cli video-stop`, then check that the video file exists. Each tab the scenario opened has its
    own video next to it: the first tab records to `video.webm`, and the tabs it opens to `video-1.webm`,
    `video-2.webm`, … in the order they opened. Leave them there for step 5 ("Trim the video and convert it"), and

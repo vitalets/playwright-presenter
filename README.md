@@ -216,136 +216,14 @@ test('add a todo', async ({ page, context }) => {
 
 The presenter shows visuals only on pages that record a video, so the same spec also runs fast as a normal test.
 
-## API
+### Documentation
 
-### `new Presenter(context, options?)`
+The full API and options are in the library reference:
 
-Creates a presenter for the pages of the browser context, including the ones opened later (e.g. a link that opens a
-new tab), and shows a pointer on each. Helpers act on the page of their locator. On a page opened from another one,
-the pointer starts where it was on that page.
-
-```ts
-const presenter = new Presenter(context, { moveMs: 600 });
-```
-
-### `highlightPageHeading(caption?, page?)`
-
-Highlights the page's main heading with a caption, e.g. `'Todos page'`, so viewers know which page they
-are on. A shortcut for the call made on every page: it finds the heading itself (the highest-level, topmost visible
-one, e.g. a dialog's heading rather than the page's behind it). Without `page`, it's the active page: the one opened
-last or the one the last helper acted on, whichever came later.
-
-### `highlight(locator, caption?, options?)`
-
-Highlights all visible matches with a caption, scrolling to them if needed: the way to point viewers at what a step
-checks. Options:
-
-- `style: 'normal' | 'error'`: `'error'` paints the highlight red, for an element that shows a wrong value. Default
-  `'normal'`.
-- `area: 'auto' | 'text' | 'box'`: what to select of each element. Default `'auto'`: a single element that draws no
-  box of its own (no background, shadow, or left or right border, e.g. a paragraph or an underlined title) only where
-  its text is, otherwise the whole element; several matches always whole. `'text'` selects only the text, even of an
-  element with a border or background. `'box'` selects the whole element, even one that draws no box.
-
-### `click(locator, caption?, { dialog? })`
-
-Moves the pointer to the element, shows the caption, if any, and clicks with a ripple, so viewers see where the click
-happens and why.
-
-`dialog` declares the file chooser or JS dialog the click opens, and how to answer it. Real ones never show in a
-recording, so the presenter draws a big, simple one, with the pointer picking the files or pressing the answer, then
-answers the real one the same way:
-
-| `dialog`                                                                      | Draws                          |
-| ----------------------------------------------------------------------------- | ------------------------------ |
-| `{ type: 'upload', files }`                                                   | A file picker, then "Open"     |
-| `{ type: 'alert', message }`                                                  | The message and "OK"           |
-| `{ type: 'confirm', message, accept }`                                        | The message, "Cancel" and "OK" |
-| `{ type: 'prompt', message, accept: true, text }` or `{ ..., accept: false }` | A text field typed into        |
-| `{ type: 'beforeunload', accept }` (leaving a page with unsaved changes)      | "Leave site?", "Leave"         |
-
-`files` is an absolute path or an array of them. The click fails when it opens no such dialog within 5 s, or the
-real one has another type or message; a JS dialog is dismissed then.
-
-```ts
-await presenter.click(page.getByRole('button', { name: 'Import' }), 'Import todos', {
-  dialog: { type: 'upload', files: '/path/to/todos.txt' },
-});
-await presenter.click(page.getByRole('button', { name: 'Delete all' }), undefined, {
-  dialog: { type: 'confirm', message: 'Delete all todos?', accept: true },
-});
-```
-
-### `hover(locator, caption?)`
-
-Moves the pointer to the element, shows the caption, if any, and hovers, e.g. to open a menu or a tooltip on screen.
-
-### `fill(locator, text, caption?)`
-
-Clicks the field like `click`, clears it, then types the text key by key, so viewers watch it being typed. Without a
-recording, it's a plain instant `fill()`, so the test stays fast.
-
-### `scenario(body)`
-
-Runs a scenario as numbered steps, so a failure says which step broke. `body` gets a `step(title, action, check?)`
-function that runs the action, then the check that waits for what the step should show, and returns what the action
-returned (e.g. a tab it opened); the check gets it too.
-
-```ts
-const steps = await presenter.scenario(async (step) => {
-  await step('Show the Todos page', () => presenter.highlightPageHeading('Todos page'));
-  await step(
-    'Keep only active todos',
-    () => presenter.click(page.getByRole('button', { name: 'Active' })),
-    () => page.getByText('2 active items').waitFor(),
-  );
-});
-/*
- [
-   '1. Show the Todos page: Highlighted 1 element(s).',
-   '2. Keep only active todos: Clicked.'
- ]
-*/
-```
-
-It returns the steps that passed, each with its action's message. A failed step throws an error with its number and
-title, whether its action or its check failed, and the steps that passed before it, e.g.
-`Step 2 (Keep only active todos), check: Timeout 30000ms exceeded.`
-
-While it runs, the presenter handles file choosers and dialogs itself, so they don't stop playwright-cli's `run-code`
-midway. One that no click declares (see [`click`](#clicklocator-caption--dialog-)) fails its step: a dialog is
-dismissed, and the error shows the declaration to add. The helpers do the same while they run.
-
-### `setOptions(options)`
-
-Changes [options](#options) after creation. When using playwright-cli, it's the only way to set options: the bundle
-creates the presenter, and `run-code --filename` can't pass it arguments.
-
-### `getOptions()`
-
-Returns the current [options](#options) with defaults applied.
-
-### `dispose()`
-
-Removes the pointers and overlays, and stops following new pages.
-
-### Matching
-
-Helpers wait for a visible match like Playwright's actions do, up to the page's default timeout (see
-[`page.setDefaultTimeout()`](https://playwright.dev/docs/api/class-page#page-set-default-timeout)), and ignore hidden
-ones. `highlight` accepts several matches; `click`, `hover` and `fill` need exactly one.
-
-## Options
-
-| Option         | Default                     | Description                                                                                                                                                      |
-| -------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `colors`       | yellow highlight, red error | `{ highlight?: { caption, fill }, error?: { caption, fill }, ripple? }`                                                                                          |
-| `font`         | system sans-serif           | Fallback caption font, used after the page's own font.                                                                                                           |
-| `cursorSize`   | `40`                        | Hand pointer size, px.                                                                                                                                           |
-| `moveMs`       | `800`                       | Pointer move duration.                                                                                                                                           |
-| `fadeMs`       | `450`                       | Fade in/out duration.                                                                                                                                            |
-| `startPauseMs` | `1500`                      | Pause before the first helper on a page, so viewers see the page first.                                                                                          |
-| `enabled`      | `'auto'`                    | `'auto'`: visuals on pages that record a video (`page.video()`). `false`: helpers only perform the actions. `true`: always, e.g. with `page.screencast.start()`. |
+- [Released](https://github.com/vitalets/playwright-presenter/blob/main/skills/playwright-presenter/references/presenter-lib.md):
+  matches the released skill.
+- [Dev](https://github.com/vitalets/playwright-presenter/blob/main/skills-dev/playwright-presenter/references/presenter-lib.md):
+  the latest changes, not released yet.
 
 ## License
 
