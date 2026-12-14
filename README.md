@@ -52,16 +52,16 @@ Use playwright-presenter to make a video of ordering a pizza:
 
 ### Install the `playwright-presenter` skill
 
+Global installation (the skill will be available in any project):
+
+```bash
+npx skills add --global vitalets/playwright-presenter
+```
+
 Project-level installation:
 
 ```bash
 npx skills add vitalets/playwright-presenter
-```
-
-Global installation:
-
-```bash
-npx skills add --global vitalets/playwright-presenter
 ```
 
 Requires [Playwright CLI](https://playwright.dev/agent-cli/introduction) **1.59+**. If it's missing, the skill will suggest installing it.
@@ -78,6 +78,14 @@ Or invoke the skill explicitly using your agent's syntax:
 
 - **Claude Code**: `/playwright-presenter ...`
 - **Codex**: `$playwright-presenter ...`
+
+### How the skill works
+
+1. **Collect context:** Review the user prompt, source code, and diff.
+2. **Plan:** Write the steps in `plan.md`.
+3. **Explore:** Run the app and try the steps from the `plan.md`, writing the script in `scenario.js`.
+4. **Record video:** Replay the script in the browser with recording enabled and save it as `video.webm`.
+5. **Post-process:** Use FFmpeg to cut idle time and export the final video as `video.mp4`.
 
 ### Skill inputs
 
@@ -113,9 +121,9 @@ Each run writes artifacts to its output directory:
 
 ```text
 recordings/2026-12-01/recording-1/
-├── video.mp4     # the final video
 ├── plan.md       # the steps the video shows
-└── scenario.js   # the Playwright script that recorded the video
+├── scenario.js   # the Playwright script that recorded the video
+└── video.mp4     # the final video
 ```
 
 ### Video trimming
@@ -143,13 +151,19 @@ playwright-presenter: make a video of ordering a pizza.
 - Scrollbars may appear in the video.
 - Video files are larger.
 
-## How the skill works
+### Approve before recording
 
-1. **Collect context:** Review the user prompt, source code, and diff.
-2. **Plan:** Write the steps in `plan.md`.
-3. **Explore:** Try the flow in the app and write the script in `scenario.js`.
-4. **Record video:** Replay the script in the browser with recording enabled and save it as `video.webm`.
-5. **Trim and convert:** Use FFmpeg to cut idle time and export the final video as `video.mp4`.
+Ask the agent to stop and show you the steps before it records:
+
+```text
+playwright-presenter: ...
+Show the plan for my approval.
+```
+
+The agent stops and waits for your OK, then records. You choose when it stops:
+
+- **After planning** (the default): the agent reads the app's source and writes the steps to `plan.md`, without opening the app. Use this to check the scenario quickly, before any browser runs. It's quick, but menu names and expected texts are guesses from the source and can still change.
+- **After exploration**: say "approve after exploring". The agent first runs the steps on the live app without recording, then shows the checked `plan.md`. What you approve is what the video will show.
 
 ## Library
 
