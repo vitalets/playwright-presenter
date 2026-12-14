@@ -184,6 +184,18 @@ The agent stops and waits for your OK, then records. You choose when it stops:
 - **After planning** (the default): the agent reads the app's source and writes the steps to `plan.md`, without opening the app. Use this to check the scenario quickly, before any browser runs. It's quick, but menu names and expected texts are guesses from the source and can still change.
 - **After exploration**: say "approve after exploring". The agent first runs the steps on the live app without recording, then shows the checked `plan.md`. What you approve is what the video will show.
 
+### Attach video to GitHub
+
+To play the video inline in a GitHub pull request, issue or comment, [upload it](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files) and put the link on its own line, with blank lines around it:
+
+```markdown
+Video evidence:
+
+https://github.com/user-attachments/assets/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+
+Other text...
+```
+
 ## Library
 
 You can use the `playwright-presenter` library to get highlight APIs in your Playwright scripts.
