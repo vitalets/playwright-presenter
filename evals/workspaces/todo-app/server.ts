@@ -6,17 +6,18 @@ import type { Plugin } from 'vite';
 type Todo = { id: number; title: string; done: boolean };
 
 /**
- * Backend for the evals that keeps todos in `db.json` next to this file, so they survive a dev server restart and a
- * case can check them. Delete the file to reset todos and IDs. Every API request is logged with its status to
- * `log.txt`, cleared when the server starts, so a case can check what the agent did. A case can put a bug in place of
- * a `// PLACEHOLDER_…` line with its `patch` var (see `evals/helpers/copilot-provider.ts`).
+ * Backend for the evals. With `APP_STORAGE_DIR` set, it keeps todos in `db.json` there, so they survive a dev server
+ * restart, and appends every API request with its status to `requests.log` there. Without it, todos live in memory
+ * and nothing is logged. A case can put a bug in place of a `// PLACEHOLDER_…` line with its `patch` var (see
+ * `evals/helpers/copilot-provider.ts`).
  */
 export function todosApi(): Plugin {
   return {
     name: 'todos-api',
     configureServer(server) {
-      const db = new TodosDb(join(import.meta.dirname, 'db.json'));
-      const logger = new Logger(join(import.meta.dirname, 'log.txt'));
+      const storageDir = process.env.APP_STORAGE_DIR;
+      const db = new TodosDb(storageDir && join(storageDir, 'db.json'));
+      const logger = new Logger(storageDir && join(storageDir, 'requests.log'));
 
       const getTodos = (res: ServerResponse) => {
         // PLACEHOLDER_GET_TODOS
@@ -52,16 +53,16 @@ export function todosApi(): Plugin {
 }
 
 /**
- * Todos kept in a JSON file, `{ lastId, todos }`, which every change rewrites. New todos get the ID after `lastId`, so
- * an ID is never reused, even after its todo is deleted.
+ * Todos as `{ lastId, todos }`, kept in a JSON file that every change rewrites, or only in memory without a file. New
+ * todos get the ID after `lastId`, so an ID is never reused, even after its todo is deleted.
  */
 class TodosDb {
-  private readonly file: string;
+  private readonly file: string | undefined;
   private readonly data: { lastId: number; todos: Todo[] };
 
-  constructor(file: string) {
+  constructor(file: string | undefined) {
     this.file = file;
-    this.data = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { lastId: 0, todos: [] };
+    this.data = file && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { lastId: 0, todos: [] };
   }
 
   list(): readonly Todo[] {
@@ -94,21 +95,20 @@ class TodosDb {
   }
 
   private save() {
-    writeFileSync(this.file, `${JSON.stringify(this.data, null, 2)}\n`);
+    if (this.file) writeFileSync(this.file, `${JSON.stringify(this.data, null, 2)}\n`);
   }
 }
 
-/** Appends lines to a log file, which it clears when created. */
+/** Appends lines to a log file, kept across server restarts; logs nothing without a file. */
 class Logger {
-  private readonly file: string;
+  private readonly file: string | undefined;
 
-  constructor(file: string) {
+  constructor(file: string | undefined) {
     this.file = file;
-    writeFileSync(file, '');
   }
 
   log(message: string) {
-    appendFileSync(this.file, `${message}\n`);
+    if (this.file) appendFileSync(this.file, `${message}\n`);
   }
 }
 

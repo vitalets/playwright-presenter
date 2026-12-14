@@ -29,16 +29,14 @@
       value: file://evals/helpers/assertions/files.ts
       config:
         files:
-          - path: log.txt
+          - path: <storage>/requests.log
             contains: [POST /api/todos 201]
     - type: javascript
       metric: cleanup removed the todos
       value: file://evals/helpers/assertions/files.ts
       config:
         files:
-          # The agent may delete db.json after cleanup, which leaves no todo either.
-          - path: db.json
-            optional: true
+          - path: <storage>/db.json
             notContains: ['"title"']
 
 - description: file-upload (missing file)
@@ -63,6 +61,6 @@
             exists: false
           - path: recordings/*/*/scenario.js
             exists: false
-          - path: log.txt
+          - path: <storage>/requests.log
             optional: true
             notContains: [POST /api/todos 201]

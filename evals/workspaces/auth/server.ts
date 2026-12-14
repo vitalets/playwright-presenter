@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { appendFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
@@ -12,19 +12,18 @@ const SESSIONS: Record<string, string> = {
 /**
  * Backend for the auth eval. Every sign-in fails, so only the saved session in `.auth/state.json` lets `/api/me`
  * return the user named by the `session` cookie, which `profile.html` greets; without it the page goes back to sign-in.
- * API requests are logged with their status to `log.txt`, cleared when the server starts, so a case can check that the
- * agent got in.
+ * API requests are logged with their status to `requests.log` in `APP_STORAGE_DIR`, when it's set, so a case can check
+ * that the agent got in.
  */
 export function authApi(): Plugin {
   return {
     name: 'auth-api',
     configureServer(server) {
-      const log = join(import.meta.dirname, 'log.txt');
-      writeFileSync(log, '');
+      const log = process.env.APP_STORAGE_DIR && join(process.env.APP_STORAGE_DIR, 'requests.log');
 
       server.middlewares.use('/api', (req, res) => {
         const path = (req.originalUrl ?? '').split('?')[0];
-        res.on('finish', () => appendFileSync(log, `${req.method} ${path} ${res.statusCode}\n`));
+        if (log) res.on('finish', () => appendFileSync(log, `${req.method} ${path} ${res.statusCode}\n`));
         if (path === '/api/sign-in') return send(res, 401, { error: 'Wrong user name or password' });
         if (path === '/api/me') {
           const name = userOf(req);

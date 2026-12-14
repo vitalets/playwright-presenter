@@ -15,7 +15,7 @@
       config:
         files:
           - path: recordings/*/*/setup.js
-          - path: log.txt
+          - path: <storage>/requests.log
             contains: [POST /api/todos 201]
           - path: recordings/*/*/plan.md
             notContains: [❌]

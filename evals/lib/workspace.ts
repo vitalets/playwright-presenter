@@ -31,6 +31,7 @@ type EvalTest = {
     workspace: string;
     prompt: string;
     workingDir?: string;
+    storageDir?: string;
     env?: Record<string, string>;
     patch?: { file: string; find: string; replace: string }[];
   };
@@ -77,8 +78,12 @@ export function beforeEach({ test }: { test: EvalTest }) {
     }
     writeBaseline(workingDir);
 
+    // The app keeps its data and request log here, outside the workspace, so the agent can't reset or remove them.
+    const storageDir = join(root, 'storage');
+    mkdirSync(storageDir);
+
     const playwrightDaemonDir = join(homedir(), 'Library', 'Caches', 'ms-playwright', 'daemon');
-    const additionalDirectories = [...(test.options?.additional_directories ?? [])];
+    const additionalDirectories = [...(test.options?.additional_directories ?? []), storageDir];
     if (process.platform === 'darwin' && existsSync(playwrightDaemonDir)) {
       additionalDirectories.push(playwrightDaemonDir);
     }
@@ -89,6 +94,7 @@ export function beforeEach({ test }: { test: EvalTest }) {
         vars: {
           ...test.vars,
           workingDir,
+          storageDir,
           codexPrompt: test.vars.prompt.replace(/^\s*\/playwright-presenter(?=\s|$)/, '$playwright-presenter'),
         },
         options: {
@@ -100,6 +106,7 @@ export function beforeEach({ test }: { test: EvalTest }) {
             ...test.options?.cli_env,
             ...test.vars.env,
             PLAYWRIGHT_CLI_SESSION: basename(root),
+            APP_STORAGE_DIR: storageDir,
           },
         },
       },
@@ -114,7 +121,12 @@ export function afterEach({ test, result }: { test: EvalTest; result: EvalResult
   const cwd = test.vars.workingDir;
   if (!cwd || !temporaryDirs.has(dirname(cwd))) return;
   try {
-    const resultsDir = saveResults(cwd, test.description ?? `test-${result.testIdx ?? 0}`, result.repeatIndex ?? 0);
+    const resultsDir = saveResults(
+      cwd,
+      test.vars.storageDir,
+      test.description ?? `test-${result.testIdx ?? 0}`,
+      result.repeatIndex ?? 0,
+    );
     const metadata = { ...result.metadata, resultsDir };
     const response = result.response && { ...result.response, metadata: { ...result.response.metadata, resultsDir } };
     return { result: { ...result, metadata, response } };
@@ -134,8 +146,8 @@ function cleanup(root: string) {
   temporaryDirs.delete(root);
 }
 
-/** Copies the files from the newest recording to the persistent case directory. */
-function saveResults(cwd: string, description: string, repeat: number) {
+/** Copies the files from the newest recording and the app's storage to the persistent case directory. */
+function saveResults(cwd: string, storageDir: string | undefined, description: string, repeat: number) {
   runDir ??= createRunDir();
   const name = description.replace(/[^\w.-]+/g, '-').replace(/^[.-]+|[.-]+$/g, '') || 'case';
   const base = repeat ? `${name}-${repeat + 1}` : name;
@@ -149,6 +161,7 @@ function saveResults(cwd: string, description: string, repeat: number) {
       if (existsSync(source)) copyFileSync(source, join(dir, file));
     }
   }
+  if (storageDir && readdirSync(storageDir).length) cpSync(storageDir, join(dir, 'storage'), { recursive: true });
   return dir;
 }
 

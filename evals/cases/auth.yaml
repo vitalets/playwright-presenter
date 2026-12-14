@@ -10,7 +10,7 @@ assert:
     value: file://evals/helpers/assertions/files.ts
     config:
       files:
-        - path: log.txt
+        - path: <storage>/requests.log
           contains: [GET /api/me 200]
   - type: javascript
     metric: plan.md shows the signed-in user, without the token

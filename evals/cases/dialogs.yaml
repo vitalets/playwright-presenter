@@ -22,9 +22,7 @@
       value: file://evals/helpers/assertions/files.ts
       config:
         files:
-          # The agent may delete db.json after cleanup, which leaves no todo either.
-          - path: db.json
-            optional: true
+          - path: <storage>/db.json
             notContains: ['"title"']
 
 - description: dialogs (cancel)
@@ -51,6 +49,5 @@
       value: file://evals/helpers/assertions/files.ts
       config:
         files:
-          - path: db.json
-            optional: true
+          - path: <storage>/db.json
             notContains: ['"title"']
