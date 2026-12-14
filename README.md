@@ -126,6 +126,24 @@ recordings/2026-12-01/recording-1/
 └── video.mp4     # the final video
 ```
 
+### Authentication
+
+If the app needs sign-in, the agent signs in before recording, so the video shows the app, not the sign-in page:
+
+- **Reuse your browser's sign-in.** Most apps are already signed in in your own Chrome. Ask the agent to reuse it: it
+  copies only that app's session from your browser, then records in a separate, clean browser. It asks before
+  connecting to your browser.
+
+  ```text
+  playwright-presenter: ...
+  - Reuse the sign-in from my Chrome.
+  ```
+
+  This needs Chrome 144+ with remote debugging switched on at `chrome://inspect/#remote-debugging`.
+
+- **Reuse your end-to-end tests' sign-in.** When the project has Playwright tests, the agent can sign in the same way
+  they do: a saved storage state, a setup project, or test user credentials. This is done automatically.
+
 ### Video trimming
 
 The skill automatically cuts the pauses left by the agent thinking between steps and converts the video to MP4.
