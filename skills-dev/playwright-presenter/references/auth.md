@@ -49,7 +49,9 @@ session: never record in their browser. Recording there would drive their window
 presenter's overlays aren't tested over CDP.
 
 **Find the endpoint.** Connect to their running Chrome with `playwright-cli attach --cdp` (whether it was started
-with `--remote-debugging-port` or has remote debugging switched on at `chrome://inspect/#remote-debugging`). When
+with `--remote-debugging-port` or has remote debugging switched on at `chrome://inspect/#remote-debugging`). Chrome
+doesn't serve `/json/version` when remote debugging is switched on at `chrome://inspect`, so an HTTP endpoint fails
+with a 404 there. Pass the browser's WebSocket endpoint instead: `ws://<host>:<port>/devtools/browser`. When
 you can't connect, ask the user to switch on remote debugging, or use another way to sign in.
 
 **Copy the session.** Attach with a named session, `state-save` to a temporary file, cut it down to the app's origin
