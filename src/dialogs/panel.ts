@@ -1,24 +1,37 @@
 /**
  * The panel the drawn dialogs share, so viewers see what a click opens and how it's answered: the file chooser and JS
- * dialogs never show in a recording. It's bigger and simpler than the browser's: a title, the message, a text field
- * or rows (e.g. files), and buttons the pointer presses.
+ * dialogs never show in a recording. It looks like Chrome's, bigger and simpler: a title, the message, a text field
+ * or a bordered list of rows (e.g. files), and pill buttons the pointer presses.
  */
 
-import { captionFont } from '../caption.js';
-import { PRESS_DOWN_MS } from '../cursor.js';
+import { cursorHtml, PRESS_DOWN_MS } from '../cursor.js';
 import type { PresenterPage } from '../presenter-page.js';
 import type { Overlay, Point, Size } from '../types.js';
 import { disposeOverlay, escapeHtml } from '../utils.js';
 
 export type Box = { x: number; y: number; width: number; height: number };
 
-/** What a panel shows, top to bottom: `rows` are the html of each row. The last button is the primary one. */
-export type Content = { title: string; message?: string; field?: boolean; rows?: string[]; buttons: string[] };
+/**
+ * What a panel shows, top to bottom: `rows` are the html of each row, in a bordered list. The last button is the
+ * primary one; with `primaryDisabled`, it starts disabled, and `act` shows `buttonHtml(…, 'primary')` to enable it.
+ */
+export type Content = {
+  title: string;
+  message?: string;
+  field?: boolean;
+  rows?: string[];
+  buttons: string[];
+  primaryDisabled?: boolean;
+};
 
-export type Layout = { panel: Box; message?: Box; field?: Box; rows: Box[]; buttons: Box[] };
+export type Layout = { panel: Box; message?: Box; field?: Box; list?: Box; rows: Box[]; buttons: Box[] };
 
-/** What `withPanel` gives its action: the layout, the font, and `show()`, which removes the overlay with the panel. */
-export type Panel = Layout & { font: string; show(html: string): Promise<Overlay> };
+/**
+ * What `withPanel` gives its action: the layout, the font, and `show()`, which draws over the panel until the overlay
+ * is disposed or the panel is removed. `settled` is how the html looks once its animations end (defaults to `html`):
+ * the panel leaves showing it.
+ */
+export type Panel = Layout & { font: string; show(html: string, settled?: string): Promise<Overlay> };
 
 const FONT_SIZE = 22;
 const LINE_HEIGHT = 29;
@@ -27,10 +40,18 @@ const PADDING = 24;
 const TITLE_HEIGHT = 56;
 const GAP = 16;
 const FIELD_HEIGHT = 56;
-const BUTTONS_HEIGHT = 80;
-const BUTTON = { width: 120, height: 48 };
+const BUTTONS_HEIGHT = 88;
+const BUTTON = { width: 120, height: 52 };
+/** Space between the list's border and its rows. */
+const LIST_PADDING = 6;
+/** Chrome's dialog colors. */
+const TEXT = '#1f1f1f';
+const BLUE = '#0b57d0';
 /** Wider lines are hard to read. */
 const MAX_WIDTH = 560;
+/** The file picker's panel is bigger, like a system picker: wider, and with its list it's this share of the height. */
+const LIST_MAX_WIDTH = 760;
+const LIST_VIEWPORT_SHARE = 0.7;
 
 /** Lines the text takes in the width, estimated from an average character width: overlays can't be measured. */
 function lineCount(text: string, width: number): number {
@@ -39,16 +60,24 @@ function lineCount(text: string, width: number): number {
   return Math.min(lines, MAX_LINES);
 }
 
-/** Centers the panel in the viewport, 60% of it wide up to `MAX_WIDTH`, with rows that fit its height. */
+/**
+ * Centers the panel in the viewport, 60% of it wide up to `MAX_WIDTH`. With rows, it's 70% wide up to
+ * `LIST_MAX_WIDTH` and 70% tall, and the list fills the height left, with its rows at the top.
+ */
 function layout(viewport: Size, content: Content): Layout {
-  const width = Math.min(Math.max(viewport.width * 0.6, 360), MAX_WIDTH, viewport.width - 32);
+  const count = content.rows?.length ?? 0;
+  const width = count
+    ? Math.min(Math.max(viewport.width * 0.7, 360), LIST_MAX_WIDTH, viewport.width - 32)
+    : Math.min(Math.max(viewport.width * 0.6, 360), MAX_WIDTH, viewport.width - 32);
   const inner = width - 2 * PADDING;
   const messageHeight = content.message ? lineCount(content.message, inner) * LINE_HEIGHT + GAP : 0;
   const fieldHeight = content.field ? FIELD_HEIGHT + GAP : 0;
-  const count = content.rows?.length ?? 0;
-  const fixed = 2 * PADDING + TITLE_HEIGHT + messageHeight + fieldHeight + BUTTONS_HEIGHT;
-  const rowHeight = count ? Math.max(32, Math.min(64, (viewport.height - 32 - fixed) / count)) : 0;
-  const height = fixed + count * rowHeight;
+  const listChrome = count ? 2 * LIST_PADDING + GAP : 0;
+  const fixed = 2 * PADDING + TITLE_HEIGHT + messageHeight + fieldHeight + listChrome + BUTTONS_HEIGHT;
+  const rowHeight = count ? Math.max(32, Math.min(56, (viewport.height - 32 - fixed) / count)) : 0;
+  const rowsHeight = count * rowHeight;
+  const listRoom = count ? Math.max(rowsHeight, viewport.height * LIST_VIEWPORT_SHARE - fixed) : 0;
+  const height = fixed + listRoom;
   const panel = { x: (viewport.width - width) / 2, y: Math.max(16, (viewport.height - height) / 2), width, height };
   const x = panel.x + PADDING;
   let y = panel.y + PADDING + TITLE_HEIGHT;
@@ -61,7 +90,17 @@ function layout(viewport: Size, content: Content): Layout {
     result.field = { x, y, width: inner, height: FIELD_HEIGHT };
     y += fieldHeight;
   }
-  for (let i = 0; i < count; i++) result.rows.push({ x, y: y + i * rowHeight, width: inner, height: rowHeight });
+  if (count) {
+    result.list = { x, y, width: inner, height: listRoom + 2 * LIST_PADDING };
+    const rowWidth = inner - 2 * LIST_PADDING;
+    for (let i = 0; i < count; i++)
+      result.rows.push({
+        x: x + LIST_PADDING,
+        y: y + LIST_PADDING + i * rowHeight,
+        width: rowWidth,
+        height: rowHeight,
+      });
+  }
   const buttonY = panel.y + height - PADDING - BUTTON.height;
   const right = panel.x + width - PADDING;
   result.buttons = content.buttons.map((_, i, all) => ({
@@ -78,42 +117,93 @@ const center = (box: Box): Point => ({ x: box.x + box.width / 2, y: box.y + box.
 export const position = (box: Box) =>
   `position:absolute; left:${box.x}px; top:${box.y}px; width:${box.width}px; height:${box.height}px; box-sizing:border-box;`;
 
-function panelHtml(id: string, boxes: Layout, content: Content, font: string): string {
-  const { panel, message, field, rows, buttons } = boxes;
-  const button = (box: Box, label: string, primary: boolean) =>
-    `<div style="${position(box)} display:flex; align-items:center; justify-content:center; border-radius:10px; font-weight:600;` +
-    (primary ? ' background:#2563eb; color:#fff;' : ' border:2px solid #d1d5db; color:#374151;') +
-    `">${escapeHtml(label)}</div>`;
-  const row = (box: Box, html: string) =>
-    `<div style="${position(box)} display:flex; align-items:center; gap:14px; padding:0 14px; border-bottom:1px solid #e5e7eb;">${html}</div>`;
+/** How long the panel takes to appear and to disappear, ms. */
+const SHOW_MS = 300;
+const HIDE_MS = 220;
+
+/** Keyframes of the backdrop fading and the card fading and scaling, in when showing and out when hiding. */
+function motionCss(id: string, direction: 'in' | 'out'): string {
+  if (direction === 'in')
+    return (
+      `@keyframes ${id}-backdrop { from { opacity: 0; } }` +
+      `@keyframes ${id}-card { from { opacity: 0; transform: translateY(12px) scale(.96); } }`
+    );
   return (
-    `<style>@keyframes ${id} { from { opacity: 0; } }</style>` +
-    `<div style="position:absolute; inset:0; font:500 ${FONT_SIZE}px/${LINE_HEIGHT}px ${font}; color:#111827; animation:${id} 200ms ease-out">` +
-    `<div style="position:absolute; inset:0; background:rgba(0,0,0,.4)"></div>` +
-    `<div style="${position(panel)} background:#fff; border-radius:16px; box-shadow:0 16px 48px rgba(0,0,0,.4)"></div>` +
-    `<div style="position:absolute; left:${panel.x + PADDING}px; top:${panel.y + PADDING}px; width:${panel.width - 2 * PADDING}px; font-size:26px; line-height:32px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">${escapeHtml(content.title)}</div>` +
+    `@keyframes ${id}-backdrop { to { opacity: 0; } }` +
+    `@keyframes ${id}-card { to { opacity: 0; transform: translateY(6px) scale(.97); } }`
+  );
+}
+
+/**
+ * The panel appearing (`in`) or disappearing (`out`). `extra` is html drawn over the card, e.g. the panel's settled
+ * overlays, so the panel leaves as it was last seen.
+ */
+function panelHtml(
+  id: string,
+  boxes: Layout,
+  content: Content,
+  font: string,
+  direction: 'in' | 'out',
+  extra = '',
+): string {
+  const { panel, message, field, list, rows, buttons } = boxes;
+  const timing =
+    direction === 'in'
+      ? `${SHOW_MS}ms cubic-bezier(.2, .8, .2, 1) both`
+      : `${HIDE_MS}ms cubic-bezier(.4, 0, 1, 1) both`;
+  const kind = (i: number) => (i < buttons.length - 1 ? 'secondary' : content.primaryDisabled ? 'disabled' : 'primary');
+  return (
+    `<style>${motionCss(id, direction)}</style>` +
+    `<div style="position:absolute; inset:0; ${textStyle(font)}">` +
+    `<div style="position:absolute; inset:0; background:rgba(0,0,0,.4); animation:${id}-backdrop ${timing}"></div>` +
+    `<div style="position:absolute; inset:0; transform-origin:${panel.x + panel.width / 2}px ${panel.y + panel.height / 2}px; animation:${id}-card ${timing}">` +
+    `<div style="${position(panel)} background:#fff; border:1px solid rgba(0,0,0,.18); border-radius:20px; box-shadow:0 8px 28px rgba(0,0,0,.3)"></div>` +
+    `<div style="position:absolute; left:${panel.x + PADDING}px; top:${panel.y + PADDING}px; width:${panel.width - 2 * PADDING}px; font-size:26px; line-height:32px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">${escapeHtml(content.title)}</div>` +
     (message
       ? `<div style="${position(message)} white-space:pre-wrap; overflow-wrap:anywhere; overflow:hidden">${escapeHtml(content.message ?? '')}</div>`
       : '') +
     (field ? fieldHtml(field, '', false, font) : '') +
-    rows.map((box, i) => row(box, content.rows?.[i] ?? '')).join('') +
-    buttons.map((box, i) => button(box, content.buttons[i] ?? '', i === buttons.length - 1)).join('') +
-    `</div>`
+    (list ? `<div style="${position(list)} border:1px solid #c4c7c5; border-radius:8px"></div>` : '') +
+    rows.map((box, i) => rowHtml(box, content.rows?.[i] ?? '')).join('') +
+    buttons.map((box, i) => buttonHtml(box, content.buttons[i] ?? '', kind(i))).join('') +
+    extra +
+    `</div></div>`
+  );
+}
+
+const BUTTON_COLORS = {
+  primary: `background:${BLUE}; color:#fff;`,
+  secondary: 'background:#d3e3fd; color:#041e49;',
+  disabled: 'background:#e3e3e3; color:#9a9a9a;',
+};
+
+/** The panel's text style, for overlays drawn over it: they don't inherit it. */
+export const textStyle = (font: string) => `font:400 ${FONT_SIZE}px/${LINE_HEIGHT}px ${font}; color:${TEXT};`;
+
+/** A row in the list, with the html in it. `style` is CSS added to the row, e.g. the colors of a picked row. */
+export const rowHtml = (box: Box, html: string, style = '') =>
+  `<div style="${position(box)} display:flex; align-items:center; gap:12px; padding:0 12px; ${style}">${html}</div>`;
+
+/** A pill button like Chrome's: the primary one is solid blue, the others light blue. */
+export function buttonHtml(box: Box, label: string, kind: keyof typeof BUTTON_COLORS): string {
+  return (
+    `<div style="${position(box)} display:flex; align-items:center; justify-content:center; border-radius:999px; font-weight:500; ${BUTTON_COLORS[kind]}">` +
+    `${escapeHtml(label)}</div>`
   );
 }
 
 /** The text field with the text typed so far; focused, it has a blue border and a caret. */
 export function fieldHtml(box: Box, text: string, focused: boolean, font: string): string {
-  const caret = focused ? '<span style="display:inline-block; width:2px; height:28px; background:#111827"></span>' : '';
+  const caret = focused ? `<span style="display:inline-block; width:2px; height:28px; background:${TEXT}"></span>` : '';
   return (
-    `<div style="${position(box)} display:flex; align-items:center; padding:0 14px; font:500 ${FONT_SIZE}px/${LINE_HEIGHT}px ${font}; color:#111827; background:#fff; border-radius:8px; white-space:pre; overflow:hidden;` +
-    (focused ? ' border:2px solid #2563eb;' : ' border:2px solid #9ca3af;') +
+    `<div style="${position(box)} display:flex; align-items:center; padding:0 14px; ${textStyle(font)} background:#fff; border-radius:8px; white-space:pre; overflow:hidden;` +
+    (focused ? ` border:2px solid ${BLUE};` : ' border:1px solid #747775;') +
     `">${escapeHtml(text)}${caret}</div>`
   );
 }
 
 /**
- * Shows the panel, runs `act` on it, then removes it with the overlays `act` showed. Overlays stack in the order
+ * Shows the panel, runs `act` on it, then fades it out with the overlays `act` showed. Overlays stack in the order
  * they're shown, so the pointer is redrawn over the panel, and an overlay `act` shows goes before the press or redraw
  * that keeps the pointer on top.
  */
@@ -124,22 +214,42 @@ export async function withPanel(
 ): Promise<void> {
   const { cursor } = presenterPage;
   const boxes = layout(await presenterPage.viewport(), content);
-  const font = await captionFont(presenterPage);
-  const overlays: Overlay[] = [];
-  const show = async (html: string) => {
+  // Browser dialogs are the browser's UI, so they use the system font, not the page's.
+  const font = presenterPage.options.font;
+  const layers = new Map<Overlay, string>();
+  const show = async (html: string, settled = html): Promise<Overlay> => {
     const overlay = await presenterPage.show(html);
-    overlays.push(overlay);
-    return overlay;
+    layers.set(overlay, settled);
+    return {
+      dispose: async () => {
+        layers.delete(overlay);
+        await overlay.dispose();
+      },
+      [Symbol.asyncDispose]: () => overlay[Symbol.asyncDispose](),
+    };
   };
+  let base: Overlay | null = null;
+  let closing: Overlay | null = null;
   try {
-    await show(panelHtml(presenterPage.nextId('dialog'), boxes, content, font));
+    base = await presenterPage.show(panelHtml(presenterPage.nextId('dialog'), boxes, content, font, 'in'));
     const at = cursor.position;
     if (at) await cursor.drawAt(at.x, at.y);
     // Gives viewers time to read the dialog before the pointer answers it.
     await presenterPage.wait(1500);
     await act({ ...boxes, font, show });
+    // The panel leaves as one overlay with everything it showed, and a copy of the pointer so it's never covered.
+    const end = cursor.position;
+    const pointer = end ? cursorHtml(end.x, end.y, presenterPage.options.cursorSize) : '';
+    const settled = [...layers.values()].join('');
+    const id = presenterPage.nextId('dialog');
+    closing = await presenterPage.show(panelHtml(id, boxes, content, font, 'out', settled) + pointer);
+    await Promise.all([base, ...layers.keys()].map(disposeOverlay));
+    base = null;
+    layers.clear();
+    if (end) await cursor.drawAt(end.x, end.y);
+    await presenterPage.wait(HIDE_MS);
   } finally {
-    await Promise.all(overlays.map(disposeOverlay));
+    await Promise.all([base, closing, ...layers.keys()].map(disposeOverlay));
   }
 }
 
@@ -156,6 +266,7 @@ export async function press(presenterPage: PresenterPage, panel: Panel, box: Box
     await panel.show(
       `<style>@keyframes ${id} { to { visibility: visible; } }</style>` +
         `<div style="visibility:hidden; animation:${id} 0s ${PRESS_DOWN_MS}ms forwards">${pressed}</div>`,
+      pressed,
     );
   }
   await presenterPage.cursor.tap();
@@ -165,5 +276,6 @@ export async function press(presenterPage: PresenterPage, panel: Panel, box: Box
 export async function pressButton(presenterPage: PresenterPage, panel: Panel, which: 'primary' | 'cancel') {
   const button = which === 'primary' ? panel.buttons.at(-1) : panel.buttons[0];
   await press(presenterPage, panel, button as Box);
-  await presenterPage.wait(400);
+  // Lets the press's ripple play out: the panel fading out covers it.
+  await presenterPage.wait(800);
 }

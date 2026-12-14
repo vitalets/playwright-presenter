@@ -6,22 +6,25 @@
 import type { FileChooser } from 'playwright-core';
 import { baseName, escapeHtml } from '../utils.js';
 import { clickFor, type DialogSpec } from './common.js';
-import { type Box, position, press, pressButton, withPanel } from './panel.js';
+import { buttonHtml, type Panel, press, pressButton, rowHtml, textStyle, withPanel } from './panel.js';
 
 /** The files to set on the chooser, as absolute paths. */
 export type UploadDialog = { type: 'upload'; files: string | string[] };
 
-/** A document icon. Playwright's overlay stylesheet collapses every `svg`, so it needs an inline size. */
+/** A document icon: a white page with a folded corner and text lines. Overlays collapse an `svg` without a size. */
 const FILE_ICON =
-  '<svg style="position:static; width:28px; height:28px; flex:none" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-linejoin="round"><path d="M6 2.5h8l4.5 4.5v14.5h-12.5z"/><path d="M14 2.5V7h4.5"/></svg>';
+  '<svg style="position:static; width:26px; height:30px; flex:none" viewBox="0 0 22 26" fill="none" stroke="#8e918f" stroke-width="1.2" stroke-linejoin="round"><path d="M2 1.5h12l6 6v17H2z" fill="#fff"/><path d="M14 1.5v6h6" fill="#e8eaed"/><path d="M5 11h12M5 14h12M5 17h12M5 20h9" stroke="#c4c7c5"/></svg>';
 
 /** A file row: a long name loses its start, so the end with the extension shows; the marks keep its punctuation LTR. */
 const fileRowHtml = (file: string) =>
   `${FILE_ICON}<span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; direction:rtl; text-align:left">&lrm;${escapeHtml(baseName(file))}&lrm;</span>`;
 
-/** The highlight of a picked row, drawn over it: tinted, so the file name shows through. */
-const selectedHtml = (box: Box) =>
-  `<div style="${position({ ...box, y: box.y + 3, height: box.height - 6 })} background:rgba(37,99,235,.18); border:2px solid #2563eb; border-radius:8px"></div>`;
+/** A picked row, drawn over it: solid blue with white text, like a file picked in the system's picker. */
+function selectedHtml(panel: Panel, i: number, file: string): string {
+  const row = panel.rows[i];
+  if (!row) return '';
+  return rowHtml(row, fileRowHtml(file), `${textStyle(panel.font)} background:#2a62d6; color:#fff;`);
+}
 
 export const upload: DialogSpec<UploadDialog> = {
   fields: { files: 'string | string[]' },
@@ -45,10 +48,16 @@ export const upload: DialogSpec<UploadDialog> = {
       const title = files.length > 1 ? 'Choose files' : 'Choose a file';
       await withPanel(
         presenterPage,
-        { title, rows: files.map(fileRowHtml), buttons: ['Cancel', 'Open'] },
+        { title, rows: files.map(fileRowHtml), buttons: ['Cancel', 'Open'], primaryDisabled: true },
         async (panel) => {
-          for (const row of panel.rows) {
-            await press(presenterPage, panel, row, selectedHtml(row));
+          const open = panel.buttons.at(-1);
+          for (const [i, row] of panel.rows.entries()) {
+            // Picking the first file enables Open.
+            const enable =
+              i === 0 && open
+                ? `<div style="${textStyle(panel.font)}">${buttonHtml(open, 'Open', 'primary')}</div>`
+                : '';
+            await press(presenterPage, panel, row, selectedHtml(panel, i, files[i] ?? '') + enable);
             await presenterPage.wait(500);
           }
           await pressButton(presenterPage, panel, 'primary');
