@@ -5,6 +5,8 @@
 ## [Unreleased]
 
 - Add `scenario()`: runs a scenario as numbered steps and reports the steps that passed or the one that failed.
+- Make `highlightPageHeading()` skip section headings: the page heading is now the only visible `h1`, or else the
+  only visible `h2`. Several headings at that level, or only `h3`–`h6`, mean the page has none.
 - Fix a click that opens a file chooser or a JS dialog making whatever was behind the trigger (e.g. a card behind a
   closing menu) show its hover state: after the click, the real mouse now leaves the page until the next action.
 - Remove the `timeout` option: helpers wait for a visible match up to the page's default timeout

@@ -22,9 +22,11 @@ const presenter = new Presenter(context, { moveMs: 600 });
 ## `highlightPageHeading(caption?, page?)`
 
 Highlights the page's main heading with a caption, e.g. `'Todos page'`, so viewers know which page they are on. A
-shortcut for the call made on every page: it finds the heading itself (the highest-level, topmost visible one, e.g. a
-dialog's heading rather than the page's behind it). Without `page`, it's the active page: the one opened last or the
-one the last helper acted on, whichever came later. Returns `No heading found.` when the page has none.
+shortcut for the call made on every page: it finds the heading itself (the only visible `h1`, or else the only
+visible `h2`, e.g. a dialog's heading rather than the page's behind it). Several headings at that level are section
+headings, and deeper ones (`h3`–`h6`) label sections or cards, so then the page has none. Without `page`, it's the
+active page: the one opened last or the one the last helper acted on, whichever came later. Returns
+`No heading found.` when the page has none.
 
 ## `highlight(locator, caption?, options?)`
 
