@@ -87,7 +87,8 @@ const SIZE_ATTEMPTS = 4;
 
 /** @typedef {(rate: string[]) => number} Encode Encodes the video with the given rate arguments, returns its size. */
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+// import.meta.url holds the resolved path, so resolve argv[1] too, or a symlinked skill dir never matches.
+if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) {
   const { file, ...options } = parseCliArgs();
   console.log(main(file, options));
 }
