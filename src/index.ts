@@ -1,12 +1,15 @@
 import type { BrowserContext, Locator, Page } from 'playwright-core';
 import type { HighlightOptions } from './highlight.js';
 import { DEFAULTS, type PresenterOptions, type PresenterOptionsResolved, resolveOptions } from './options.js';
+import type { ClickOptions } from './presenter-page.js';
 import { PresenterPage } from './presenter-page.js';
 import { runScenario, type StepFn } from './scenario.js';
 import type { Point } from './types.js';
 
+export type { Dialog } from './dialogs/index.js';
 export type { HighlightOptions } from './highlight.js';
 export type { PresenterOptions } from './options.js';
+export type { ClickOptions } from './presenter-page.js';
 export type { StepFn } from './scenario.js';
 
 /**
@@ -24,6 +27,8 @@ export class Presenter {
    * or the one the last helper acted on, whichever came later; closing it makes the previous one active again.
    */
   #pages = new Map<Page, PresenterPage>();
+  /** How many scenarios are running: their pages' file choosers and dialogs are taken over. */
+  #scenarios = 0;
   #onPage = (page: Page) => void this.#addPage(page);
 
   constructor(context: BrowserContext, options: PresenterOptions = {}) {
@@ -50,9 +55,18 @@ export class Presenter {
   /**
    * Clicks with the hand pointer moving there first, and a ripple. With a caption, the pointer rests on the element
    * while the caption is read, then clicks. Needs exactly 1 visible match.
+   *
+   * `options.dialog` declares the dialog the click opens, and how to answer it. The presenter draws it for viewers
+   * (real ones never show in a recording) with the pointer answering it, then answers the real one the same way:
+   * - `{ type: 'upload', files }`: the file chooser; the files, as absolute paths, are set on it.
+   * - `{ type: 'alert', message }`, `{ type: 'confirm', message, accept }`, `{ type: 'prompt', message, accept, text }`:
+   *   the message must match the real one.
+   * - `{ type: 'beforeunload', accept }`: leaving a page with unsaved changes; `accept` leaves.
+   *
+   * It fails when the click opens no such dialog within 5 s, or another one; a JS dialog is dismissed then.
    */
-  async click(locator: Locator, caption?: string): Promise<string> {
-    return await this.#pageOf(locator.page()).click(locator, caption);
+  async click(locator: Locator, caption?: string, options?: ClickOptions): Promise<string> {
+    return await this.#pageOf(locator.page()).click(locator, caption, options);
   }
 
   /** Hovers with the hand pointer moving there first, showing the caption, if any. Needs exactly 1 visible match. */
@@ -73,9 +87,30 @@ export class Presenter {
    * what the step should show, and returns what the action returned; the check gets it too. Returns the steps that
    * passed, each with its action's message. A failed step throws an error with its number and title, whether its
    * action or its check failed, and the steps that passed before it.
+   *
+   * File choosers and dialogs of all pages are taken over while it runs, so they don't stop playwright-cli's
+   * `run-code` midway: one that no click declares (`click(locator, caption, { dialog })`) fails the step, and a
+   * dialog is dismissed.
    */
   async scenario(body: (step: StepFn) => Promise<void>): Promise<string[]> {
-    return await runScenario(body);
+    this.#scenarios++;
+    for (const presenterPage of this.#pages.values()) presenterPage.dialogGuard.enter();
+    try {
+      return await runScenario(async (step) => {
+        await this.#throwOnModals(() =>
+          body((title, action, check) =>
+            step(
+              title,
+              () => this.#throwOnModals(action),
+              check && ((result) => this.#throwOnModals(() => check(result))),
+            ),
+          ),
+        );
+      });
+    } finally {
+      this.#scenarios--;
+      for (const presenterPage of this.#pages.values()) presenterPage.dialogGuard.exit();
+    }
   }
 
   /**
@@ -101,12 +136,29 @@ export class Presenter {
   #addPage(page: Page): PresenterPage {
     const presenterPage = new PresenterPage(page, this.#options);
     this.#pages.set(page, presenterPage);
+    for (let i = 0; i < this.#scenarios; i++) presenterPage.dialogGuard.enter();
     page.once('close', () => {
       this.#pages.delete(page);
       void presenterPage.dispose();
     });
     presenterPage.showFirstPointer(this.#pointerOnOpener(page));
     return presenterPage;
+  }
+
+  /** Runs `fn`, then throws if a file chooser or dialog opened unexpected on a page; that's the reason if `fn` fails. */
+  async #throwOnModals<T>(fn: () => Promise<T>): Promise<T> {
+    const throwIfUnexpected = () => {
+      for (const presenterPage of this.#pages.values()) presenterPage.dialogGuard.throwIfUnexpected();
+    };
+    try {
+      const result = await fn();
+      await Promise.all([...this.#pages.values()].map((presenterPage) => presenterPage.dialogGuard.settle()));
+      throwIfUnexpected();
+      return result;
+    } catch (error) {
+      throwIfUnexpected();
+      throw error;
+    }
   }
 
   /** The pointer of a page opened from another one continues from where it was there, e.g. on the clicked link. */

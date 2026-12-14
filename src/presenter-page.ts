@@ -10,16 +10,21 @@
 
 import type { Locator, Page } from 'playwright-core';
 import { Cursor } from './cursor.js';
+import { DialogGuard } from './dialog-guard.js';
+import { clickWithDialog, type Dialog, validateDialog } from './dialogs/index.js';
 import { findPageHeading } from './find-page-heading.js';
 import { type HighlightOptions, highlight } from './highlight.js';
 import type { PresenterOptionsResolved } from './options.js';
 import type { Overlay, Point, Size } from './types.js';
 import { disposeOverlay, plural } from './utils.js';
 
+export type ClickOptions = { dialog?: Dialog };
+
 export class PresenterPage {
   readonly page: Page;
   options: PresenterOptionsResolved;
   readonly cursor = new Cursor(this);
+  readonly dialogGuard: DialogGuard;
   disposed = false;
   #started = false;
   #counter = 0;
@@ -30,6 +35,7 @@ export class PresenterPage {
   constructor(page: Page, options: PresenterOptionsResolved) {
     this.page = page;
     this.options = options;
+    this.dialogGuard = new DialogGuard(page);
   }
 
   get enabled(): boolean {
@@ -68,28 +74,55 @@ export class PresenterPage {
     return await highlight(this, locator, visible, caption, options);
   }
 
-  async click(locator: Locator, caption?: string): Promise<string> {
+  async click(locator: Locator, caption?: string, options?: ClickOptions): Promise<string> {
+    const dialog = validateDialog(options?.dialog);
     await this.#firstPointer;
-    const visible = await this.#exactlyOne('click', locator);
-    if (this.enabled) return await this.cursor.click(visible, caption);
-    await visible.click();
-    return 'Clicked.';
+    return await this.withDialogGuard(async () => {
+      const visible = await this.#exactlyOne('click', locator);
+      if (dialog) return await clickWithDialog(this, visible, caption, dialog);
+      if (this.enabled) return await this.cursor.click(visible, caption);
+      await visible.click();
+      return 'Clicked.';
+    });
   }
 
   async hover(locator: Locator, caption?: string): Promise<string> {
     await this.#firstPointer;
-    const visible = await this.#exactlyOne('hover', locator);
-    if (this.enabled) return await this.cursor.hover(visible, caption);
-    await visible.hover();
-    return 'Hovered.';
+    return await this.withDialogGuard(async () => {
+      const visible = await this.#exactlyOne('hover', locator);
+      if (this.enabled) return await this.cursor.hover(visible, caption);
+      await visible.hover();
+      return 'Hovered.';
+    });
   }
 
   async fill(locator: Locator, text: string, caption?: string): Promise<string> {
     await this.#firstPointer;
-    const visible = await this.#exactlyOne('fill', locator);
-    if (this.enabled) return await this.cursor.fill(visible, text, caption);
-    await visible.fill(text);
-    return 'Filled.';
+    return await this.withDialogGuard(async () => {
+      const visible = await this.#exactlyOne('fill', locator);
+      if (this.enabled) return await this.cursor.fill(visible, text, caption);
+      await visible.fill(text);
+      return 'Filled.';
+    });
+  }
+
+  /**
+   * Runs `fn` with the page's file choosers and dialogs taken over (see `DialogGuard`), then throws if one opened
+   * unexpected. That error is the reason when `fn` fails too, e.g. waiting for what a dismissed dialog would show.
+   */
+  async withDialogGuard<T>(fn: () => Promise<T>): Promise<T> {
+    this.dialogGuard.enter();
+    try {
+      const result = await fn();
+      await this.dialogGuard.settle();
+      this.dialogGuard.throwIfUnexpected();
+      return result;
+    } catch (error) {
+      this.dialogGuard.throwIfUnexpected();
+      throw error;
+    } finally {
+      this.dialogGuard.exit();
+    }
   }
 
   /**

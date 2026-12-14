@@ -14,6 +14,13 @@
   the scenario runs right after `video-start`.
 - Fade every video out at the end, dimming its last frame halfway to black, and repeat that frame when the
   recording ends too soon for it.
+- Add `click(locator, caption, { dialog })`: declares the file chooser (`upload`) or JS dialog (`alert`, `confirm`,
+  `prompt`, `beforeunload`) the click opens. A big drawn picker or dialog shows the pointer answering it, then the
+  real one is answered the same way.
+- Handle file choosers and dialogs while `scenario()` and the helpers run, so they no longer leave playwright-cli in a
+  modal state that blocks every later command. An undeclared one fails its step; a dialog is dismissed.
+- Skill: take files to upload only from the caller and stop at planning when one is missing; ask the user only when
+  an ask tool is available and `CI` isn't set; make `cleanup.js` work from a fresh session.
 
 ## [0.1.3] - 2026-12-02
 

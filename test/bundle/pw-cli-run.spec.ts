@@ -61,6 +61,60 @@ test('runs the bundle with playwright cli run-code', { timeout: 60_000 }, async 
   }
 });
 
+/**
+ * The CLI turns every file chooser and dialog into a "modal state" that blocks later commands. The presenter takes
+ * them over, so declared ones on a click and stray ones in a scenario leave the session usable.
+ */
+test('leaves no modal state after declared and undeclared choosers and dialogs', { timeout: 60_000 }, async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'pw-cli-upload-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const file = join(dir, 'presenter.js');
+  const todos = join(dir, 'todos.txt');
+  await Promise.all([writeFile(file, await buildBundle()), writeFile(todos, 'Water the plants')]);
+  const cli = createPlaywrightCli(`pw-cli-upload-${process.pid}`);
+  const assertNoModalState = async () => assert.doesNotMatch(await cli.run('snapshot'), /Modal state/);
+  try {
+    await cli.run('open', '--idle-timeout=120000');
+    await openMockedPage(cli, 'upload');
+    await cli.runCode('--filename', file);
+    const uploaded = await cli.runCode(`async (page) => {
+      await page.presenter.click(page.locator('#import'), undefined, {
+        dialog: { type: 'upload', files: ${JSON.stringify(todos)} },
+      });
+      return await page.locator('#result').textContent();
+    }`);
+    assert.equal(uploaded, 'import-input: todos.txt');
+    await assertNoModalState();
+
+    await assert.rejects(
+      cli.runCode(`async (page) => page.presenter.scenario(async (step) => {
+        await step('Press', () => page.locator('#add-images').click());
+      })`),
+      /Step 1 \(Press\), action: A file chooser opened/,
+    );
+    await assertNoModalState();
+
+    await openMockedPage(cli, 'dialogs');
+    await cli.runCode('--filename', file);
+    const confirmed = await cli.runCode(`async (page) => {
+      await page.presenter.click(page.locator('#confirm'), undefined, {
+        dialog: { type: 'confirm', message: 'Delete all todos?', accept: true },
+      });
+      return await page.locator('#result').textContent();
+    }`);
+    assert.equal(confirmed, 'confirmed');
+    await assert.rejects(
+      cli.runCode(`async (page) => page.presenter.scenario(async (step) => {
+        await step('Press', () => page.locator('#confirm').click());
+      })`),
+      /Step 1 \(Press\), action: An unexpected "confirm" dialog/,
+    );
+    await assertNoModalState();
+  } finally {
+    await cli.run('close').catch(() => {});
+  }
+});
+
 /** Runs `playwright cli` commands in one named browser session. */
 function createPlaywrightCli(session: string) {
   const run = async (...args: string[]): Promise<string> => {

@@ -161,7 +161,7 @@ export function captionHtml(
  * Linux runners may have no sans-serif system font. Use the site's own (already loaded) font first; overlays live in
  * the page, so its @font-face rules apply. Read per caption, as the page may have navigated since.
  */
-async function captionFont(presenterPage: PresenterPage): Promise<string> {
+export async function captionFont(presenterPage: PresenterPage): Promise<string> {
   const site = await presenterPage.page
     .evaluate(() => getComputedStyle(document.body).fontFamily)
     .then((font) => (font ? `${font.replace(/"/g, "'")}, ` : ''))

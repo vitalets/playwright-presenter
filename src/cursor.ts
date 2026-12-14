@@ -125,11 +125,24 @@ export class Cursor {
   }
 
   async click(visible: Locator, caption?: string): Promise<string> {
+    await this.press(visible, 'click', caption);
+    await visible.click();
+    await this.#presenterPage.wait(900);
+    return 'Clicked.';
+  }
+
+  /** Moves the pointer to the element (showing the caption, if any) and presses it, without acting on the page. */
+  async press(visible: Locator, method: string, caption?: string): Promise<void> {
+    await this.show();
+    await this.#presenterPage.pauseAtStart();
+    await this.#pointAt(visible, method, caption);
+    await this.tap();
+  }
+
+  /** Presses where the pointer is, with a ripple, and returns when the hand is at its lowest. */
+  async tap(): Promise<void> {
     const presenterPage = this.#presenterPage;
     const { options } = presenterPage;
-    await this.show();
-    await presenterPage.pauseAtStart();
-    await this.#pointAt(visible, 'click', caption);
     // The ripple is part of the pointer's overlay, so it starts in sync with the press; it's invisible once it ends.
     const color = options.ripple ?? options.highlight.caption;
     const previous = this.#overlay;
@@ -138,9 +151,6 @@ export class Cursor {
     );
     await disposeOverlay(previous);
     await presenterPage.wait(PRESS_DOWN_MS);
-    await visible.click();
-    await presenterPage.wait(900);
-    return 'Clicked.';
   }
 
   async hover(visible: Locator, caption?: string): Promise<string> {

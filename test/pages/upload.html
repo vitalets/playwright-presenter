@@ -1,0 +1,32 @@
+<!doctype html>
+<!--
+  Buttons that open file choosers, for click(..., { dialog: { type: 'upload', files } }):
+  - #import opens a hidden single-file input (accept ".txt") with input.click();
+  - #add-images opens a hidden multiple-file input (accept "image/*");
+  - #nothing opens nothing.
+  Each change adds an <li> to #result: "<input id>: <file names>".
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Upload</title>
+  </head>
+  <body>
+    <button type="button" id="import">Import</button>
+    <input id="import-input" type="file" accept=".txt" hidden />
+    <button type="button" id="add-images">Add images</button>
+    <input id="images-input" type="file" accept="image/*" multiple hidden />
+    <button type="button" id="nothing">Does nothing</button>
+    <ul id="result"></ul>
+    <script>
+      document.querySelector('#import').onclick = () => document.querySelector('#import-input').click();
+      document.querySelector('#add-images').onclick = () => document.querySelector('#images-input').click();
+      for (const input of document.querySelectorAll('input[type=file]'))
+        input.onchange = () => {
+          const item = document.createElement('li');
+          item.textContent = `${input.id}: ${[...input.files].map((file) => file.name).join(', ')}`;
+          document.querySelector('#result').append(item);
+        };
+    </script>
+  </body>
+</html>

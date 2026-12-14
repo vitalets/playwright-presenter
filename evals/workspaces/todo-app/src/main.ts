@@ -86,6 +86,34 @@ form.addEventListener('submit', async (event) => {
 
 input.addEventListener('input', () => showError(''));
 
+// Import adds a todo for each non-empty line of a text file, one request per line, and stops at the first error.
+const importFile = $<HTMLInputElement>('#import-file');
+$<HTMLButtonElement>('#import').addEventListener('click', () => importFile.click());
+importFile.addEventListener('change', async () => {
+  const file = importFile.files?.[0];
+  importFile.value = '';
+  if (!file) return;
+  const titles = (await file.text())
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+  showError('');
+  for (const title of titles) {
+    const res = await fetch('/api/todos', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title }),
+    });
+    const body = await res.json();
+    if (!res.ok) {
+      showError(body.error);
+      break;
+    }
+    todos.push(body);
+  }
+  render();
+});
+
 for (const button of filterButtons) {
   button.addEventListener('click', () => {
     filter = button.dataset.filter as Filter;

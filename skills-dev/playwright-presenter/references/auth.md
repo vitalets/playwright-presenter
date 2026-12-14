@@ -44,9 +44,9 @@ Use this when the skill runs outside the app's project (see step 1, "Collect con
 person (e.g. single sign-on or a second factor), or when the user asks for it. Don't ask for approval in the
 conversation: when you attach, Chrome asks the user to allow it, and that is the approval (a Chrome started with
 `--remote-debugging-port` doesn't ask: the user allowed it by starting it so). When they deny it or attaching fails,
-ask the user how to sign in instead (see "Secrets"). Attach only to copy the session: never record in their browser.
-Recording there would drive their window (resize it, open tabs), and the presenter's overlays aren't tested over
-CDP.
+ask the user how to sign in instead (see "Secrets" here and "Asking the user" in SKILL.md). Attach only to copy the
+session: never record in their browser. Recording there would drive their window (resize it, open tabs), and the
+presenter's overlays aren't tested over CDP.
 
 **Find the endpoint.** Connect to their running Chrome with `playwright-cli attach --cdp` (whether it was started
 with `--remote-debugging-port` or has remote debugging switched on at `chrome://inspect/#remote-debugging`). When
@@ -74,4 +74,4 @@ Credentials and tokens stay secret: pass them through env vars, never print them
 file, or show them in the video. When the project gives no way to sign in without a person (e.g. single sign-on
 with a second factor), offer to reuse their signed-in browser (see "Reuse the user's signed-in browser"), or ask
 them to sign in in the opened browser and then save the state, or to provide a storage state file or test
-credentials.
+credentials (see "Asking the user" in SKILL.md).

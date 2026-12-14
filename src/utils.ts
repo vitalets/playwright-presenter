@@ -19,6 +19,12 @@ export function getErrorMessage(error: unknown): string {
   return typeof message === 'string' ? message : String(error);
 }
 
+/** Whether the path is absolute, on POSIX (`/…`) or Windows (`C:\…`, `\\server\…`). Bundles can't use `node:path`. */
+export const isAbsolutePath = (path: string) => /^(\/|[a-zA-Z]:[\\/]|\\\\)/.test(path);
+
+/** The last segment of a path, POSIX or Windows. */
+export const baseName = (path: string) => path.split(/[\\/]/).pop() ?? path;
+
 /** Removes the overlay, if any. Failures are ignored: the page may have closed. */
 export async function disposeOverlay(overlay: Overlay | null): Promise<void> {
   if (overlay) await overlay.dispose().catch(() => {});

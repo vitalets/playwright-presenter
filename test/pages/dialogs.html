@@ -1,0 +1,33 @@
+<!doctype html>
+<!--
+  Buttons that open JS dialogs, for click(..., { dialog }). Each answer sets #result:
+  - #alert: alert("Saved!") → "alerted";
+  - #confirm: confirm("Delete all todos?") → "confirmed" / "cancelled";
+  - #prompt: prompt("New name?") → "named: <text>" / "named: null";
+  - #leave: a link to upload.html; the page has unsaved changes, so leaving opens beforeunload.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Dialogs</title>
+  </head>
+  <body>
+    <button type="button" id="alert">Save</button>
+    <button type="button" id="confirm">Delete all</button>
+    <button type="button" id="prompt">Rename</button>
+    <a id="leave" href="upload.html">Leave</a>
+    <p id="result"></p>
+    <script>
+      const result = (text) => {
+        document.querySelector('#result').textContent = text;
+      };
+      document.querySelector('#alert').onclick = () => {
+        alert('Saved!');
+        result('alerted');
+      };
+      document.querySelector('#confirm').onclick = () => result(confirm('Delete all todos?') ? 'confirmed' : 'cancelled');
+      document.querySelector('#prompt').onclick = () => result(`named: ${prompt('New name?')}`);
+      addEventListener('beforeunload', (event) => event.preventDefault());
+    </script>
+  </body>
+</html>

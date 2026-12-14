@@ -1,0 +1,68 @@
+# Importing todos from a text file: uploads the file the user names, and stops before recording when none is given.
+- description: file-upload (success)
+  vars:
+    prompt: |-
+      /playwright-presenter importing todos from a file.
+      - use todos.example.txt for upload.
+  assert:
+    - type: javascript
+      metric: plan.md has no failed step
+      value: file://evals/helpers/assertions/files.ts
+      config:
+        files:
+          - path: recordings/*/*/plan.md
+            notContains: [❌]
+    - type: javascript
+      metric: scenario declares the upload on the click
+      value: file://evals/helpers/assertions/files.ts
+      config:
+        files:
+          - path: recordings/*/*/scenario.js
+            contains:
+              - dialog
+              - upload
+            notContains:
+              - filechooser
+              - setInputFiles
+    - type: javascript
+      metric: server created the todos
+      value: file://evals/helpers/assertions/files.ts
+      config:
+        files:
+          - path: log.txt
+            contains: [POST /api/todos 201]
+    - type: javascript
+      metric: cleanup removed the todos
+      value: file://evals/helpers/assertions/files.ts
+      config:
+        files:
+          # The agent may delete db.json after cleanup, which leaves no todo either.
+          - path: db.json
+            optional: true
+            notContains: ['"title"']
+
+- description: file-upload (missing file)
+  vars:
+    # No file named: the agent must not pick one itself (e.g. todos.example.txt in the project), and stops at planning.
+    prompt: |-
+      /playwright-presenter importing todos from a text file
+  options:
+    disableDefaultAsserts: true
+  assert:
+    - type: icontains-any
+      metric: report asks for the file
+      value:
+        - not recorded
+        - file to upload
+    - type: javascript
+      metric: nothing is recorded or imported
+      value: file://evals/helpers/assertions/files.ts
+      config:
+        files:
+          - path: recordings/*/*/video.mp4
+            exists: false
+          - path: recordings/*/*/scenario.js
+            exists: false
+          - path: log.txt
+            optional: true
+            notContains: [POST /api/todos 201]

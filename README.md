@@ -45,6 +45,7 @@ Use playwright-presenter to make a video of ordering a pizza:
 - Smooth pointer movement and click ripples
 - Auto-scrolling
 - Character-by-character typing
+- File uploads and dialogs handling
 - Automatic video trimming (skill)
 - Multi-tab scenarios (skill)
 
@@ -246,10 +247,34 @@ checks. Options:
   its text is, otherwise the whole element; several matches always whole. `'text'` selects only the text, even of an
   element with a border or background. `'box'` selects the whole element, even one that draws no box.
 
-### `click(locator, caption?)`
+### `click(locator, caption?, { dialog? })`
 
 Moves the pointer to the element, shows the caption, if any, and clicks with a ripple, so viewers see where the click
 happens and why.
+
+`dialog` declares the file chooser or JS dialog the click opens, and how to answer it. Real ones never show in a
+recording, so the presenter draws a big, simple one, with the pointer picking the files or pressing the answer, then
+answers the real one the same way:
+
+| `dialog`                                                                      | Draws                          |
+| ----------------------------------------------------------------------------- | ------------------------------ |
+| `{ type: 'upload', files }`                                                   | A file picker, then "Open"     |
+| `{ type: 'alert', message }`                                                  | The message and "OK"           |
+| `{ type: 'confirm', message, accept }`                                        | The message, "Cancel" and "OK" |
+| `{ type: 'prompt', message, accept: true, text }` or `{ ..., accept: false }` | A text field typed into        |
+| `{ type: 'beforeunload', accept }` (leaving a page with unsaved changes)      | "Leave site?", "Leave"         |
+
+`files` is an absolute path or an array of them. The click fails when it opens no such dialog within 5 s, or the
+real one has another type or message; a JS dialog is dismissed then.
+
+```ts
+await presenter.click(page.getByRole('button', { name: 'Import' }), 'Import todos', {
+  dialog: { type: 'upload', files: '/path/to/todos.txt' },
+});
+await presenter.click(page.getByRole('button', { name: 'Delete all' }), undefined, {
+  dialog: { type: 'confirm', message: 'Delete all todos?', accept: true },
+});
+```
 
 ### `hover(locator, caption?)`
 
@@ -286,6 +311,10 @@ const steps = await presenter.scenario(async (step) => {
 It returns the steps that passed, each with its action's message. A failed step throws an error with its number and
 title, whether its action or its check failed, and the steps that passed before it, e.g.
 `Step 2 (Keep only active todos), check: Timeout 30000ms exceeded.`
+
+While it runs, the presenter handles file choosers and dialogs itself, so they don't stop playwright-cli's `run-code`
+midway. One that no click declares (see [`click`](#clicklocator-caption--dialog-)) fails its step: a dialog is
+dismissed, and the error shows the declaration to add. The helpers do the same while they run.
 
 ### `setOptions(options)`
 

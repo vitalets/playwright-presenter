@@ -92,7 +92,7 @@ function buildInstalledMessage(): string {
   const helpers = [
     'highlightPageHeading(caption, page)',
     'highlight(locator, caption, { style, area })',
-    'click(locator, caption)',
+    'click(locator, caption, { dialog })',
     'hover(locator, caption)',
     'fill(locator, text, caption)',
     'scenario(async (step) => { await step(title, action, check) })',

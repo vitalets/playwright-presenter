@@ -55,6 +55,7 @@ The caller may pass any of these explicitly; infer the rest. Explicit inputs alw
 | Video format | MP4, which plays nearly everywhere (e.g. Jira previews it, not WebM). Given as `mp4` or `webm`, passed to the trim script (step 5, "Trim the video and convert it").                                                                                                                                                                                                   |
 | Attempts     | 3: how many times step 4 ("Record video") may record the scenario, the first time included.                                                                                                                                                                                                                                                                            |
 | Cursor size  | 40 (px), the presenter's default. Given as px, `scenario.js` sets it before its steps: `async (page) => { page.presenter.setOptions({ cursorSize: 48 }); return page.presenter.scenario(…); }`.                                                                                                                                                                        |
+| Files        | None: only the caller gives them, as absolute paths or where to take them. See "File uploads and dialogs".                                                                                                                                                                                                                                                             |
 
 Never create or edit `.gitignore` yourself. When you use the default `recordings/` and it didn't exist before this
 run, check whether it's inside a Git repository (`git rev-parse --show-toplevel`); if it is and Git doesn't
@@ -107,6 +108,16 @@ start it yourself; don't ask the user to:
 4. Stop the app, with any processes it spawned, before you write the report, whether the recording passed or failed.
    Leave it running only when it was already running before you started.
 
+## Asking the user
+
+Some things only the user can give or allow: a file to upload, a way to sign in, installing the CLI. When the run
+needs one:
+
+- With a tool for asking the user (e.g. `ask_user`), unless the `CI` environment variable is set or the caller said
+  not to ask: ask, and wait for the answer.
+- Otherwise: don't wait for an answer that can't come. Stop, and report what's missing and how to provide it, so the
+  caller can run again with it.
+
 ## Running the CLI
 
 The CLI keeps its files in a `.playwright-cli/` directory. Like `recordings/` (see "Inputs"), never add it to
@@ -121,8 +132,9 @@ with `npx --no-install playwright cli --help`. The commands below use `playwrigh
 Loading `scripts/presenter.js` before recording checks the overlay API on the actual browser session, including
 when using the standalone CLI or Playwright MCP. If the standalone CLI fails this check, try the project-local
 CLI. If neither CLI is usable, don't install anything on your own: ask the user to approve
-installing it globally with `npm install -g @playwright/cli@latest`, run that only after they approve, and stop
-and report when they decline. Run its commands one at a time, never in parallel: they all drive the same browser.
+installing it globally with `npm install -g @playwright/cli@latest` (see "Asking the user"), run that only after
+they approve, and stop and report when they decline. Run its commands one at a time, never in parallel: they all
+drive the same browser.
 `playwright-cli --help` and `playwright-cli <command> --help` list the rest.
 
 **Wait like Playwright's auto-waiting.** Pages keep loading after `goto` and clicks return: lists, counters, menus
@@ -162,7 +174,7 @@ are async and return a short message.
 ```js
 page.presenter.highlightPageHeading(caption, page?)
 page.presenter.highlight(locator, caption, { style?, area? })
-page.presenter.click(locator, caption?)
+page.presenter.click(locator, caption?, { dialog? })
 page.presenter.hover(locator, caption?)
 page.presenter.fill(locator, text, caption?)
 page.presenter.scenario(async (step) => { await step(title, action, check?) })
@@ -185,6 +197,9 @@ page.presenter.setOptions(options)
     background (e.g. a card).
 - `click`, `hover` and `fill` do the action, with the pointer moving there first and a ripple on clicks. With a
   caption, they rest the pointer on the element and show the caption next to it, without a selection, then act.
+- `click` with `{ dialog }` declares the file chooser or dialog the click opens, and how to answer it. The viewer
+  sees a drawn one answered by the pointer, then the real one is answered the same way (see "File uploads and
+  dialogs").
 - `scenario` runs the steps of the video in order and reports them (see point 7 of step 3, "Explore").
 - `setOptions` changes the look and pace, e.g. `{ moveMs: 600, cursorSize: 48, colors: { ripple: '#38bdf8' } }`.
 - `highlight` takes any number of matches; `click`, `hover` and `fill` need exactly 1 visible match. Hidden
@@ -196,6 +211,35 @@ page.presenter.setOptions(options)
   - `the locator must match exactly 1 visible element, it matches 2`: make the locator more specific (see "Check
     every locator" in step 3, "Explore").
 
+## File uploads and dialogs
+
+The CLI turns every file chooser and dialog into a "modal state": `run-code` returns early while its code keeps
+running, and every later command fails until it's handled. The helpers and `scenario` take them over while they run,
+so the scenario runs in one go. Declare each one on the click that opens it:
+
+```js
+page.presenter.click(locator, caption, { dialog: { type: 'upload', files: '/abs/path/todos.txt' } });
+page.presenter.click(locator, caption, { dialog: { type: 'confirm', message: 'Delete "Milk"?', accept: true } });
+```
+
+`dialog` is one of `{ type: 'upload', files }` (an absolute path or an array of them), `{ type: 'alert', message }`,
+`{ type: 'confirm', message, accept }`, `{ type: 'prompt', message, accept: true, text }`,
+`{ type: 'prompt', message, accept: false }` or `{ type: 'beforeunload', accept }` (leaving a page with unsaved
+changes; `accept` leaves).
+
+- **Declare it on the click, also while exploring:** never click the trigger plainly, use
+  `waitForEvent('filechooser')` or `page.on('dialog')`, or the CLI's `upload` and `dialog-*` commands. An undeclared
+  one fails the step (a dialog is dismissed), and the error shows the declaration to add.
+- **Write down each dialog's type and exact message while exploring:** the click fails when the real one differs.
+  `beforeunload` has no message: browsers show their own.
+- **Files come only from the caller** (see "Files" in "Inputs"), as absolute paths: never create, pick or download
+  one yourself. Name only the file names, not their paths, in captions, `plan.md` and the report.
+- **The upload's check waits for what the app shows for the files** (e.g. the attached image's preview, the imported
+  rows) and asserts their exact count, which also catches a duplicate. It may take seconds to show: never upload
+  again because it's late.
+- **If a modal state shows anyway** (`### Modal state` in the output, or commands failing with "does not handle the
+  modal state"), don't retry: run `playwright-cli close`, then `cleanup.js` in a new session.
+
 ## Cleanup
 
 Leave the app's data as you found it: undo exactly what this run added or changed (while exploring, with `setup.js`
@@ -204,6 +248,9 @@ and in the scenario), and leave everything else as it was.
 - Before step 3 ("Explore") changes any data, note what the app already has, so you can tell this run's data apart.
 - Write the cleanup to `cleanup.js` in the output dir: one function expression for `run-code` that undoes this run's
   changes with whatever the app offers (its API, its UI) and is safe to run again.
+- Make it work from a fresh session: it finds this run's data itself (e.g. through the API, by the names this run
+  gave it), or you write the created ids into it (e.g. read from the URL after creating). Never rely on the session
+  that created the data: a stuck session has to be closed first.
 - **Run it right before every `playwright-cli close`**: after exploring, and after each attempt, once you've looked at
   the page. Never in `scenario.js` or while the video records: the video shows the feature, not the cleanup.
 - When the run changes no data, skip `cleanup.js`. When the cleanup can't undo something, say in the report what's
@@ -248,6 +295,11 @@ Stop when the next step would only repeat what the video already shows. The vide
 e.g. 10 seconds for a changed label, up to a limit of 3 pages and about 1 minute, unless the user asks for a longer
 flow.
 
+**A file to upload.** When the test case needs a file to upload (e.g. attaching an image, importing a list) and the
+caller gave none, get it now (see "Asking the user"). Without it, the video can't be recorded: stop before exploring
+and report "Not recorded: needs a file to upload", saying where the upload is and which files the app accepts there
+(e.g. `.png`, `.jpg`). Stop the same way when exploring finds an upload the plan missed.
+
 On each page, **highlight what proves it**: the value that shows the result (e.g. a counter, a label, a total) and
 the elements it applies to (e.g. the list items, the changed button). Move between pages **through the app's own
 menus and links**, as a user would, so viewers see how they got there. Open a URL directly only for the first page.
@@ -267,11 +319,11 @@ Write the plan down in your reasoning:
 At the end of planning, before exploring, write the plan to `plan.md` in the output dir. It's for a stakeholder
 reviewing what the video will check, so keep it short and in plain words: the test case as the title, then a
 `## Setup` section with a bullet list of what the test starts from (the browser size, the user it signs in as, the
-data it adds or relies on), then a `## Steps` section with one numbered list for the whole video. The first step
-opens the first page; each later page is reached by a step that navigates there (menu and link names). Each step
-says what's done or highlighted, the texts and values to expect, and the caption. Leave out the coverage list: its
-follow-ups go into the report. No locators or code, and never credentials or tokens (see
-[auth.md](references/auth.md)). For example:
+data it adds or relies on, the names of the files it uploads), then a `## Steps` section with one numbered list for
+the whole video. The first step opens the first page; each later page is reached by a step that navigates there
+(menu and link names). Each step says what's done or highlighted, the texts and values to expect, and the caption.
+Leave out the coverage list: its follow-ups go into the report. No locators or code, and never credentials or
+tokens (see [auth.md](references/auth.md)). For example:
 
 ```markdown
 # The Active filter hides done todos
@@ -402,8 +454,8 @@ and the report says what's missing.
 
 Write the scenario in step 3 ("Explore") by the rules for the video below, then record it here.
 
-Use the helpers for interactions they support. Don't use the CLI's `click`, `fill` and `hover` commands while
-recording: viewers wouldn't see the pointer.
+Use the helpers for interactions they support. Don't use the CLI's `click`, `fill`, `hover` and `upload` commands
+while recording: viewers wouldn't see the pointer.
 
 Call `highlightPageHeading('<caption>')` right after the first page opens and after each navigation. The caption
 names the page for a viewer who doesn't know the app: the heading plus "page" when it says that already (e.g.
@@ -521,6 +573,9 @@ filters and encoders this needs. Without FFmpeg, skip this step and say the vide
 that installing ffmpeg would fix it.
 
 ## 6. Report
+
+When the run stopped before recording (e.g. a missing file to upload), start the report with "Not recorded:" and
+the reason, then what the caller needs to provide; leave out the video and scenario.
 
 Report to the caller:
 
