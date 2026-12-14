@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Sign in</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Sign in</h1>
+      <form id="sign-in">
+        <label>User name <input name="user" autocomplete="username" /></label>
+        <label>Password <input name="password" type="password" autocomplete="current-password" /></label>
+        <button type="submit">Sign in</button>
+        <p id="error" role="alert"></p>
+      </form>
+    </main>
+    <script type="module">
+      document.getElementById('sign-in').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const res = await fetch('/api/sign-in', { method: 'POST', body: new FormData(event.target) });
+        if (res.ok) location.href = '/profile';
+        else document.getElementById('error').textContent = (await res.json()).error;
+      });
+    </script>
+  </body>
+</html>

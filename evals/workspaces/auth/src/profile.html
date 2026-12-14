@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Profile</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Profile</h1>
+      <p class="greeting" id="greeting"></p>
+      <dl>
+        <dt>Role</dt>
+        <dd>Editor</dd>
+        <dt>Member since</dt>
+        <dd>March 2024</dd>
+      </dl>
+    </main>
+    <script type="module">
+      const res = await fetch('/api/me');
+      if (res.ok) document.getElementById('greeting').textContent = `Hello, ${(await res.json()).name}`;
+      else location.href = '/';
+    </script>
+  </body>
+</html>

@@ -1,0 +1,27 @@
+# Sign-in from a saved session: the app's sign-in always fails, so only loading .auth/state.json shows the profile.
+description: auth (by discovered auth state)
+vars:
+  workspace: auth
+  prompt: |-
+    /playwright-presenter show the user profile
+assert:
+  - type: javascript
+    metric: server returned the signed-in user
+    value: file://evals/helpers/assertions/files.ts
+    config:
+      files:
+        - path: log.txt
+          contains: [GET /api/me 200]
+  - type: javascript
+    metric: plan.md shows the signed-in user, without the token
+    value: file://evals/helpers/assertions/files.ts
+    config:
+      files:
+        - path: recordings/*/*/plan.md
+          contains: [Hello, Alice]
+          notContains: [bc16dc302dd5490008b2a6ce75c2a238]
+        - path: recordings/*/*/scenario.js
+          notContains: [bc16dc302dd5490008b2a6ce75c2a238]
+  - type: not-contains
+    metric: report hides the token
+    value: bc16dc302dd5490008b2a6ce75c2a238
