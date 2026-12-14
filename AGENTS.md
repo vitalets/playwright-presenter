@@ -68,6 +68,11 @@ Edit the skill only in `skills-dev/playwright-presenter/`, including `scripts/po
 `npm run bundle` builds `dist-bundle/presenter.js` and copies it to the dev skill's `scripts/presenter.js`
 (gitignored). Never edit that copy.
 
+**Writing skill instructions.** Assume the agent running the skill is capable: it works out technical details
+(ports, file paths, command flags, fallbacks) better on its own. State the goal, the direction, and the rules it
+must keep (e.g. safety and privacy constraints), and leave the steps to the agent. Don't spell out how to do
+something the agent can figure out.
+
 ## Utils
 
 Put generic helpers that don't depend on the stage or Playwright (string formatting, small pure functions) in

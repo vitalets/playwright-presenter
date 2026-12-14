@@ -211,8 +211,14 @@ and in the scenario), and leave everything else as it was.
 
 ## 1. Collect context
 
-Resolve the inputs (see "Inputs") and create the output dir. When the app's source is available, read it before
-you open the browser:
+Resolve the inputs (see "Inputs") and create the output dir.
+
+**Inside or outside the app's project.** Usually the skill runs inside the app's project: you can read its source,
+its diff when there is one, and its end-to-end tests (e.g. how they sign in). Outside it (e.g. an empty or temporary
+folder a harness runs in), none of these exist: take everything from the user's request. When the app needs sign-in
+and the request gives no auth, reuse the user's signed-in browser (see [auth.md](references/auth.md)).
+
+When the app's source is available, read it before you open the browser:
 
 - **Where users see it.** One page is rarely enough evidence: a change in shared code (a common component, hook,
   constant or layout) shows on every page built from it. Search for where the components, functions or constants

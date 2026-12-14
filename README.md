@@ -131,8 +131,8 @@ recordings/2026-12-01/recording-1/
 If the app needs sign-in, the agent signs in before recording, so the video shows the app, not the sign-in page:
 
 - **Reuse your browser's sign-in.** Most apps are already signed in in your own Chrome. Ask the agent to reuse it: it
-  copies only that app's session from your browser, then records in a separate, clean browser. It asks before
-  connecting to your browser.
+  copies only that app's session from your browser, then records in a separate, clean browser. Chrome asks you to
+  allow the connection.
 
   ```text
   playwright-presenter: ...

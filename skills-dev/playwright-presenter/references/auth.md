@@ -40,44 +40,26 @@ or sign-in helper, or repeat its requests or form steps with `playwright-cli`.
 
 ## Reuse the user's signed-in browser
 
-Offer this when signing in needs a person (e.g. single sign-on or a second factor) and the user would rather not
-sign in again, or when they ask for it. Attaching gives you every tab and site of their browser, so **ask the user
-before attaching**, and attach only to copy the session: never record in their browser. Recording there would drive
-their window (resize it, open tabs), and the presenter's overlays aren't tested over CDP.
+Use this when the skill runs outside the app's project (see step 1, "Collect context"), when signing in needs a
+person (e.g. single sign-on or a second factor), or when the user asks for it. Don't ask for approval in the
+conversation: when you attach, Chrome asks the user to allow it, and that is the approval (a Chrome started with
+`--remote-debugging-port` doesn't ask: the user allowed it by starting it so). When they deny it or attaching fails,
+ask the user how to sign in instead (see "Secrets"). Attach only to copy the session: never record in their browser.
+Recording there would drive their window (resize it, open tabs), and the presenter's overlays aren't tested over
+CDP.
 
-**Find the endpoint.** Chrome shares it in one of these ways:
+**Find the endpoint.** Connect to their running Chrome with `playwright-cli attach --cdp` (whether it was started
+with `--remote-debugging-port` or has remote debugging switched on at `chrome://inspect/#remote-debugging`). When
+you can't connect, ask the user to switch on remote debugging, or use another way to sign in.
 
-- Started with `--remote-debugging-port=<port>`: use `http://127.0.0.1:<port>`.
-- Remote debugging switched on at `chrome://inspect/#remote-debugging` (Chrome 144+, no flag): Chrome answers only
-  over WebSocket, so `http://…/json/version` returns 404 or nothing. Its `DevToolsActivePort` file in the profile
-  folder (on macOS `~/Library/Application Support/Google/Chrome/DevToolsActivePort`) holds the port on the first line
-  and the path on the second: use `ws://127.0.0.1:<port><path>`. When a sandbox can't read the file, find the port
-  Chrome listens on, `lsof -nP -iTCP -sTCP:LISTEN -a -p <chrome pids>`, and try
-  `ws://127.0.0.1:<port>/devtools/browser`.
-- With the Playwright extension installed in their Chrome, `playwright-cli attach --extension` works instead of
-  `--cdp`.
+**Copy the session.** Attach with a named session, `state-save` to a temporary file, cut it down to the app's origin
+with `node <skill-dir>/scripts/save-origin-state.mjs <full-state.json> <app origin> <out.json>`, then `detach`
+(never `close`, which may close the user's browser). The full state holds every site of their profile, so keep both
+files out of the output dir and out of Git (in the repository only in a git-ignored folder), and delete the app's
+state when the run ends. Then `open` a fresh browser, `state-load` the app's state and verify (below) before
+recording.
 
-When none of these works, ask the user to switch on remote debugging, or use another way to sign in.
-
-**Copy the session.** `state-save` saves the cookies of every site in their profile, and `run-code` can't filter
-them (it has no `fs`), so save to a temporary file and cut it down to the app's origin with
-`<skill-dir>/scripts/save-origin-state.mjs`. It keeps that origin's cookies (including parent-domain and chunked
-ones) and local storage, writes its output with mode 600, deletes the full file, and prints only cookie names. Keep
-both files outside the output dir: in a temporary folder (`mktemp -d`), or inside the repository only in a folder
-`git check-ignore -q <folder>` confirms is ignored. Use a named session, so the commands never reach another browser:
-
-```bash
-umask 077
-playwright-cli attach --cdp <endpoint> --session mine
-playwright-cli -s=mine state-save <tmp>/full-state.json
-node <skill-dir>/scripts/save-origin-state.mjs <tmp>/full-state.json <app origin> <tmp>/app-state.json
-playwright-cli -s=mine detach
-```
-
-Always `detach`, never `close`: `close` may close the user's browser. Then `open` a fresh browser, `state-load
-<tmp>/app-state.json` and verify (below) before recording. Delete the state file when the run ends.
-
-`attach` prints every open tab of the user (e.g. their mail): never repeat that list, cookie values or tokens in
+`attach` lists every open tab of the user (e.g. their mail): never repeat that list, cookie values or tokens in
 anything you write, record or report.
 
 ## Verify
