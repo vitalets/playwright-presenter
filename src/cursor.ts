@@ -10,8 +10,14 @@ import { disposeOverlay } from './utils.js';
 /** Fingertip of the hand in the SVG's 24×24 viewBox. */
 const FINGERTIP = [10, 2.5] as const;
 
-/** Time from the start of a click until the pressing hand is at its lowest, ms: the moment the ripple and click start. */
+/** Time from the start of a click until the pressing hand is at its lowest, ms: the moment the ripple starts. */
 export const PRESS_DOWN_MS = 200;
+
+/**
+ * Time from the hand's lowest point until the real click, ms. Lets viewers see the ripple start before the page
+ * reacts to the click; short enough that the UI doesn't look slow.
+ */
+const CLICK_DELAY_MS = 100;
 
 /** Duration of the whole press, down and back up, ms. */
 const PRESS_MS = 450;
@@ -144,12 +150,16 @@ export class Cursor {
     return 'Clicked.';
   }
 
-  /** Moves the pointer to the element (showing the caption, if any) and presses it, without acting on the page. */
+  /**
+   * Moves the pointer to the element (showing the caption, if any) and presses it, without acting on the page. Returns
+   * shortly after the ripple starts, when the real click should follow.
+   */
   async press(visible: Locator, method: string, caption?: string): Promise<void> {
     await this.show();
     await this.#presenterPage.pauseAtStart();
     await this.#pointAt(visible, method, caption);
     await this.tap();
+    await this.#presenterPage.wait(CLICK_DELAY_MS);
   }
 
   /** Presses where the pointer is, with a ripple, and returns when the hand is at its lowest. */

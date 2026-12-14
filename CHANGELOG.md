@@ -11,6 +11,7 @@
   (`page.setDefaultTimeout()`).
 - Rename `configure()` to `setOptions()`, and replace the `options` getter with `getOptions()`.
 - Make the cursor a bit bigger, and animate a press on click, with the ripple starting when the press bottoms out.
+  The real click follows 100 ms later, so the ripple is visible before the page reacts.
 - Add the `cursorSize` option (default 40 px), and a matching skill input.
 - Raise the `startPauseMs` default from 500 to 1500 ms, so the video shows the page before the pointer moves even when
   the scenario runs right after `video-start`.
