@@ -5,6 +5,8 @@
 ## [Unreleased]
 
 - Add `scenario()`: runs a scenario as numbered steps and reports the steps that passed or the one that failed.
+- Fix a click that opens a file chooser or a JS dialog making whatever was behind the trigger (e.g. a card behind a
+  closing menu) show its hover state: after the click, the real mouse now leaves the page until the next action.
 - Remove the `timeout` option: helpers wait for a visible match up to the page's default timeout
   (`page.setDefaultTimeout()`).
 - Rename `configure()` to `setOptions()`, and replace the `options` getter with `getOptions()`.

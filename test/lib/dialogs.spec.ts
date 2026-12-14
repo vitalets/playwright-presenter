@@ -24,13 +24,13 @@ test.describe('dialogs', () => {
       await expect(page.locator('#result')).toHaveText(result);
     });
 
-  test('moves the mouse to the pointer on the drawn dialog, off the trigger', async ({ page }) => {
+  test('moves the mouse off the page after the dialog, so nothing shows hover', async ({ page }) => {
     const presenter = new Presenter(page.context(), { enabled: true, startPauseMs: 0 });
     const dialog = { type: 'confirm', message: 'Delete all todos?', accept: true } as const;
 
     await presenter.click(page.locator('#confirm'), undefined, { dialog });
 
-    await expect(page.locator('#confirm:hover')).toHaveCount(0);
+    await expect(page.locator(':hover')).toHaveCount(0);
   });
 
   test('hovers the trigger once the pointer is on it, before the click', async ({ page }) => {

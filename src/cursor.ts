@@ -129,6 +129,14 @@ export class Cursor {
     if (this.#overlay) await this.#presenterPage.page.mouse.move(this.#x, this.#y);
   }
 
+  /**
+   * Moves the real mouse off the page, so nothing in it shows hover. For a drawn dialog: the real one would cover the
+   * page, and the trigger, often a menu item that closes, would leave the mouse hovering whatever was behind it.
+   */
+  async parkMouse(): Promise<void> {
+    await this.#presenterPage.page.mouse.move(-1, -1);
+  }
+
   async click(visible: Locator, caption?: string): Promise<string> {
     await this.press(visible, 'click', caption);
     await visible.click();

@@ -46,6 +46,7 @@ export const upload: DialogSpec<UploadDialog> = {
     if (files.length > 1 && !chooser.isMultiple())
       throw new Error(`click: the file chooser takes one file, got ${files.length}`);
     if (presenterPage.enabled) {
+      await presenterPage.cursor.parkMouse();
       // Lets the click's ripple play out before the picker covers it.
       await presenterPage.wait(800);
       const title = files.length > 1 ? 'Choose files' : 'Choose a file';
@@ -66,7 +67,6 @@ export const upload: DialogSpec<UploadDialog> = {
           await pressButton(presenterPage, panel, 'primary');
         },
       );
-      await presenterPage.cursor.syncMouse();
     }
     await chooser.setFiles(files);
     if (presenterPage.enabled) await presenterPage.wait(900);

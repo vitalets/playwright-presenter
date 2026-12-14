@@ -44,6 +44,20 @@ test.describe('upload', () => {
     await expect(click).rejects.toThrow('click: file paths must be absolute, got "todos.txt"');
   });
 
+  test('moves the mouse off the page once the chooser opens, so nothing shows hover', async ({ page }) => {
+    const [todos = ''] = await files('todos.txt');
+    const presenter = new Presenter(page.context(), { enabled: true, startPauseMs: 0 });
+    // Like a menu item that closes on click: whatever was behind it is now under the mouse.
+    await page.locator('#import').evaluate((button) => button.addEventListener('click', () => button.remove()));
+    const click = presenter.click(page.locator('#import'), undefined, { dialog: { type: 'upload', files: todos } });
+    await expect(page.locator('#import')).toHaveCount(0, { timeout: 10_000 });
+
+    await expect(page.locator(':hover')).toHaveCount(0);
+    await expect(page.locator('#result li')).toHaveCount(0);
+    await click;
+    await expect(page.locator(':hover')).toHaveCount(0);
+  });
+
   test('shows the picker with the file name and Open', async ({ page }) => {
     const spy = spyOverlays(page);
     const [todos = ''] = await files('todos.txt');
