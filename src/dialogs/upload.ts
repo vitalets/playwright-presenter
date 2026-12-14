@@ -15,8 +15,9 @@ export type UploadDialog = { type: 'upload'; files: string | string[] };
 const FILE_ICON =
   '<svg style="position:static; width:28px; height:28px; flex:none" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-linejoin="round"><path d="M6 2.5h8l4.5 4.5v14.5h-12.5z"/><path d="M14 2.5V7h4.5"/></svg>';
 
+/** A file row: a long name loses its start, so the end with the extension shows; the marks keep its punctuation LTR. */
 const fileRowHtml = (file: string) =>
-  `${FILE_ICON}<span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis">${escapeHtml(baseName(file))}</span>`;
+  `${FILE_ICON}<span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; direction:rtl; text-align:left">&lrm;${escapeHtml(baseName(file))}&lrm;</span>`;
 
 /** The highlight of a picked row, drawn over it: tinted, so the file name shows through. */
 const selectedHtml = (box: Box) =>
@@ -53,6 +54,7 @@ export const upload: DialogSpec<UploadDialog> = {
           await pressButton(presenterPage, panel, 'primary');
         },
       );
+      await presenterPage.cursor.syncMouse();
     }
     await chooser.setFiles(files);
     if (presenterPage.enabled) await presenterPage.wait(900);

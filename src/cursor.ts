@@ -124,6 +124,11 @@ export class Cursor {
     this.#setPosition(x, y);
   }
 
+  /** Moves the real mouse to the pointer, so the page's hover state follows the pointer viewers see. */
+  async syncMouse(): Promise<void> {
+    if (this.#overlay) await this.#presenterPage.page.mouse.move(this.#x, this.#y);
+  }
+
   async click(visible: Locator, caption?: string): Promise<string> {
     await this.press(visible, 'click', caption);
     await visible.click();
@@ -186,6 +191,8 @@ export class Cursor {
     const box = await visible.boundingBox();
     if (!box) throw new Error(`${method}: ${visible.toString()} has no bounding box`);
     await this.moveTo(box.x + box.width / 2, box.y + box.height / 2);
+    // The real mouse follows, so the element shows its hover state while the pointer is on it, before the action.
+    await this.syncMouse();
     await presenterPage.wait(300);
     if (!caption) return;
     const holdMs = holdTime(caption);

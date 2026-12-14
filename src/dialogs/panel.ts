@@ -29,6 +29,8 @@ const GAP = 16;
 const FIELD_HEIGHT = 56;
 const BUTTONS_HEIGHT = 80;
 const BUTTON = { width: 120, height: 48 };
+/** Wider lines are hard to read. */
+const MAX_WIDTH = 560;
 
 /** Lines the text takes in the width, estimated from an average character width: overlays can't be measured. */
 function lineCount(text: string, width: number): number {
@@ -37,9 +39,9 @@ function lineCount(text: string, width: number): number {
   return Math.min(lines, MAX_LINES);
 }
 
-/** Places the panel at the center of the viewport, about 60% of it wide, with rows that fit its height. */
+/** Centers the panel in the viewport, 60% of it wide up to `MAX_WIDTH`, with rows that fit its height. */
 function layout(viewport: Size, content: Content): Layout {
-  const width = Math.min(Math.max(viewport.width * 0.6, 360), viewport.width - 32);
+  const width = Math.min(Math.max(viewport.width * 0.6, 360), MAX_WIDTH, viewport.width - 32);
   const inner = width - 2 * PADDING;
   const messageHeight = content.message ? lineCount(content.message, inner) * LINE_HEIGHT + GAP : 0;
   const fieldHeight = content.field ? FIELD_HEIGHT + GAP : 0;
@@ -133,7 +135,8 @@ export async function withPanel(
     await show(panelHtml(presenterPage.nextId('dialog'), boxes, content, font));
     const at = cursor.position;
     if (at) await cursor.drawAt(at.x, at.y);
-    await presenterPage.wait(700);
+    // Gives viewers time to read the dialog before the pointer answers it.
+    await presenterPage.wait(1500);
     await act({ ...boxes, font, show });
   } finally {
     await Promise.all(overlays.map(disposeOverlay));

@@ -55,6 +55,10 @@ export async function clickToAnswer<D extends JsDialog>(
   else await dialog.accept();
   await clicked;
   if (problem) throw new Error(`click: ${problem}; it was dismissed`);
-  if (presenterPage.enabled) await presenterPage.wait(900);
+  if (presenterPage.enabled) {
+    // The click left the real mouse on the trigger, away from the pointer on the drawn dialog's button.
+    await presenterPage.cursor.syncMouse();
+    await presenterPage.wait(900);
+  }
   return `Clicked, ${accept ? 'accepted' : 'dismissed'} the "${expected.type}" dialog.`;
 }

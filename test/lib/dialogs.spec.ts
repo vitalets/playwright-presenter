@@ -1,4 +1,5 @@
 import type { Dialog } from '../../src/index.ts';
+import { Presenter } from '../../src/index.ts';
 import { clickWith, disabledPresenter, expect, test } from '../helpers.ts';
 
 test.describe('dialogs', () => {
@@ -22,6 +23,30 @@ test.describe('dialogs', () => {
 
       await expect(page.locator('#result')).toHaveText(result);
     });
+
+  test('moves the mouse to the pointer on the drawn dialog, off the trigger', async ({ page }) => {
+    const presenter = new Presenter(page.context(), { enabled: true, startPauseMs: 0 });
+    const dialog = { type: 'confirm', message: 'Delete all todos?', accept: true } as const;
+
+    await presenter.click(page.locator('#confirm'), undefined, { dialog });
+
+    await expect(page.locator('#confirm:hover')).toHaveCount(0);
+  });
+
+  test('hovers the trigger once the pointer is on it, before the click', async ({ page }) => {
+    const presenter = new Presenter(page.context(), { enabled: true, startPauseMs: 0 });
+    const dialog = { type: 'confirm', message: 'Delete all todos?', accept: true } as const;
+    await page.evaluate(() => {
+      const trigger = document.querySelector('#confirm') as HTMLElement;
+      trigger.addEventListener('mouseenter', () => (trigger.dataset.hoveredAt = String(performance.now())));
+      trigger.addEventListener('click', () => (trigger.dataset.clickedAt = String(performance.now())), true);
+    });
+
+    await presenter.click(page.locator('#confirm'), undefined, { dialog });
+
+    const { hoveredAt, clickedAt } = await page.locator('#confirm').evaluate((el) => ({ ...el.dataset }));
+    expect(Number(clickedAt) - Number(hoveredAt)).toBeGreaterThan(1000);
+  });
 
   test('leaves the page on an accepted beforeunload', async ({ page }) => {
     const message = await clickWith(page, '#leave', { type: 'beforeunload', accept: true });

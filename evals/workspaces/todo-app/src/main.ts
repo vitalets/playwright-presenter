@@ -40,7 +40,11 @@ function render() {
       remove.className = 'remove';
       remove.textContent = '×';
       remove.setAttribute('aria-label', `Delete ${todo.title}`);
-      remove.addEventListener('click', () => {
+      remove.addEventListener('click', async () => {
+        if (!confirm(`Delete "${todo.title}"?`)) return;
+        const res = await fetch(`/api/todos/${todo.id}`, { method: 'DELETE' });
+        if (!res.ok) return showError((await res.json()).error);
+        showError('');
         todos = todos.filter((t) => t !== todo);
         render();
       });
