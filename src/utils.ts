@@ -25,6 +25,14 @@ export const isAbsolutePath = (path: string) => /^(\/|[a-zA-Z]:[\\/]|\\\\)/.test
 /** The last segment of a path, POSIX or Windows. */
 export const baseName = (path: string) => path.split(/[\\/]/).pop() ?? path;
 
+/** Shortens text longer than `max` chars to `max`, replacing its middle with an ellipsis: `abcd…wxyz`. */
+export function truncateMiddle(text: string, max: number): string {
+  const chars = [...text];
+  if (chars.length <= max) return text;
+  const head = Math.ceil((max - 1) / 2);
+  return `${chars.slice(0, head).join('')}…${chars.slice(chars.length - (max - 1 - head)).join('')}`;
+}
+
 /** Removes the overlay, if any. Failures are ignored: the page may have closed. */
 export async function disposeOverlay(overlay: Overlay | null): Promise<void> {
   if (overlay) await overlay.dispose().catch(() => {});
