@@ -10,6 +10,7 @@ import type { AlertDialog } from './alert.js';
 import type { BeforeunloadDialog } from './beforeunload.js';
 import { clickFor } from './common.js';
 import type { ConfirmDialog } from './confirm.js';
+import { AFTER_PRESS_MS } from './panel.js';
 import type { PromptDialog } from './prompt.js';
 
 export type JsDialog = AlertDialog | ConfirmDialog | PromptDialog | BeforeunloadDialog;
@@ -33,8 +34,7 @@ export async function clickToAnswer<D extends JsDialog>(
 ): Promise<string> {
   if (presenterPage.enabled) {
     await presenterPage.cursor.press(visible, 'click', caption);
-    // Lets the click's ripple play out before the dialog covers it.
-    await presenterPage.wait(800);
+    await presenterPage.wait(AFTER_PRESS_MS);
     await draw(presenterPage, expected);
   }
   const { opened: dialog, clicked } = await clickFor<Dialog>(

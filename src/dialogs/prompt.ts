@@ -34,8 +34,6 @@ async function type(presenterPage: PresenterPage, panel: Panel, text: string): P
   const field = panel.field;
   if (!field) return;
   await press(presenterPage, panel, field);
-  // Lets the press's ripple play out: redrawing the pointer would cut it.
-  await presenterPage.wait(800);
   let previous: Overlay | null = null;
   for (let i = 0; i <= text.length; i++) {
     const shown = await panel.show(fieldHtml(field, text.slice(0, i), true, panel.font));

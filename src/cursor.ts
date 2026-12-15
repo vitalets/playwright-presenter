@@ -22,6 +22,9 @@ const CLICK_DELAY_MS = 100;
 /** Duration of the whole press, down and back up, ms. */
 const PRESS_MS = 450;
 
+/** Duration of the ripple, ms. */
+const RIPPLE_MS = 800;
+
 /**
  * Pointing-hand cursor, `size` px wide, drawn here so it needs no icon library. It's an SVG, so any size stays sharp.
  * Playwright's overlay stylesheet collapses every `svg` to zero height, so it needs an inline `position:static; width;
@@ -43,22 +46,23 @@ export function cursorHtml(x: number, y: number, size: number, animation = ''): 
 
 /**
  * The hand clicking at (x, y): it gently shrinks toward the fingertip and eases back, and when it's at its lowest
- * (`PRESS_DOWN_MS`), a ripple starts around the fingertip.
+ * (`PRESS_DOWN_MS`), a ripple starts around the fingertip. `elapsedMs` continues a click that started that long ago,
+ * e.g. when the pointer is redrawn over a dialog.
  */
-export function clickHtml(id: string, x: number, y: number, size: number, color: string): string {
+export function clickHtml(id: string, x: number, y: number, size: number, color: string, elapsedMs = 0): string {
   const down = ((PRESS_DOWN_MS / PRESS_MS) * 100).toFixed(1);
   return (
     `<style>@keyframes ${id}-press { ${down}% { transform: scale(.9); } }</style>` +
-    cursorHtml(x, y, size, `animation: ${id}-press ${PRESS_MS}ms ease-in-out;`) +
-    rippleHtml(`${id}-ripple`, x, y, color, PRESS_DOWN_MS)
+    cursorHtml(x, y, size, `animation: ${id}-press ${PRESS_MS}ms ease-in-out ${-elapsedMs}ms;`) +
+    rippleHtml(`${id}-ripple`, x, y, color, PRESS_DOWN_MS - elapsedMs)
   );
 }
 
-/** A ripple growing and fading out around (x, y) over 800ms, after `delayMs`. It's invisible before and after. */
+/** A ripple growing and fading out around (x, y), after `delayMs` (if negative, partway through). */
 function rippleHtml(id: string, x: number, y: number, color: string, delayMs: number): string {
   return (
     `<style>@keyframes ${id} { from { transform: scale(.2); opacity: .9; } to { transform: scale(1); opacity: 0; } }</style>` +
-    `<div style="position:absolute; left:${x - 28}px; top:${y - 28}px; width:56px; height:56px; border-radius:50%; background:${color}; opacity:0; animation:${id} 800ms ease-out ${delayMs}ms forwards"></div>`
+    `<div style="position:absolute; left:${x - 28}px; top:${y - 28}px; width:56px; height:56px; border-radius:50%; background:${color}; opacity:0; animation:${id} ${RIPPLE_MS}ms ease-out ${delayMs}ms forwards"></div>`
   );
 }
 
@@ -78,6 +82,8 @@ export class Cursor {
   #x = 0;
   #y = 0;
   #overlay: Overlay | null = null;
+  /** The last click, while its press or ripple may still be playing: redraws continue it, so it isn't cut. */
+  #click: { x: number; y: number; start: number } | null = null;
   readonly #presenterPage: PresenterPage;
 
   constructor(presenterPage: PresenterPage) {
@@ -103,16 +109,42 @@ export class Cursor {
   async hide(): Promise<void> {
     const overlay = this.#overlay;
     this.#overlay = null;
+    this.#click = null;
     await disposeOverlay(overlay);
   }
 
-  /** Draws the pointer at (x, y) right away, replacing the one on screen, if any. */
-  async drawAt(x: number, y: number): Promise<void> {
+  /**
+   * Draws the pointer at (x, y) right away, replacing the one on screen, if any, e.g. to bring it over a dialog. A
+   * click still playing goes on in the new drawing, unless `withClick` is false.
+   */
+  async drawAt(x: number, y: number, withClick = true): Promise<void> {
     const previous = this.#overlay;
-    const presenterPage = this.#presenterPage;
-    this.#overlay = await presenterPage.show(cursorHtml(x, y, presenterPage.options.cursorSize));
+    this.#overlay = await this.#presenterPage.show(this.#html(x, y, withClick));
     this.#setPosition(x, y);
     await disposeOverlay(previous);
+  }
+
+  /** The pointer as it's drawn now, with the click still playing, if any: for an overlay that must cover it. */
+  html(): string {
+    return this.#html(this.#x, this.#y, true);
+  }
+
+  #html(x: number, y: number, withClick: boolean): string {
+    const presenterPage = this.#presenterPage;
+    const { cursorSize } = presenterPage.options;
+    const click = this.#click;
+    const elapsed = click ? Date.now() - click.start : Number.POSITIVE_INFINITY;
+    if (!withClick || !click || elapsed >= PRESS_DOWN_MS + RIPPLE_MS) return cursorHtml(x, y, cursorSize);
+    // Not `click`: an id of its own tells a continued click from a new press.
+    const id = presenterPage.nextId('continued-click');
+    const color = this.#rippleColor();
+    if (click.x === x && click.y === y) return clickHtml(id, x, y, cursorSize, color, elapsed);
+    return cursorHtml(x, y, cursorSize) + rippleHtml(`${id}-ripple`, click.x, click.y, color, PRESS_DOWN_MS - elapsed);
+  }
+
+  #rippleColor(): string {
+    const { options } = this.#presenterPage;
+    return options.ripple ?? options.highlight.caption;
   }
 
   async moveTo(x: number, y: number): Promise<void> {
@@ -124,6 +156,7 @@ export class Cursor {
       moveHtml(presenterPage.nextId('move'), from, { x, y }, options.cursorSize, options.moveMs),
     );
     await disposeOverlay(this.#overlay);
+    this.#click = null;
     await presenterPage.wait(options.moveMs);
     this.#overlay = await presenterPage.show(cursorHtml(x, y, options.cursorSize));
     await disposeOverlay(moving);
@@ -167,11 +200,11 @@ export class Cursor {
     const presenterPage = this.#presenterPage;
     const { options } = presenterPage;
     // The ripple is part of the pointer's overlay, so it starts in sync with the press; it's invisible once it ends.
-    const color = options.ripple ?? options.highlight.caption;
     const previous = this.#overlay;
     this.#overlay = await presenterPage.show(
-      clickHtml(presenterPage.nextId('click'), this.#x, this.#y, options.cursorSize, color),
+      clickHtml(presenterPage.nextId('click'), this.#x, this.#y, options.cursorSize, this.#rippleColor()),
     );
+    this.#click = { x: this.#x, y: this.#y, start: Date.now() };
     await disposeOverlay(previous);
     await presenterPage.wait(PRESS_DOWN_MS);
   }

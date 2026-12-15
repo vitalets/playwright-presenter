@@ -4,7 +4,7 @@
  * or a bordered list of rows (e.g. files), and pill buttons the pointer presses.
  */
 
-import { cursorHtml, PRESS_DOWN_MS } from '../cursor.js';
+import { PRESS_DOWN_MS } from '../cursor.js';
 import type { PresenterPage } from '../presenter-page.js';
 import type { Overlay, Point, Size } from '../types.js';
 import { disposeOverlay, escapeHtml } from '../utils.js';
@@ -121,8 +121,11 @@ export const position = (box: Box) =>
   `position:absolute; left:${box.x}px; top:${box.y}px; width:${box.width}px; height:${box.height}px; box-sizing:border-box;`;
 
 /** How long the panel takes to appear and to disappear, ms. */
-const SHOW_MS = 300;
-const HIDE_MS = 220;
+const SHOW_MS = 450;
+const HIDE_MS = 350;
+
+/** The pause after a press before a dialog opens or closes, so viewers see the press first, ms. */
+export const AFTER_PRESS_MS = 100;
 
 /** Keyframes of the backdrop fading and the card fading and scaling, in when showing and out when hiding. */
 function motionCss(id: string, direction: 'in' | 'out'): string {
@@ -153,7 +156,7 @@ function panelHtml(
   const timing =
     direction === 'in'
       ? `${SHOW_MS}ms cubic-bezier(.2, .8, .2, 1) both`
-      : `${HIDE_MS}ms cubic-bezier(.4, 0, 1, 1) both`;
+      : `${HIDE_MS}ms cubic-bezier(.4, 0, .2, 1) both`;
   const kind = (i: number) => (i < buttons.length - 1 ? 'secondary' : content.primaryDisabled ? 'disabled' : 'primary');
   return (
     `<style>${motionCss(id, direction)}</style>` +
@@ -253,17 +256,20 @@ export async function withPanel(
     // Gives viewers time to read the dialog before the pointer answers it.
     await presenterPage.wait(1500);
     await act({ ...boxes, font, show });
-    // The panel leaves as one overlay with everything it showed, and a copy of the pointer so it's never covered.
+    // The panel leaves as one overlay with everything it showed, and a copy of the pointer so it's never covered. The
+    // copy has the ripple of the press that closed it, so the pointer on top is drawn without one, not to double it.
     const end = cursor.position;
-    const pointer = end ? cursorHtml(end.x, end.y, presenterPage.options.cursorSize) : '';
+    const pointer = end ? cursor.html() : '';
     const settled = [...layers.values()].join('');
     const id = presenterPage.nextId('dialog');
     closing = await presenterPage.show(panelHtml(id, boxes, content, font, 'out', settled) + pointer);
     await Promise.all([base, ...layers.keys()].map(disposeOverlay));
     base = null;
     layers.clear();
-    if (end) await cursor.drawAt(end.x, end.y);
+    if (end) await cursor.drawAt(end.x, end.y, false);
     await presenterPage.wait(HIDE_MS);
+    // The ripple may still be playing: the pointer takes it over before the copy goes.
+    if (end) await cursor.drawAt(end.x, end.y);
   } finally {
     await Promise.all([base, closing, ...layers.keys()].map(disposeOverlay));
   }
@@ -298,6 +304,5 @@ export async function press(
 export async function pressButton(presenterPage: PresenterPage, panel: Panel, which: 'primary' | 'cancel') {
   const button = which === 'primary' ? panel.buttons.at(-1) : panel.buttons[0];
   await press(presenterPage, panel, button as Box);
-  // Lets the press's ripple play out: the panel fading out covers it.
-  await presenterPage.wait(800);
+  await presenterPage.wait(AFTER_PRESS_MS);
 }

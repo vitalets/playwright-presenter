@@ -8,6 +8,7 @@ import type { Point } from '../types.js';
 import { baseName, escapeHtml, truncateMiddle } from '../utils.js';
 import { clickFor, type DialogSpec } from './common.js';
 import {
+  AFTER_PRESS_MS,
   type Box,
   buttonHtml,
   type Panel,
@@ -82,8 +83,7 @@ export const upload: DialogSpec<UploadDialog> = {
       throw new Error(`click: the file chooser takes one file, got ${files.length}`);
     if (presenterPage.enabled) {
       await presenterPage.cursor.parkMouse();
-      // Lets the click's ripple play out before the picker covers it.
-      await presenterPage.wait(800);
+      await presenterPage.wait(AFTER_PRESS_MS);
       const title = files.length > 1 ? 'Choose files' : 'Choose a file';
       await withPanel(
         presenterPage,
