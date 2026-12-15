@@ -1,11 +1,12 @@
 /**
- * Releases the dev skill. Requires a clean git tree and passing `lint`, `typecheck`, `skill-compat` and `test:all`
- * (the visual tests compare against local macOS baselines, so it runs locally). Then it rebuilds the bundle, prepares
- * the release (a copy of `skills-dev/playwright-presenter` with `metadata.version` in `SKILL.md` set to today's date),
- * shows the lines added and removed per file against `skills/playwright-presenter` (what `npx skills add` installs),
- * and replaces it after confirmation. It doesn't commit: it prints the commit command to run after reviewing.
+ * Releases the dev skill to `skills/playwright-presenter` (what `npx skills add` installs):
+ * - requires a clean git tree;
+ * - rebuilds the bundle and stops when nothing but the version differs;
+ * - runs `lint`, `typecheck`, `skill-compat` and `test:all` (local: visual baselines are macOS-only);
+ * - stamps today's date as `metadata.version` and shows the lines added and removed per file;
+ * - replaces the released skill after confirmation and prints the commit command.
  *
- * `npm run skill-release -- --dry-run` runs the same checks and shows the diff, but copies nothing.
+ * `--dry-run` does everything but copy the files.
  */
 
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -24,40 +25,40 @@ const { values } = parseArgs({ options: { 'dry-run': { type: 'boolean', default:
 const dryRun = values['dry-run'];
 
 checkCleanTree();
-for (const script of ['lint', 'typecheck', 'skill-compat', 'test:all']) runScript(script);
 await writeBundle();
 
 const version = formatDate(new Date());
-const staged = join(mkdtempSync(join(tmpdir(), 'skill-release-')), 'playwright-presenter');
-try {
-  cpSync(devSkill, staged, { recursive: true });
-  const skillMd = join(staged, 'SKILL.md');
-  const devSkillMd = readFileSync(skillMd, 'utf8');
-  const stamp = (v: string) => writeFileSync(skillMd, setVersion(devSkillMd, v));
+const tempDir = mkdtempSync(join(tmpdir(), 'skill-release-'));
+process.on('exit', () => rmSync(tempDir, { recursive: true, force: true }));
+const staged = join(tempDir, 'playwright-presenter');
+cpSync(devSkill, staged, { recursive: true });
+const skillMd = join(staged, 'SKILL.md');
+const devSkillMd = readFileSync(skillMd, 'utf8');
+const stamp = (v: string) => writeFileSync(skillMd, setVersion(devSkillMd, v));
 
-  // Stamped with the released version first, so a date-only change doesn't count.
-  const releasedVersion = getVersion(join(releasedSkill, 'SKILL.md'));
-  if (releasedVersion) stamp(releasedVersion);
-  if (releasedVersion && !getChanges(releasedSkill, staged).length) {
-    console.log(styleText('green', '\n✔ Nothing to release: the dev skill matches skills/playwright-presenter.'));
-  } else {
-    stamp(version);
-    console.log(`\nChanges in skills/playwright-presenter, version "${version}":`);
-    printChanges(getChanges(releasedSkill, staged));
+// Stamped with the released version first, so a date-only change doesn't count.
+const releasedVersion = getVersion(join(releasedSkill, 'SKILL.md'));
+if (releasedVersion) stamp(releasedVersion);
+if (releasedVersion && !getChanges(releasedSkill, staged).length) {
+  console.log(styleText('green', '✔ Nothing to release: the dev skill matches skills/playwright-presenter.'));
+  process.exit(0);
+}
 
-    if (dryRun) {
-      console.log(styleText('green', `\n✔ Dry run: all checks passed, nothing copied.`));
-    } else if (await confirm('Release?')) {
-      rmSync(releasedSkill, { recursive: true, force: true });
-      cpSync(staged, releasedSkill, { recursive: true });
-      console.log(styleText('green', `✔ Released version "${version}". Review the changes, then commit them:`));
-      console.log(`\n  git add skills && git commit -m "release skill ${version}"\n`);
-    } else {
-      console.log('Cancelled, nothing changed.');
-    }
-  }
-} finally {
-  rmSync(join(staged, '..'), { recursive: true, force: true });
+for (const script of ['lint', 'typecheck', 'skill-compat', 'test:all']) runScript(script);
+
+stamp(version);
+console.log(`\nChanges in skills/playwright-presenter, version "${version}":`);
+printChanges(getChanges(releasedSkill, staged));
+
+if (dryRun) {
+  console.log(styleText('green', `\n✔ Dry run: all checks passed, nothing copied.`));
+} else if (await confirm('Release?')) {
+  rmSync(releasedSkill, { recursive: true, force: true });
+  cpSync(staged, releasedSkill, { recursive: true });
+  console.log(styleText('green', `✔ Released version "${version}". Review the changes, then commit them:`));
+  console.log(`\n  git add skills && git commit -m "release skill ${version}"\n`);
+} else {
+  console.log('Cancelled, nothing changed.');
 }
 
 /** Exits when git has uncommitted or untracked files: the release must match a commit. */
