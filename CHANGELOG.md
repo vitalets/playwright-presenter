@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-15
+
 - Add `scenario()`: runs a scenario as numbered steps and reports the steps that passed or the one that failed.
 - Make `highlightPageHeading()` skip section headings: the page heading is now the only visible `h1`, or else the
   only visible `h2`. Several headings at that level, or only `h3`–`h6`, mean the page has none.
@@ -33,6 +35,7 @@
 
 - Initial release
 
-[unreleased]: https://github.com/vitalets/playwright-presenter/compare/v0.1.3...HEAD
+[unreleased]: https://github.com/vitalets/playwright-presenter/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/vitalets/playwright-presenter/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/vitalets/playwright-presenter/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/vitalets/playwright-presenter/releases/tag/v0.1.2
