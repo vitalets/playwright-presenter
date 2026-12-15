@@ -104,11 +104,13 @@ function buildInstalledMessage(): string {
 }
 
 /**
- * The commit the bundle is built from: the short SHA, with `-dirty` when `src/` has uncommitted changes. The npm
+ * The last commit that changed the bundle's sources (`src/` and this script): its short SHA, with `-dirty` when they
+ * have uncommitted changes. Unrelated commits keep the stamp, so an unchanged bundle stays byte-identical. The npm
  * version isn't stamped: the skill and the npm package are released separately.
  */
 function getGitStamp(): string {
   const git = (...args: string[]) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
-  const sha = git('rev-parse', '--short', 'HEAD');
-  return git('status', '--porcelain', '--', 'src') ? `${sha}-dirty` : sha;
+  const sources = ['src', 'scripts/bundle.ts'];
+  const sha = git('log', '-1', '--format=%h', '--', ...sources);
+  return git('status', '--porcelain', '--', ...sources) ? `${sha}-dirty` : sha;
 }

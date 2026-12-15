@@ -1,9 +1,11 @@
 /**
- * Releases the dev skill. Requires a clean git tree and passing `lint`, `typecheck` and `skill-compat`. Then it
- * rebuilds the bundle, prepares the release (a copy of `skills-dev/playwright-presenter` with `metadata.version` in
- * `SKILL.md` set to today's date), shows the lines added and removed per file against `skills/playwright-presenter`
- * (what `npx skills add` installs), and replaces it after confirmation. It doesn't commit: review the changes in
- * `skills/` and commit them yourself.
+ * Releases the dev skill. Requires a clean git tree and passing `lint`, `typecheck`, `skill-compat` and `test:all`
+ * (the visual tests compare against local macOS baselines, so it runs locally). Then it rebuilds the bundle, prepares
+ * the release (a copy of `skills-dev/playwright-presenter` with `metadata.version` in `SKILL.md` set to today's date),
+ * shows the lines added and removed per file against `skills/playwright-presenter` (what `npx skills add` installs),
+ * and replaces it after confirmation. It doesn't commit: it prints the commit command to run after reviewing.
+ *
+ * `npm run skill-release -- --dry-run` runs the same checks and shows the diff, but copies nothing.
  */
 
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -12,15 +14,17 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
-import { styleText } from 'node:util';
+import { parseArgs, styleText } from 'node:util';
 import { writeBundle } from './bundle.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const devSkill = join(root, 'skills-dev/playwright-presenter');
 const releasedSkill = join(root, 'skills/playwright-presenter');
+const { values } = parseArgs({ options: { 'dry-run': { type: 'boolean', default: false } } });
+const dryRun = values['dry-run'];
 
 checkCleanTree();
-for (const script of ['lint', 'typecheck', 'skill-compat']) runScript(script);
+for (const script of ['lint', 'typecheck', 'skill-compat', 'test:all']) runScript(script);
 await writeBundle();
 
 const version = formatDate(new Date());
@@ -28,17 +32,29 @@ const staged = join(mkdtempSync(join(tmpdir(), 'skill-release-')), 'playwright-p
 try {
   cpSync(devSkill, staged, { recursive: true });
   const skillMd = join(staged, 'SKILL.md');
-  writeFileSync(skillMd, setVersion(readFileSync(skillMd, 'utf8'), version));
+  const devSkillMd = readFileSync(skillMd, 'utf8');
+  const stamp = (v: string) => writeFileSync(skillMd, setVersion(devSkillMd, v));
 
-  console.log(`\nChanges in skills/playwright-presenter, version "${version}":`);
-  printDiff(releasedSkill, staged);
-
-  if (await confirm('Release?')) {
-    rmSync(releasedSkill, { recursive: true, force: true });
-    cpSync(staged, releasedSkill, { recursive: true });
-    console.log(styleText('green', `✔ Released version "${version}". Review and commit skills/.`));
+  // Stamped with the released version first, so a date-only change doesn't count.
+  const releasedVersion = getVersion(join(releasedSkill, 'SKILL.md'));
+  if (releasedVersion) stamp(releasedVersion);
+  if (releasedVersion && !getChanges(releasedSkill, staged).length) {
+    console.log(styleText('green', '\n✔ Nothing to release: the dev skill matches skills/playwright-presenter.'));
   } else {
-    console.log('Cancelled, nothing changed.');
+    stamp(version);
+    console.log(`\nChanges in skills/playwright-presenter, version "${version}":`);
+    printChanges(getChanges(releasedSkill, staged));
+
+    if (dryRun) {
+      console.log(styleText('green', `\n✔ Dry run: all checks passed, nothing copied.`));
+    } else if (await confirm('Release?')) {
+      rmSync(releasedSkill, { recursive: true, force: true });
+      cpSync(staged, releasedSkill, { recursive: true });
+      console.log(styleText('green', `✔ Released version "${version}". Review the changes, then commit them:`));
+      console.log(`\n  git add skills && git commit -m "release skill ${version}"\n`);
+    } else {
+      console.log('Cancelled, nothing changed.');
+    }
   }
 } finally {
   rmSync(join(staged, '..'), { recursive: true, force: true });
@@ -59,22 +75,29 @@ function runScript(script: string): void {
   if (status !== 0) fail(`npm run ${script} failed.`);
 }
 
-/** Prints each changed file with its lines added and removed, like `git diff --stat`. */
-function printDiff(fromDir: string, toDir: string): void {
+/** A file that differs between two skill directories, with its lines added and removed. */
+type Change = { file: string; added: number; removed: number; note: string };
+
+/** Returns the files that differ between two directories. */
+function getChanges(fromDir: string, toDir: string): Change[] {
   const files = [...new Set([...listFiles(fromDir), ...listFiles(toDir)])].sort();
-  const width = Math.max(...files.map((file) => file.length));
-  let changed = 0;
-  for (const file of files) {
+  return files.flatMap((file) => {
     const from = join(fromDir, file);
     const to = join(toDir, file);
     const [added, removed] = countLines(existsSync(from) ? from : '/dev/null', existsSync(to) ? to : '/dev/null');
-    if (added === 0 && removed === 0) continue;
-    changed++;
+    if (added === 0 && removed === 0) return [];
     const note = !existsSync(from) ? ' (new)' : !existsSync(to) ? ' (deleted)' : '';
+    return [{ file, added, removed, note }];
+  });
+}
+
+/** Prints each changed file with its lines added and removed, like `git diff --stat`. */
+function printChanges(changes: Change[]): void {
+  const width = Math.max(...changes.map(({ file }) => file.length));
+  for (const { file, added, removed, note } of changes) {
     const counts = [added && styleText('green', `+${added}`), removed && styleText('red', `-${removed}`)];
     console.log(`  ${file.padEnd(width)}  ${counts.filter(Boolean).join(' ')}${note}`);
   }
-  if (!changed) console.log('  No changes.');
 }
 
 /** Returns the lines added and removed between two files. */
@@ -103,6 +126,13 @@ async function confirm(question: string): Promise<boolean> {
 function fail(message: string): never {
   console.error(styleText('red', `✖ ${message}`));
   process.exit(1);
+}
+
+/** Returns `metadata.version` from a `SKILL.md` frontmatter, or undefined when the file or the field is missing. */
+function getVersion(skillMd: string): string | undefined {
+  if (!existsSync(skillMd)) return undefined;
+  const frontmatter = readFileSync(skillMd, 'utf8').match(/^---\n([\s\S]*?)\n---\n/)?.[1];
+  return frontmatter?.match(/^ {2}version: "(.*)"$/m)?.[1];
 }
 
 /** Sets `metadata.version` in the frontmatter, adding the `metadata` map if it's missing. */
