@@ -33,8 +33,9 @@
 
 - description: omit-tiny-scroll
   vars:
-    # The last checkbox is centered at y=758. Leave room for the default 40 px cursor below its tip.
-    # The 15% cap over the desktop preset is 828 px.
+    # The last checkbox is centered at y=758. Leave room for the default 40 px cursor below its tip: the smallest
+    # desktop height that fits is 800 px (16:10, see references/viewport.md).
+    videoWidth: 1280
     videoHeight: [798, 828]
     prompt: |-
       /playwright-presenter
