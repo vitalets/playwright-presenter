@@ -4,10 +4,11 @@
  * `browser_run_code_unsafe` evaluate as `(<code>)`. It's only evaluated at runtime, never imported, so it has no
  * types. Run `npm run bundle` to build it locally. npm also builds it before packing and exports it as
  * `playwright-presenter/presenter.js`. It's also written to the dev skill's `scripts/` (gitignored), where
- * `npm run update-prod-skill` takes it from. The bundle test also uses `buildBundle()`.
+ * `npm run skill-release` takes it from. The bundle test also uses `buildBundle()`.
  */
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -67,7 +68,7 @@ async function runEsbuild(): Promise<string> {
  */
 function buildCode(presenterCode: string): string {
   return [
-    `/** playwright-presenter v${getPackageVersion()} (MIT). */`,
+    `/** playwright-presenter ${getGitStamp()} (MIT). */`,
     `async (page) => {`,
     `if (typeof page.screencast?.showOverlay !== 'function') {`,
     `  throw new Error('playwright-presenter requires page.screencast.showOverlay (Playwright 1.59 or newer). ' +`,
@@ -102,7 +103,12 @@ function buildInstalledMessage(): string {
   return `Installed page.presenter: ${helpers.join(', ')}.`;
 }
 
-function getPackageVersion(): string {
-  const { version } = JSON.parse(readFileSync(new URL('package.json', root), 'utf8')) as { version: string };
-  return version;
+/**
+ * The commit the bundle is built from: the short SHA, with `-dirty` when `src/` has uncommitted changes. The npm
+ * version isn't stamped: the skill and the npm package are released separately.
+ */
+function getGitStamp(): string {
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+  const sha = git('rev-parse', '--short', 'HEAD');
+  return git('status', '--porcelain', '--', 'src') ? `${sha}-dirty` : sha;
 }

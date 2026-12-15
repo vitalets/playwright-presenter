@@ -152,8 +152,7 @@ with `{ "filename": "<scenario path>" }`.
 
 ## Presenter helpers
 
-`<skill-dir>/scripts/presenter.js` adds the helpers to the page as `page.presenter`. If the `playwright-presenter`
-npm package is installed, `require.resolve('playwright-presenter/presenter.js')` returns the path of the same file.
+`<skill-dir>/scripts/presenter.js` adds the helpers to the page as `page.presenter`.
 
 ```bash
 playwright-cli run-code --filename <skill-dir>/scripts/presenter.js
