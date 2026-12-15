@@ -27,8 +27,8 @@ the report (step 6, "Report").
 3. **Explore** the plan on the live app, without recording, and write it down as `scenario.js`. When the plan needs
    data the app doesn't have, add it and save that code as `setup.js`; when the run changed data, write `cleanup.js`
    to undo it.
-4. **Record** the scenario on video, retrying up to the attempts input. Each attempt runs `setup.js` before the
-   video starts and `cleanup.js` after it ends.
+4. **Record** the scenario on video, using at most the number of attempts specified. Each attempt runs `setup.js`
+   before the video starts and `cleanup.js` after it ends.
 5. **Trim** the video and convert it.
 6. **Report** to the caller.
 
@@ -75,7 +75,7 @@ to an even number. Break ties in favor of the smaller preset dimension. Keep any
 
 ### High density
 
-Headless Chromium records at 1× only, so a high density recording runs a visible (headed) browser at 2×. Before each
+Headless Chromium records at 1× only, so a high-density recording runs a visible (headed) browser at 2×. Before each
 `open`, write `cli.config.json` to the output dir with the current viewport. Rewrite it when step 3 ("Explore")
 adjusts the viewport:
 
@@ -95,9 +95,9 @@ density and say so in the report. Mention the config file in the report, next to
 Before opening the browser, check that the app's URL responds (e.g. `curl -sf -o /dev/null <url>`). If it doesn't,
 start it yourself; don't ask the user to:
 
-1. Find how the project starts the app: its README or docs, `package.json` scripts (`dev`, `start`, `preview`), a
-   `Makefile`, `docker-compose.yml`, or the equivalent for its language. Use the documented command and port.
-2. Install dependencies first if they're missing (e.g. no `node_modules`), with the project's package manager.
+1. Check the project's README, docs, `package.json` scripts (`dev`, `start`, `preview`), `Makefile`,
+   `docker-compose.yml`, or the equivalent for its language. Use the documented command and port to start the app.
+2. If dependencies are missing (e.g. there is no `node_modules` directory), install them with the project's package manager.
 3. Start it in the background and wait until the URL responds, up to a minute or two. If it fails, read its output
    and fix how you start it (e.g. the wrong port or command), or report it. The server may move to another port when
    the default one is busy: use the URL it prints.
@@ -133,14 +133,13 @@ they approve, and stop and report when they decline. Run its commands one at a t
 drive the same browser.
 `playwright-cli --help` and `playwright-cli <command> --help` list the rest.
 
-**Wait like Playwright's auto-waiting.** Pages keep loading after `goto` and clicks return: lists, counters, menus
+**Wait for the content each step needs.** Pages keep loading after `goto` and clicks return: lists, counters, menus
 and other data appear seconds later, and until then the page may show an empty state (e.g. "No items found") or a
 spinner. So every step waits for what it needs before you decide it's missing: wait for the content your plan
 expects with a locator's `waitFor()`, then take the `snapshot`. Playwright actions and the presenter helpers wait for
-their element the same way (see "Matching" in [presenter-lib.md](references/presenter-lib.md)), all up to the page's
-default timeout (30 seconds). Keep that default. When one step
-takes longer (e.g. a report that generates for a minute), give the wait for its result its own `{ timeout }`, in
-that step's check, so the next helper finds its element already there. Wait for visible matches,
+their elements the same way (see "Matching" in [presenter-lib.md](references/presenter-lib.md)), up to the page's
+default timeout (30 seconds). Keep that default. When one step takes longer (e.g. a report takes a minute to generate),
+give the wait in that step's check its own `{ timeout }` so the result is present when the next helper runs. Wait for visible matches,
 `.filter({ visible: true })`, rather than a bare `.first()`: the first match may be a hidden copy (see "Check every
 locator" in step 3, "Explore"), and the wait then runs into its timeout.
 
@@ -173,7 +172,7 @@ errors. `page.presenter` is the `presenter` there. On top of it:
 - Captions come only from the helpers: draw no overlays of your own.
 - Pass the tab to `highlightPageHeading` when it's a new tab.
 - When a helper finds only hidden matches, open the menu, tab or section that shows the element first, with a
-  helper so the viewer sees it. When nothing matched, fix the locator. When an action's locator matches several,
+  helper so the viewer sees it. When nothing matches, fix the locator. When an action's locator matches several elements,
   make it more specific (see "Check every locator" in step 3, "Explore").
 
 ## File uploads and dialogs
@@ -183,11 +182,11 @@ running, and every later command fails until it's handled. The helpers and `scen
 so the scenario runs in one go. Declare each one on the click that opens it, with `click`'s `dialog` option (see
 [presenter-lib.md](references/presenter-lib.md)).
 
-- **Declare it on the click, also while exploring:** never click the trigger plainly, use
+- **Declare it on the click, including during exploration.** Never click the trigger directly, use
   `waitForEvent('filechooser')` or `page.on('dialog')`, or the CLI's `upload` and `dialog-*` commands.
 - **Write down each dialog's type and exact message while exploring:** the click fails when the real one differs.
-- **Files come only from the caller** (see "Files" in "Inputs"), as absolute paths: never create, pick or download
-  one yourself. Name only the file names, not their paths, in captions, `plan.md` and the report.
+- **Use only files the caller supplies** (see "Files" in "Inputs"), with absolute paths. Never create, pick, or
+  download a file yourself. Use only filenames in captions, `plan.md`, and the report.
 - **The upload's check waits for what the app shows for the files** (e.g. the attached image's preview, the imported
   rows) and asserts their exact count, which also catches a duplicate. It may take seconds to show: never upload
   again because it's late.
@@ -223,12 +222,12 @@ When the app's source is available, read it before you open the browser:
 
 - **Where users see it.** One page is rarely enough evidence: a change in shared code (a common component, hook,
   constant or layout) shows on every page built from it. Search for where the components, functions or constants
-  are used and follow the usages up to the pages that render them, to know their URLs and what they show.
-- **What they see.** The exact texts, labels and states to expect.
+  are used and trace those uses to the pages that render them. Note their URLs and what they show.
+- **What they see.** The exact text, labels, and states to expect.
 
 ## 2. Plan
 
-Pick the **test case**: the one main thing the context asks to show, and the result that proves it works.
+Pick a **test case** that covers the main thing the context asks you to show and the result that proves it works.
 
 Each step of the plan has a **goal**: the result it expects. When the context asks to reproduce a bug, the step that
 triggers it expects the bug, not the correct behavior: an error message ("verify the bug report: adding todos doesn't
@@ -242,7 +241,7 @@ adds:
 
 - **Spread.** When the change shows on several pages, show it on more than one, preferring the pages that differ
   most from each other.
-- **Behaviour.** When the change affects something users can change (e.g. paging, filtering, opening a dialog),
+- **Behavior.** When the change affects something users can change (e.g. paging, filtering, opening a dialog),
   do it and check the result again.
 
 Stop when the next step would only repeat what the video already shows. The video is as long as its steps take,
@@ -267,7 +266,7 @@ Write the plan down in your reasoning:
 - A **coverage list**: every page where the change shows, marked _shown_ or _follow-up_. The follow-ups go into
   the report (step 6, "Report"), so the user can ask for them in another video.
 - For the shown pages: their order and URLs, how to get from one to the next (menu and link names), and per page
-  what to highlight, the texts and values to expect, and the captions. No locators yet: you find them on the live
+  what to highlight, the text and values to expect, and the captions. No locators yet: you find them on the live
   pages while exploring.
 
 At the end of planning, before exploring, write the plan to `plan.md` in the output dir. It's for a stakeholder
@@ -275,7 +274,7 @@ reviewing what the video will check, so keep it short and in plain words: the te
 `## Setup` section with a bullet list of what the test starts from (the browser size, the user it signs in as, the
 data it adds or relies on, the names of the files it uploads), then a `## Steps` section with one numbered list for
 the whole video. The first step opens the first page; each later page is reached by a step that navigates there
-(menu and link names). Each step says what's done or highlighted, the texts and values to expect, and the caption.
+(menu and link names). Each step says what to do or highlight, what text and values to expect, and what caption to use.
 Leave out the coverage list: its follow-ups go into the report. No locators or code, and never credentials or
 tokens (see [auth.md](references/auth.md)). For example:
 
@@ -326,7 +325,7 @@ for every change.
    right away, with its check. Do every step, including the ones that change data: step 4 ("Record video") runs
    them again in a new browser session. Track which steps scroll vertically, including in scrollable containers
    and when a step scrolls back to the top. Use those observations in point 6.
-4. **Check every locator against the live page**: count its matches, and how many of them are visible. Pages
+4. **Check every locator against the live page.** Count its total and visible matches. Pages
    often render hidden copies of an element (e.g. a mobile and a desktop layout), and a locator that also matches
    them makes the helpers wait for an invisible element.
    A locator for an action (click, hover, fill) must match exactly the one visible element to act on; a locator
@@ -334,8 +333,8 @@ for every change.
    todos). Narrow a locator that matches more, e.g. with `.filter({ visible: true })`, a container, an exact name
    or `filter({ hasText })` on a row or list item. Prefer role, label and text locators over `aria-ref` refs, which
    change after a reload.
-5. Write a **check** for each step that changes the page (opening it, a click, typing): plain Playwright that
-   waits for what the step should show (a text, a value, a count of elements) and throws when it's wrong.
+5. Write a **check** for each step that changes the page (opening it, clicking, or typing). Use plain Playwright
+   to wait for the expected text, value, or element count and throw an error if the result is wrong.
    Playwright Test's `expect` isn't available in `run-code`, so wait with `waitFor()`, compare values yourself and
    throw an `Error` saying what was expected and found, e.g. `expected 3 todos, got 2`. A check only reads
    the page: no clicks, scrolling or navigation. Run each check right after its step and make sure it passes.
@@ -495,10 +494,9 @@ attempt's video is dropped, so you may click and scroll.
 
 When no attempts are left, keep the last video and report the failure.
 
-When recording is done, mark every step in `plan.md` by the final video, right after its number (`1. ✅`): put ✅
-on each step that passed (reached its goal, an expected bug included) and ❌ on the step that failed, followed on the
-failed step by what the page showed, e.g. "**Failed:** shows 2 items". Steps that didn't run after a failure stay
-as written, without a mark.
+When recording is done, use the final video to mark the steps in `plan.md`. Put the mark right after the step
+number (`1. ✅`). Use ✅ for steps that reached their goal, including an expected bug. Use ❌ for a failed step, and
+note what the page showed, e.g. "**Failed:** shows 2 items". Leave any steps that didn't run unmarked.
 For example:
 
 ```markdown
@@ -510,18 +508,19 @@ For example:
 
 ## 5. Trim the video and convert it
 
-Unless the caller trims it, and only when `ffmpeg` is on the PATH, run
-`node <skill-dir>/scripts/post-process.mjs <video path>`, adding `--max-mb <size limit>` when there is one,
-`--format webm` when the video format is WebM, and `--no-fade-out` when the user asks for no fade-out. It shortens
-the still stretches (e.g. while the first page loads), fades the end out,
-fits the size limit and converts the video to the video format (see the script's header). Pass only the first
-video: the script joins the videos of the other tabs, `video-<N>.webm`, into it, each from where its tab opened, and
-deletes them. The WebM recording is
-replaced by e.g. `<video name>.mp4`, the path the script prints first: that's the video path from now
-on. Run it once per video: a second run would cut the shortened stills again. Use the `ffmpeg` on the PATH, not the
-build in Playwright's browser cache (`ms-playwright/ffmpeg-*`): it's stripped down for recording and lacks the
-filters and encoders this needs. Without FFmpeg, skip this step and say the video is untrimmed and still WebM, and
-that installing ffmpeg would fix it.
+When `ffmpeg` is on the PATH and the caller isn't handling trimming, run
+`node <skill-dir>/scripts/post-process.mjs <video path>`. Add `--max-mb <size limit>` if there is a size limit,
+`--format webm` if the requested format is WebM, and `--no-fade-out` if the user asks to skip the fade-out. The script
+shortens still stretches (e.g. while the first page loads), fades out the ending, applies the size limit, and converts
+the video to the requested format (see the script's header).
+
+Pass only the first video. The script joins each additional tab's recording (`video-<N>.webm`) at the point where
+that tab opened, then deletes the additional files. Use the first path the script prints as the final video path
+(e.g. `<video name>.mp4`). Run the script once per video because a second run would shorten the same stretches again.
+
+Use the `ffmpeg` on the PATH. The build in Playwright's browser cache (`ms-playwright/ffmpeg-*`) lacks the filters
+and encoders the script needs. Without FFmpeg, skip this step and report that the video is an untrimmed WebM file
+and that installing FFmpeg would allow post-processing.
 
 ## 6. Report
 
