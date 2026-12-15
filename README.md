@@ -21,13 +21,13 @@ https://github.com/user-attachments/assets/cfea7c6f-f9d3-4eda-a91f-980ad171d616
 
 ## Use cases
 
-| Use case              | Example prompt                                      |
-| --------------------- | --------------------------------------------------- |
-| Pull request evidence | _record a video of the new dark mode toggle_        |
-| Bug reports           | _reproduce the bug from this user feedback ..._     |
-| Release notes         | _give a quick tour of the features added in v1.2_   |
-| Demos                 | _demo the new checkout flow_                        |
-| Docs                  | _record a video guide on changing the app settings_ |
+| Use case              | Example prompt                                    |
+| --------------------- | ------------------------------------------------- |
+| Pull request evidence | _record a video of the new dark mode toggle_      |
+| Bug reports           | _reproduce the bug from this user feedback ..._   |
+| Release notes         | _give a quick tour of the features added in v1.2_ |
+| Up-to-date demos      | _demo the new checkout flow after UX changes_     |
+| Video tutorials       | _record a tutorial on placing an order_           |
 
 You can also provide the exact scenario steps:
 
