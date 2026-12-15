@@ -276,30 +276,19 @@ Write the plan down in your reasoning:
 
 At the end of planning, before exploring, write the plan to `plan.md` in the output dir. It's for a stakeholder
 reviewing what the video will check, so keep it short and in plain words: the test case as the title, then a
-`## Setup` section with a bullet list of what the test starts from (the browser size, the user it signs in as, the
-data it adds or relies on, the names of the files it uploads), then a `## Steps` section with one numbered list for
-the whole video. The first step opens the first page; each later page is reached by a step that navigates there
-(menu and link names). Each step says what to do or highlight, what text and values to expect, and what caption to use.
-Leave out the coverage list: its follow-ups go into the report. No locators or code, and never credentials or
-tokens (see [auth.md](references/auth.md)). For example:
+`## Setup` section with a bullet list of what the test starts from (the app URL, the browser size, the user it signs
+in as, the data it adds or relies on, the names of the files it uploads), then a `## Steps` section with one numbered
+list for the whole video, then a `## Cleanup` section. See [plan.example.md](references/plan.example.md).
 
-```markdown
-# The Active filter hides done todos
+- **App URL:** always its own Setup item, "Open `<URL>`". Write the exact URL when it's fixed (the user gave it, or
+  it's deployed). When you start the app yourself, put the start command in a separate item before it, and write the
+  URL with a placeholder for the port, which can change between runs (`http://localhost:<port>`).
+- **Steps:** the first step opens the first page; each later page is reached by a step that navigates there (menu and
+  link names). Each step says what to do or highlight, what text and values to expect, and what caption to use.
+- **Cleanup:** what it undoes, or "Nothing to clean up." when the run changes no data.
 
-## Setup
-
-- Browser window at 1280×720.
-- 3 todos added: "Buy milk", "Walk the dog" (done) and "Pay rent".
-
-## Steps
-
-1. Open `/` and show the page heading. Caption: "Todos page".
-2. Highlight the counter, "3 items". Caption: "3 todos, 1 done".
-3. Highlight "Walk the dog", checked. Caption: "Done already".
-4. Click "Active". Caption: "Keep only active todos".
-5. Highlight the counter, "2 active items". Caption: "Done todo hidden".
-6. Highlight the todos, 2 of them. Caption: "2 left to do".
-```
+Leave out the coverage list: its follow-ups go into the report. No locators or code, and never credentials or tokens
+(see [auth.md](references/auth.md)).
 
 Keep the file in sync with the video: when exploring or recording changes the plan (see "Changing the plan" in
 step 3, "Explore"), update it to match what the video shows. Leave the steps unmarked until recording
