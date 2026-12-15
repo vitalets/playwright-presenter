@@ -12,7 +12,7 @@ playwright-report/
 /todo.txt
 # Visual baselines are macOS-only for now and stay local.
 /test/test-snapshots/
-/eval-results/
 /evals/results/
-evals/.promptfoo/
-evals/workspaces/*/.agents/
+/evals/.promptfoo/
+/evals/workspaces/*/.agents/
+/recordings/
