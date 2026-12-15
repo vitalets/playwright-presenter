@@ -5,7 +5,7 @@
 [![npm version](https://img.shields.io/npm/v/playwright-presenter)](https://www.npmjs.com/package/playwright-presenter)
 [![license](https://img.shields.io/npm/l/playwright-presenter)](https://github.com/vitalets/playwright-presenter/blob/main/LICENSE)
 
-Agent skill and Playwright library to automatically record polished demo videos of web apps.
+Agent skill and Playwright library for polished demo videos of web apps. Install a skill, open any project and ask for a video.
 
 **Example prompt:**
 
@@ -53,9 +53,11 @@ Use playwright-presenter to make a video of ordering a pizza:
 
 ## How to use
 
+Install a skill globally, open any project and ask for a video.
+
 ### Install the `playwright-presenter` skill
 
-Global installation (the skill will be available in any project):
+Global installation:
 
 ```bash
 npx skills add --global vitalets/playwright-presenter
@@ -199,7 +201,7 @@ Other text...
 
 ## Library
 
-You can use the `playwright-presenter` library to get highlight APIs in your Playwright scripts.
+You can use the `playwright-presenter` library to get presentation APIs independently of AI agents and retain control over your Playwright scripts.
 
 ### Install
 
