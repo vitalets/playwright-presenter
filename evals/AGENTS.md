@@ -53,6 +53,7 @@ OVERWRITE_EVAL_PROMPT='/playwright-presenter …' npm run evals:run -- --filter-
 
 ## Isolation
 
+- Promptfoo runs one case at a time so an agent's app discovery can't pick up a concurrently running case's server.
 - `lib/workspace.ts` copies the workspace for each case (including uncommitted changes and `node_modules`), applies
   case patches, and snapshots the patched files for the diff assertion. Its `afterEach` hook removes the copy after
   saving artifacts.

@@ -49,7 +49,8 @@ providers:
     config: *codex-config
 
 evaluateOptions:
-  maxConcurrency: 2
+  # With parallel runs, agents can attach to the same app, executed by another eval.
+  maxConcurrency: 1
 
 # Checks every run must pass.
 defaultTest: file://evals/default-test.yaml
