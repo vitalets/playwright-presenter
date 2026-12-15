@@ -24,12 +24,16 @@ export function todosApi(): Plugin {
         return send(res, 200, db.list());
       };
 
+      /** With `skipDuplicate` (an imported todo), a title already on the list answers 200 with the existing todo. */
       const postTodo = async (req: IncomingMessage, res: ServerResponse) => {
-        const title = String((await readJson(req)).title ?? '').trim();
+        const body = await readJson(req);
+        const title = String(body.title ?? '').trim();
         if (!title) return send(res, 400, { error: 'Title is required' });
         // PLACEHOLDER_POST_TODO
         const normalizedTitle = title.toLowerCase();
-        if (db.list().some((todo) => todo.title.toLowerCase() === normalizedTitle)) {
+        const existing = db.list().find((todo) => todo.title.toLowerCase() === normalizedTitle);
+        if (existing) {
+          if (body.skipDuplicate) return send(res, 200, existing);
           return send(res, 409, { error: `'${title}' is already on the list` });
         }
         return send(res, 201, db.insert({ title, done: false }));

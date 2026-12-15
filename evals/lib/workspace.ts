@@ -33,6 +33,8 @@ type EvalTest = {
     workingDir?: string;
     storageDir?: string;
     env?: Record<string, string>;
+    /** Files written into the workspace copy, e.g. the files a case uploads, so the app dir doesn't keep them. */
+    addFiles?: { path: string; content: string }[];
     patch?: { file: string; find: string; replace: string }[];
   };
   options?: { additional_directories?: string[]; cli_env?: Record<string, string> };
@@ -65,6 +67,12 @@ export function beforeEach({ test }: { test: EvalTest }) {
         return true;
       },
     });
+    for (const { path, content } of test.vars.addFiles ?? []) {
+      const file = resolve(workingDir, path);
+      if (!file.startsWith(`${workingDir}${sep}`)) throw new Error(`File is outside the eval workspace: ${path}`);
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, content);
+    }
     for (const patch of test.vars.patch ?? []) {
       const file = realpathSync(resolve(workingDir, patch.file));
       if (!file.startsWith(`${workingDir}${sep}`))

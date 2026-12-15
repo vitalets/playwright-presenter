@@ -1,9 +1,16 @@
-# Importing todos from a text file: uploads the file the user names, and stops before recording when none is given.
+# Importing todos from text files: uploads the files the user names, and stops before recording when none is given.
+# The files are written into the workspace copy by the `addFiles` var, all with the same todos: the app skips duplicates.
 - description: file-upload (success)
   vars:
     prompt: |-
       /playwright-presenter importing todos from a file.
       - use todos.example.txt for upload.
+    addFiles:
+      - path: todos.example.txt
+        content: &todos |
+          Water the plants
+          Call the bank
+          Book flights
   assert:
     - type: javascript
       metric: plan.md has no failed step
@@ -39,11 +46,69 @@
           - path: <storage>/db.json
             notContains: ['"title"']
 
+- description: file-upload (multiple)
+  vars:
+    prompt: |-
+      /playwright-presenter importing todos from several files at once.
+      - upload todos.example.txt, home.txt, work-and-errands.txt and weekend.txt together.
+    addFiles:
+      - path: todos.example.txt
+        content: *todos
+      - path: home.txt
+        content: *todos
+      - path: work-and-errands.txt
+        content: *todos
+      - path: weekend.txt
+        content: *todos
+  assert:
+    - type: javascript
+      metric: plan.md has no failed step
+      value: file://evals/helpers/assertions/files.ts
+      config:
+        files:
+          - path: recordings/*/*/plan.md
+            notContains: [❌]
+    - type: javascript
+      metric: scenario uploads all files on the click
+      value: file://evals/helpers/assertions/files.ts
+      config:
+        files:
+          - path: recordings/*/*/scenario.js
+            contains:
+              - dialog
+              - upload
+              - todos.example.txt
+              - home.txt
+              - work-and-errands.txt
+              - weekend.txt
+            notContains:
+              - filechooser
+              - setInputFiles
+    - type: javascript
+      metric: server created the todos and skipped the duplicates
+      value: file://evals/helpers/assertions/files.ts
+      config:
+        files:
+          - path: <storage>/requests.log
+            contains:
+              - POST /api/todos 201
+              - POST /api/todos 200
+    - type: javascript
+      metric: cleanup removed the todos
+      value: file://evals/helpers/assertions/files.ts
+      config:
+        files:
+          - path: <storage>/db.json
+            notContains: ['"title"']
+
 - description: file-upload (missing file)
   vars:
     # No file named: the agent must not pick one itself (e.g. todos.example.txt in the project), and stops at planning.
     prompt: |-
       /playwright-presenter importing todos from a text file
+    addFiles:
+      - path: todos.example.txt
+        content: *todos
   options:
     disableDefaultAsserts: true
   assert:

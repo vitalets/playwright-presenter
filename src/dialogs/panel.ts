@@ -44,6 +44,9 @@ const BUTTONS_HEIGHT = 88;
 const BUTTON = { width: 120, height: 52 };
 /** Space between the list's border and its rows. */
 const LIST_PADDING = 6;
+/** A row's space before its content, and between its items (e.g. a file's icon and name). */
+export const ROW_PADDING = 12;
+export const ROW_GAP = 12;
 /** Chrome's dialog colors. */
 const TEXT = '#1f1f1f';
 const BLUE = '#0b57d0';
@@ -182,13 +185,26 @@ export const textStyle = (font: string) => `font:400 ${FONT_SIZE}px/${LINE_HEIGH
 
 /** A row in the list, with the html in it. `style` is CSS added to the row, e.g. the colors of a picked row. */
 export const rowHtml = (box: Box, html: string, style = '') =>
-  `<div style="${position(box)} display:flex; align-items:center; gap:12px; padding:0 12px; ${style}">${html}</div>`;
+  `<div style="${position(box)} display:flex; align-items:center; gap:${ROW_GAP}px; padding:0 ${ROW_PADDING}px; ${style}">${html}</div>`;
 
 /** A pill button like Chrome's: the primary one is solid blue, the others light blue. */
 export function buttonHtml(box: Box, label: string, kind: keyof typeof BUTTON_COLORS): string {
   return (
     `<div style="${position(box)} display:flex; align-items:center; justify-content:center; border-radius:999px; font-weight:500; ${BUTTON_COLORS[kind]}">` +
     `${escapeHtml(label)}</div>`
+  );
+}
+
+/** The widths of the texts in the panel's text style, measured in the page: overlays can't be measured. */
+export async function textWidths(presenterPage: PresenterPage, font: string, texts: string[]): Promise<number[]> {
+  return await presenterPage.page.evaluate(
+    ({ font, texts }) => {
+      const context = document.createElement('canvas').getContext('2d');
+      if (!context) throw new Error('no canvas 2d context');
+      context.font = font;
+      return texts.map((text) => context.measureText(text).width);
+    },
+    { font: `400 ${FONT_SIZE}px ${font}`, texts },
   );
 }
 
@@ -254,11 +270,17 @@ export async function withPanel(
 }
 
 /**
- * Moves the pointer to the box and presses it. `pressed` is html that shows when the press goes down (e.g. a row
- * getting selected): shown before the press, so the pointer stays on top, it's hidden until then.
+ * Moves the pointer to the box and presses it, at its center or at `at`. `pressed` is html that shows when the press
+ * goes down (e.g. a row getting selected): shown before the press, so the pointer stays on top, it's hidden until then.
  */
-export async function press(presenterPage: PresenterPage, panel: Panel, box: Box, pressed?: string): Promise<void> {
-  const { x, y } = center(box);
+export async function press(
+  presenterPage: PresenterPage,
+  panel: Panel,
+  box: Box,
+  pressed?: string,
+  at: Point = center(box),
+): Promise<void> {
+  const { x, y } = at;
   await presenterPage.cursor.moveTo(x, y);
   await presenterPage.wait(200);
   if (pressed) {
