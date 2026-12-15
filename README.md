@@ -7,11 +7,13 @@
 
 Agent skill and Playwright library for polished demo videos of web apps.
 
-**Example prompt (inside a pizza project):**
+**Example prompt:**
 
 ```text
 Use playwright-presenter to make a video of ordering a pizza.
 ```
+
+<sub>Run in a pizza-shop project.</sub>
 
 **Check the generated video:**
 
