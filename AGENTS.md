@@ -68,6 +68,9 @@ Edit the skill only in `skills-dev/playwright-presenter/`, including `scripts/po
 `npm run bundle` builds `dist-bundle/presenter.js` and copies it to the dev skill's `scripts/presenter.js`
 (gitignored). Never edit that copy.
 
+After changing the presenter's public methods (`src/index.ts`) or the dev skill's text, run `npm run skill-compat`: it
+fails when the skill text mentions a presenter method that doesn't exist. The pre-commit hook runs it too.
+
 **Writing skill instructions.** Assume the agent running the skill is capable: it works out technical details
 (ports, file paths, command flags, fallbacks) better on its own. State the goal, the direction, and the rules it
 must keep (e.g. safety and privacy constraints), and leave the steps to the agent. Don't spell out how to do

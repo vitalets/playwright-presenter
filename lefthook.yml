@@ -3,6 +3,12 @@ pre-commit:
     biome:
       run: npx @biomejs/biome check --write --no-errors-on-unmatched --files-ignore-unknown=true -- {staged_files}
       stage_fixed: true
+    skill-compat:
+      glob:
+        - src/index.ts
+        - skills-dev/playwright-presenter/*.md
+        - skills-dev/playwright-presenter/**/*.md
+      run: npm run -s skill-compat
 
 pre-push:
   commands:
