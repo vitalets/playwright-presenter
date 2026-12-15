@@ -5,7 +5,8 @@
  * - `path`: the video file, relative to the working dir. A `*` stands for one path segment; with several matches, the
  *   newest file is used.
  *
- * Vars `videoWidth` and `videoHeight`: the expected size in pixels; an unset one isn't checked.
+ * Vars `videoWidth` and `videoHeight`: the expected size in pixels. `videoHeight` can also be an inclusive
+ * `[min, max]` range. Unset dimensions aren't checked.
  *
  * The video must not be empty. Needs `ffprobe` on the PATH.
  */
@@ -18,11 +19,11 @@ type Config = {
   path: string;
 };
 
-type Vars = { videoWidth?: number; videoHeight?: number };
+type Vars = { videoWidth?: number; videoHeight?: number | [min: number, max: number] };
 
 export default function video(_output: string, context: AssertionContext<Config, Vars>) {
   const { path } = context.config;
-  const { videoWidth: width, videoHeight: height } = context.vars;
+  const { videoWidth, videoHeight } = context.vars;
   const file = findFile(context.vars.workingDir, path);
   if (!file) return result(false, `${path} does not exist`);
 
@@ -32,8 +33,14 @@ export default function video(_output: string, context: AssertionContext<Config,
     ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', file],
     { encoding: 'utf8' },
   ).trim();
-  const [actualWidth, actualHeight] = actual.split(',').map(Number);
-  const pass =
-    size > 0 && (width === undefined || actualWidth === width) && (height === undefined || actualHeight === height);
+  const [width, height] = actual.split(',');
+  const actualWidth = Number(width);
+  const actualHeight = Number(height);
+  if (!(actualWidth > 0 && actualHeight > 0)) return result(false, `${path} has no video dimensions`);
+
+  const heightMatches = Array.isArray(videoHeight)
+    ? actualHeight >= videoHeight[0] && actualHeight <= videoHeight[1]
+    : videoHeight === undefined || actualHeight === videoHeight;
+  const pass = size > 0 && (videoWidth === undefined || actualWidth === videoWidth) && heightMatches;
   return result(pass, `${size} bytes, ${actualWidth}x${actualHeight}`);
 }

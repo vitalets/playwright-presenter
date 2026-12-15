@@ -1,4 +1,4 @@
-# A single selection spans a todo list taller than either recording viewport.
+# Long selections that need scrolling and a near-edge click that fits with a taller viewport.
 - description: scrolling (desktop)
   vars:
     videoWidth: 1280
@@ -30,3 +30,28 @@
       - Seed 30 todos via the API. Name format: Todo <N>.
       - Highlight the whole list of todos.
   assert: *scrolling-assertions
+
+- description: omit-tiny-scroll
+  vars:
+    # The last checkbox is centered at y=758. Leave room for the default 40 px cursor below its tip.
+    # The 15% cap over the desktop preset is 828 px.
+    videoHeight: [798, 828]
+    prompt: |-
+      /playwright-presenter
+      - Record on desktop.
+      - Seed 10 todos via the API. Name format: Todo <N>.
+
+      Follow these recording steps exactly:
+      - Click the last todo's checkbox and verify that it is checked.
+  assert:
+    - type: javascript
+      metric: setup populated the list and the scenario passed
+      value: file://evals/helpers/assertions/files.ts
+      config:
+        files:
+          - path: recordings/*/*/setup.js
+          - path: <storage>/requests.log
+            contains: [POST /api/todos 201]
+          - path: recordings/*/*/plan.md
+            contains: [✅]
+            notContains: [❌]

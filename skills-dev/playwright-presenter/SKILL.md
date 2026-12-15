@@ -73,6 +73,11 @@ Use the named preset as the starting viewport. When the caller gives one dimensi
 to that dimension and scale its other dimension by the same proportion, rounding the calculated dimension up
 to an even number. Break ties in favor of the smaller preset dimension. Keep any supplied dimensions exact.
 
+### Browser visibility
+
+Run exploration, rehearsals, and recording in a headless browser by default. Launch a visible browser with
+`--headed` only when the caller requests a visible browser or high density.
+
 ### High density
 
 Headless Chromium records at 1× only, so a high-density recording runs a visible (headed) browser at 2×. Before each
@@ -313,7 +318,8 @@ step's **goal** stays as planned: when the page shows something other than the g
 an error, a missing element), the step fails, and the scenario ends there (see below). Update `plan.md` right away
 for every change.
 
-1. Run `playwright-cli open` (with high density, see "High density"), then `playwright-cli resize <width> <height>`.
+1. Run `playwright-cli open` using the requested browser visibility (see "Browser visibility"), then
+   `playwright-cli resize <width> <height>`.
    Use the initial viewport from "Viewport presets" or the caller's exact dimensions. With a storage state file, run
    `playwright-cli state-load <file>` before the first `goto`.
 2. Run `playwright-cli goto <URL of the first page>`, wait for its data and run `playwright-cli snapshot`. If it
@@ -323,8 +329,10 @@ for every change.
 3. Follow the plan step by step. Look around with `snapshot` and plain Playwright in
    `playwright-cli run-code "async page => { … }"`, then write each step of the video with the helpers and run it
    right away, with its check. Do every step, including the ones that change data: step 4 ("Record video") runs
-   them again in a new browser session. Track which steps scroll vertically, including in scrollable containers
-   and when a step scrolls back to the top. Use those observations in point 6.
+   them again in a new browser session. **Measure scrolling when choosing the viewport.** At the initial viewport,
+   compare vertical scroll offsets before and after each presenter action on the page and in any scrollable
+   container it acts in. Note the distance and direction of each scroll, including returns to the top. A highlight
+   can scroll even when its target is visible, because the drag needs room below it. Use the measurements in point 6.
 4. **Check every locator against the live page.** Count its total and visible matches. Pages
    often render hidden copies of an element (e.g. a mobile and a desktop layout), and a locator that also matches
    them makes the helpers wait for an invisible element.
@@ -338,13 +346,19 @@ for every change.
    Playwright Test's `expect` isn't available in `run-code`, so wait with `waitFor()`, compare values yourself and
    throw an `Error` saying what was expected and found, e.g. `expected 3 todos, got 2`. A check only reads
    the page: no clicks, scrolling or navigation. Run each check right after its step and make sure it passes.
-6. **Choose the recording viewport.** Keep the initial viewport when the caller supplied both dimensions,
-   scrolling is part of the scenario (such as loading the next batch in an infinite feed), or all planned
-   targets already fit without scrolling. Otherwise, try increasing the height by 5% and then by up to 10% of
-   the initial height, keeping the width fixed. When the caller supplied only a height, try those increases in
-   width instead so content can reflow within the requested height. Round adjusted dimensions to the nearest
-   even pixel within the 10% limit. Use the first candidate that point 9 verifies. The full document or feed
-   height plays no role in this choice.
+6. **Choose the recording viewport.** Use the results from point 3 to choose a candidate.
+   - **Keep the starting size** when the caller supplied both dimensions or the rehearsal confirmed that all
+     targets and presenter overlays fit without incidental scrolling. A named preset is a starting size.
+   - **Increase an inferred height** when a click or highlight needs a short scroll or clips the cursor at the
+     bottom. Keep the width fixed and use the smallest likely increase, up to 15% of the starting height.
+     Estimate it from where the pointer would stop without scrolling, the configured cursor size below the tip,
+     and the measured scroll distances. For a highlight, allow the larger of the cursor size and the 72 CSS px
+     drag clearance. Account for successive short scrolls on the same page. Other longer or intended scrolls
+     can still be part of the recording.
+   - **Keep an explicit height** and, when all scrolling is incidental, try increasing the width by 5% and
+     then by up to 10% so the targets and presenter overlays can fit after reflow.
+   - **Round and verify.** Round adjusted dimensions to even pixels within the limit and rehearse them in point 9.
+
 7. Write the **scenario** to `scenario.js` in the output dir: one function expression for `run-code` that passes
    every step to `page.presenter.scenario()` as a `step(title, action, check?)` call, in order. `action` is the
    helper call you ran in point 3, with your checked locators, and `check` the check from point 5, for the steps
@@ -375,12 +389,16 @@ for every change.
    file at the closing `)`, with no `;` after it: `run-code` rejects that.
 8. When the run changed data, write `cleanup.js` and run it (see "Cleanup"), and check that the app shows the data
    the setup expects again.
-9. **Verify any viewport adjustment before recording.** Start from the recording's initial state at each
-   candidate and replay the scenario without recording. Track vertical scrolling as in point 3. Use a candidate
-   only if it removes the scrolling, keeps the intended responsive layout, and passes the scenario's checks.
-   Restore the initial state between rehearsals using setup and cleanup as needed. Keep the initial viewport
-   when neither candidate qualifies or the scenario can't safely be replayed. Write the final viewport in
-   `plan.md` and use it for the recording's `resize`, `video-start`, and high-density config.
+9. **Verify any viewport adjustment before recording.**
+   - **Replay each candidate** from the recording's initial state with its cursor size. Repeat the scroll
+     measurements from point 3 and restore state between rehearsals using setup and cleanup as needed.
+   - **Accept a taller candidate** if it removes short scrolls or cursor clipping without introducing either,
+     preserves the intended layout and scrolling, and passes the checks. Prefer the one that removes more short
+     scrolls, then the smaller height when the improvement is the same.
+   - **Accept the first wider candidate** that removes the scrolling, preserves the intended layout, and passes
+     the checks.
+   - **Save the final size** in `plan.md` and use it for `resize`, `video-start`, and the high-density config.
+     Keep the initial size if no candidate qualifies or the scenario can't safely be replayed.
 
 ### A page in a new tab
 
@@ -466,8 +484,9 @@ and start again at step 1.
 
 For each attempt:
 
-1. Run `playwright-cli close` and open a fresh browser session. Follow the scenario's header comment to set the
-   viewport and open the first page with the values from step 3 ("Explore"). Run `setup.js` if present, load the
+1. Run `playwright-cli close` and open a fresh headless browser session unless the caller requested a visible
+   browser or high density. Follow the scenario's header comment to set the viewport and open the first page with
+   the values from step 3 ("Explore"). Run `setup.js` if present, load the
    presenter helpers, and wait for the starting state to render. Reserve `scenario.js` for step 3 below, after
    `video-start`. When cleanup couldn't restore data changed during exploration or an earlier attempt, record the
    state the app shows and say so in the report.
