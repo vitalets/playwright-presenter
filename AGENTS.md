@@ -65,7 +65,7 @@ Edit the skill only in `skills-dev/playwright-presenter/`, including `scripts/po
 `skills/playwright-presenter/`: it's the released skill that `npx skills add` installs, and it changes only through
 `npm run skill-release`, which copies the dev skill there. Run the release only when the user explicitly asks.
 
-`npm run bundle` builds `dist-bundle/presenter.js` and copies it to the dev skill's `scripts/presenter.js`
+`npm run bundle` builds `dist-bundle/presenter.js` and copies it to the dev skill's `scripts/presenter-lib.js`
 (gitignored). Never edit that copy.
 
 After changing the presenter's public methods (`src/index.ts`) or the dev skill's text, run `npm run skill-compat`: it

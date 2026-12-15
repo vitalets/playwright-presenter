@@ -6,8 +6,8 @@ overlays (`page.screencast.showOverlay`, Playwright 1.59+), so they show in the 
 snapshots or screenshots.
 
 In a Playwright script, create the presenter with `new Presenter(context)`. With playwright-cli or Playwright MCP,
-the bundled `presenter.js` creates it and attaches it to every page of the context as `page.presenter`: the methods
-below are the same, e.g. `await page.presenter.highlight(locator, 'New todo added')`.
+the skill's `scripts/presenter-lib.js` creates it and attaches it to every page of the context as `page.presenter`.
+The methods below are the same, e.g. `await page.presenter.highlight(locator, 'New todo added')`.
 
 ## `new Presenter(context, options?)`
 

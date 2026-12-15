@@ -8,7 +8,7 @@ playwright-report/
 *.tgz
 .playwright-cli/
 # Built by `npm run bundle`.
-/skills-dev/playwright-presenter/scripts/presenter.js
+/skills-dev/playwright-presenter/scripts/presenter-lib.js
 /todo.txt
 # Visual baselines are macOS-only for now and stay local.
 /test/test-snapshots/

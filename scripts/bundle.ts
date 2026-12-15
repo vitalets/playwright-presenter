@@ -3,8 +3,8 @@
  * `async (page) => {…}` expression, which `playwright-cli run-code --filename` and Playwright MCP's
  * `browser_run_code_unsafe` evaluate as `(<code>)`. It's only evaluated at runtime, never imported, so it has no
  * types. Run `npm run bundle` to build it locally. npm also builds it before packing and exports it as
- * `playwright-presenter/presenter.js`. It's also written to the dev skill's `scripts/` (gitignored), where
- * `npm run skill-release` takes it from. The bundle test also uses `buildBundle()`.
+ * `playwright-presenter/presenter.js`. `npm run skill-release` takes the bundle from the dev skill's gitignored
+ * `scripts/presenter-lib.js`. The bundle test also uses `buildBundle()`.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -16,7 +16,7 @@ import { build } from 'esbuild';
 const root = new URL('../', import.meta.url);
 const entryPoint = fileURLToPath(new URL('src/index.ts', root));
 const out = fileURLToPath(new URL('dist-bundle/presenter.js', root));
-const devSkillCopy = fileURLToPath(new URL('skills-dev/playwright-presenter/scripts/presenter.js', root));
+const devSkillCopy = fileURLToPath(new URL('skills-dev/playwright-presenter/scripts/presenter-lib.js', root));
 
 if (import.meta.main) await writeBundle();
 

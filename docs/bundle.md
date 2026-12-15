@@ -1,6 +1,8 @@
 # Single-file bundle
 
 `npm run bundle` builds `dist-bundle/presenter.js` for `playwright-cli run-code` and MCP's `browser_run_code_unsafe`.
+It also copies the bundle to the dev skill's `scripts/presenter-lib.js`.
+
 They evaluate it in a `vm` context with only `page` and a fixed list of globals (`exposedGlobals` in
 `playwright-core/lib/coreBundle.js`: timers, `URL`, `fetch`, `Buffer`, `crypto` and a few more). There's no `process`,
 `require`, `window` or `document`. A name outside that list only fails when the code using it runs, so the checks are:

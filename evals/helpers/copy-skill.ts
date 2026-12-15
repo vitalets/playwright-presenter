@@ -1,8 +1,7 @@
 /**
  * promptfoo extension hook (see `extensions` in `promptfooconfig.yaml`) that puts a skill into every workspace, where
- * the agent finds it. promptfoo copies the workspace for every run, so every copy has the skill. It rebuilds the
- * skill's `presenter.js` bundle first, and removes the skill from the workspaces after the evals, along with the
- * folders that held it as far as they are empty then.
+ * the agent finds it. promptfoo copies the workspace for every run, so every copy has the skill. The hook rebuilds
+ * the skill's `scripts/presenter-lib.js` before the evals and removes the skill and any empty parent folders afterward.
  *
  * Inputs, from the `env` section of the config:
  * - `SKILL_SOURCE`: the skill to copy, relative to the repo root, e.g. `skills-dev/playwright-presenter`.

@@ -125,7 +125,7 @@ pointer, highlights, captions, and click ripples. Try `playwright-cli` when it's
 fallback, check `npx --no-install playwright --version` for 1.59 or newer and confirm the bundled CLI is available
 with `npx --no-install playwright cli --help`. The commands below use `playwright-cli`.
 
-Loading `scripts/presenter.js` before recording checks the overlay API on the actual browser session, including
+Loading `scripts/presenter-lib.js` before recording checks the overlay API on the actual browser session, including
 when using the standalone CLI or Playwright MCP. If the standalone CLI fails this check, try the project-local
 CLI. If neither CLI is usable, don't install anything on your own: ask the user to approve
 installing it globally with `npm install -g @playwright/cli@latest` (see "Asking the user"), run that only after
@@ -144,17 +144,17 @@ give the wait in that step's check its own `{ timeout }` so the result is presen
 locator" in step 3, "Explore"), and the wait then runs into its timeout.
 
 **With Playwright MCP** instead of the CLI, the same steps apply: load the helpers by calling
-`browser_run_code_unsafe` with `{ "filename": "<skill-dir>/scripts/presenter.js" }`, then call them with
+`browser_run_code_unsafe` with `{ "filename": "<skill-dir>/scripts/presenter-lib.js" }`, then call them with
 `browser_run_code_unsafe` and
 `{ "code": "async (page) => { await page.presenter.highlightPageHeading('Todos page'); }" }`, and run the scenario
 with `{ "filename": "<scenario path>" }`.
 
 ## Presenter helpers
 
-`<skill-dir>/scripts/presenter.js` adds the helpers to the page as `page.presenter`.
+`<skill-dir>/scripts/presenter-lib.js` adds the helpers to the page as `page.presenter`.
 
 ```bash
-playwright-cli run-code --filename <skill-dir>/scripts/presenter.js
+playwright-cli run-code --filename <skill-dir>/scripts/presenter-lib.js
 ```
 
 - Load it after `goto` and before `video-start`. It prints `Installed page.presenter: …`.
