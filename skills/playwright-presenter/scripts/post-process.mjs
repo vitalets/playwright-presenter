@@ -11,6 +11,10 @@
  *   while the agent prepares its first command) is cut to START_STILL_S, and a still end (the last page while the
  *   agent stops the recording) to END_STILL_S. When that would make the video less than
  *   MIN_SAVED_S shorter, it isn't worth re-encoding for.
+ * - Fades the end out (unless `--no-fade-out`), so every video has a clear end, not one that looks cut off: after
+ *   the last motion, the video holds END_STILL_S, then dims towards black over FADE_OUT_S, down to FADE_OUT_DIM, so
+ *   the last frame still shows the result. When the recording ends sooner, e.g. on motion, its last frame is
+ *   repeated to make that room. Skipped when the video's duration is unknown.
  * - With `--max-mb`, fits the video into that size limit (e.g. an attachment limit: GitHub allows 10 MB on free
  *   plans, 100 MB on paid ones) by re-encoding it at a lower bitrate. No limit without it.
  * - Converts it to `--format`: `mp4` by default (H.264, which plays nearly everywhere, e.g. Jira previews it, unlike
@@ -18,7 +22,7 @@
  *   extension, and the original is deleted. The output path is the first thing the script prints.
  * Self-contained (Node built-ins and FFmpeg on the PATH), so it runs with plain Node and no install:
  *
- *   node post-process.mjs <video.webm> [--max-mb <MB>] [--format mp4|webm]
+ *   node post-process.mjs <video.webm> [--max-mb <MB>] [--format mp4|webm] [--no-fade-out]
  *
  * Uses `ffmpeg` from PATH, not Playwright's bundled build, which lacks the filters this needs.
  * Run it once per video: the re-encode smooths small motion, so a second run would find and cut new stills.
@@ -30,12 +34,15 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const MAX_STILL_S = 3;
-// Shorter at the start: the first helper call already pauses to let viewers take in the page.
+// Shorter at the start: the first helper call already pauses (startPauseMs) to let viewers take in the page.
 const START_STILL_S = 1.5;
 // Motion before this counts as part of the start still (see parseStills); must stay below START_STILL_S.
 const START_SETTLE_S = 1;
 // Shorter at the end: the last helper call already held its result, the rest is the agent stopping the recording.
 const END_STILL_S = 1;
+const FADE_OUT_S = 0.7;
+// How dark the fade-out gets: the share of black blended into the last frame.
+const FADE_OUT_DIM = 0.5;
 const MIN_SAVED_S = 2;
 /**
  * How to encode each output format, tuned for speed on CI runners: the codec, constant quality (used unless the
@@ -69,33 +76,39 @@ const SIZE_ATTEMPTS = 4;
  */
 
 /**
- * What to do with a video: trim its stills, convert it, and how long the result will be.
- * @typedef {{ trim: boolean; convert: boolean; saved: number; outDuration?: number }} Work
+ * What to do with a video: trim its stills, convert it, fade it out, and how long the result will be.
+ * @typedef {{ trim: boolean; convert: boolean; fade?: Fade; saved: number; outDuration?: number }} Work
+ */
+
+/**
+ * The fade-out: when it starts in the output, and how long the last frame is repeated for it.
+ * @typedef {{ start: number; pad: number }} Fade
  */
 
 /** @typedef {(rate: string[]) => number} Encode Encodes the video with the given rate arguments, returns its size. */
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+// import.meta.url holds the resolved path, so resolve argv[1] too, or a symlinked skill dir never matches.
+if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) {
   const { file, ...options } = parseCliArgs();
   console.log(main(file, options));
 }
 
 /**
- * Trims the video, fits it into `maxMb`, if given, and converts it to `format`. Returns what it did, starting with
- * the output path.
+ * Trims the video, fades it out (unless `fadeOut` is false), fits it into `maxMb`, if given, and converts it to
+ * `format`. Returns what it did, starting with the output path.
  * @param {string} file
- * @param {{ maxMb?: number; format?: 'mp4' | 'webm' }} [options]
+ * @param {{ maxMb?: number; format?: 'mp4' | 'webm'; fadeOut?: boolean }} [options]
  */
-export function main(file, { maxMb, format = 'mp4' } = {}) {
+export function main(file, { maxMb, format = 'mp4', fadeOut = true } = {}) {
   const joined = joinTabs(file);
   const out = outputPath(file, format);
   const maxBytes = sizeLimit(maxMb);
-  const { stills, duration } = findStills(file);
-  const work = planWork({ file, out, maxMb, stills, duration });
+  const { stills, duration, lastMotion } = findStills(file, fadeOut);
+  const work = planWork({ file, out, maxMb, stills, duration, lastMotion, fadeOut });
   if (typeof work === 'string') return `${file}: ${joined ? `joined ${joined} tabs; ` : ''}${work}`;
   // Written next to the output and renamed, so a failed encode leaves the original in place.
   const tmp = `${out}.trimmed.${format}`;
-  const encode = createEncoder(file, tmp, videoFilter(work.trim ? stills : undefined, format), format);
+  const encode = createEncoder(file, tmp, videoFilter(work.trim ? stills : undefined, work.fade, format), format);
   const { size, reencoded } = encodeToFit(encode, format, maxBytes, work);
   replaceOriginal(file, tmp, out);
   return summarize({ out, format, maxMb, maxBytes, stills, work, size, reencoded, joined });
@@ -160,11 +173,15 @@ function videoInfo(file) {
   return { duration, width: Number(width), height: Number(height) };
 }
 
-/** @returns {{ file: string; maxMb?: number; format: 'mp4' | 'webm' }} */
+/** @returns {{ file: string; maxMb?: number; format: 'mp4' | 'webm'; fadeOut: boolean }} */
 function parseCliArgs() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { 'max-mb': { type: 'string' }, format: { type: 'string', default: 'mp4' } },
+    options: {
+      'max-mb': { type: 'string' },
+      format: { type: 'string', default: 'mp4' },
+      'no-fade-out': { type: 'boolean', default: false },
+    },
   });
   const maxMb = values['max-mb'] === undefined ? undefined : Number(values['max-mb']);
   const { format } = values;
@@ -175,10 +192,10 @@ function parseCliArgs() {
     (maxMb !== undefined && !(maxMb > 0)) ||
     !(format === 'mp4' || format === 'webm')
   ) {
-    console.error('Usage: node post-process.mjs <video.webm> [--max-mb <MB>] [--format mp4|webm]');
+    console.error('Usage: node post-process.mjs <video.webm> [--max-mb <MB>] [--format mp4|webm] [--no-fade-out]');
     process.exit(1);
   }
-  return { file, maxMb, format };
+  return { file, maxMb, format, fadeOut: !values['no-fade-out'] };
 }
 
 /**
@@ -205,8 +222,9 @@ function sizeLimit(maxMb) {
  * keyframe), which a whole-frame average like freezedetect's mistakes for motion and splits a still in two.
  * Comparing with the last kept frame, not the previous one, still catches slow fades as motion.
  * @param {string} file
+ * @param {boolean} fade whether the end still keeps room for the fade-out
  */
-function findStills(file) {
+function findStills(file, fade) {
   const { stderr, status } = spawnSync(
     'ffmpeg',
     [
@@ -216,17 +234,19 @@ function findStills(file) {
     { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 },
   );
   if (status !== 0) throw new Error(`ffmpeg mpdecimate failed on ${file}:\n${stderr}`);
-  return parseStills(stderr);
+  return parseStills(stderr, fade ? END_STILL_S + FADE_OUT_S : END_STILL_S);
 }
 
 /**
- * The still stretches longer than what's kept of them, and the video's duration, from the stderr of an
- * `mpdecimate,showinfo` run (see findStills).
+ * The still stretches longer than what's kept of them, the video's duration and when its last motion is, from the
+ * stderr of an `mpdecimate,showinfo` run (see findStills).
  * @param {string} stderr
+ * @param {number} [endKeep] what's kept of a still that lasts to the end
  */
-export function parseStills(stderr) {
+export function parseStills(stderr, endKeep = END_STILL_S) {
   const duration = parseDuration(stderr);
-  return { stills: stillsBetween(parseKeptFrames(stderr), duration), duration };
+  const kept = parseKeptFrames(stderr);
+  return { stills: stillsBetween(kept, duration, endKeep), duration, lastMotion: kept.at(-1) };
 }
 
 /**
@@ -254,13 +274,14 @@ function parseDuration(stderr) {
  * The gaps between kept frames that last longer than what's kept of them.
  * @param {number[]} kept
  * @param {number | undefined} duration
+ * @param {number} endKeep
  */
-function stillsBetween(kept, duration) {
+function stillsBetween(kept, duration, endKeep) {
   /** @type {Still[]} */
   const stills = [];
   kept.forEach((start, i) => {
     const end = kept[i + 1];
-    const keep = i === 0 ? START_STILL_S : end === undefined ? END_STILL_S : MAX_STILL_S;
+    const keep = i === 0 ? START_STILL_S : end === undefined ? endKeep : MAX_STILL_S;
     if ((end ?? duration ?? Infinity) - start > keep) stills.push({ start, end, keep });
   });
   return stills;
@@ -268,18 +289,36 @@ function stillsBetween(kept, duration) {
 
 /**
  * Decides what's worth doing with the video. Returns why it's left as is when nothing is.
- * @param {{ file: string; out: string; maxMb?: number; stills: Still[]; duration?: number }} video
+ * @param {{ file: string; out: string; maxMb?: number; stills: Still[]; duration?: number; lastMotion?: number;
+ *   fadeOut: boolean }} video
  * @returns {Work | string}
  */
-function planWork({ file, out, maxMb, stills, duration }) {
+function planWork({ file, out, maxMb, stills, duration, lastMotion, fadeOut }) {
   const convert = out !== file;
   const saved = savedSeconds(stills, duration);
   const trim = saved >= MIN_SAVED_S;
   const tooLarge = fs.statSync(file).size > sizeLimit(maxMb);
-  if (!trim && !tooLarge && !convert) return `would save only ${saved.toFixed(1)}s, left as is`;
-  const outDuration = duration === undefined ? undefined : duration - (trim ? saved : 0);
+  const trimmedDuration = duration === undefined ? undefined : duration - (trim ? saved : 0);
+  const fade = fadeOut ? planFade(trimmedDuration, duration, lastMotion) : undefined;
+  if (!trim && !tooLarge && !convert && !fade) return `would save only ${saved.toFixed(1)}s, left as is`;
+  const outDuration = trimmedDuration === undefined ? undefined : trimmedDuration + (fade?.pad ?? 0);
   if (!trim && !convert && !outDuration) return `over ${maxMb} MB, but its duration is unknown: left as is`;
-  return { trim, convert, saved, outDuration };
+  return { trim, convert, fade, saved, outDuration };
+}
+
+/**
+ * The fade-out over the end of the trimmed video, after the END_STILL_S hold that follows the last motion: the
+ * tail after the last motion is END_STILL_S + FADE_OUT_S (see findStills), or is padded to it with the last frame.
+ * @param {number | undefined} trimmedDuration
+ * @param {number | undefined} duration
+ * @param {number | undefined} lastMotion
+ * @returns {Fade | undefined}
+ */
+function planFade(trimmedDuration, duration, lastMotion) {
+  if (trimmedDuration === undefined || duration === undefined || lastMotion === undefined) return;
+  const tail = duration - lastMotion;
+  const pad = Math.max(0, END_STILL_S + FADE_OUT_S - tail);
+  return { start: trimmedDuration + pad - FADE_OUT_S, pad };
 }
 
 /**
@@ -293,12 +332,24 @@ export function savedSeconds(stills, duration) {
 }
 
 /**
- * The ffmpeg filter graph: the trim of the stills, if given, and for MP4 an even size, which yuv420p needs.
+ * The ffmpeg filter graph: the trim of the stills, if given, the fade-out, if given, and for MP4 an even size, which
+ * yuv420p needs.
  * @param {Still[] | undefined} stills
+ * @param {Fade | undefined} fade
  * @param {string} format
  */
-function videoFilter(stills, format) {
-  const filter = stills ? trimFilter(stills) : '[0:v]null[out]';
+function videoFilter(stills, fade, format) {
+  let filter = stills ? trimFilter(stills) : '[0:v]null[out]';
+  if (fade) {
+    const pad = fade.pad ? `tpad=stop_mode=clone:stop_duration=${fade.pad.toFixed(3)},` : '';
+    // Blends each frame with its dimmed copy, from none of it at the fade's start to all of it at its end.
+    const share = `clip((T-${fade.start.toFixed(3)})/${FADE_OUT_S},0,1)`;
+    filter = filter.replace(
+      /\[out\]$/,
+      `[faded];[faded]${pad}split[lit][dark];[dark]drawbox=c=black@${FADE_OUT_DIM}:t=fill[dim];` +
+        `[lit][dim]blend=all_expr='A+(B-A)*${share}'[out]`,
+    );
+  }
   if (format !== 'mp4') return filter;
   return filter.replace(/\[out\]$/, '[even];[even]scale=trunc(iw/2)*2:trunc(ih/2)*2[out]');
 }
@@ -358,9 +409,9 @@ function createEncoder(file, tmp, filter, format) {
  * @param {number} maxBytes
  * @param {Work} work
  */
-function encodeToFit(encode, format, maxBytes, { trim, convert, outDuration }) {
+function encodeToFit(encode, format, maxBytes, { trim, convert, fade, outDuration }) {
   const { quality, bitrate } = FORMATS[format];
-  const size = trim || convert ? encode(quality) : Infinity;
+  const size = trim || convert || fade ? encode(quality) : Infinity;
   if (size <= maxBytes || !outDuration) return { size, reencoded: false };
   return { size: encodeAtBitrate(encode, bitrate, maxBytes, outDuration), reencoded: true };
 }
@@ -411,7 +462,7 @@ function summarize({ out, format, maxMb, maxBytes, stills, work, size, reencoded
     reencoded ? `re-encoded to fit ${maxMb} MB` : '',
   ].filter(Boolean);
   const mb = (size / 1024 / 1024).toFixed(1);
-  return `${out}: ${what.join('; ')}: ${mb} MB${size <= maxBytes ? '' : ', still over the limit'}`;
+  return `${out}: ${what.length ? `${what.join('; ')}: ` : ''}${mb} MB${size <= maxBytes ? '' : ', still over the limit'}`;
 }
 
 /** @param {Still[]} stills */

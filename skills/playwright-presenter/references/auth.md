@@ -14,8 +14,9 @@ Use what the caller gives; otherwise find what the project uses (below). Common 
   sign-in form and submit it, then wait until the app shows. Let the shell expand the variables, and discard the
   output, because `fill` echoes the typed value:
   `playwright-cli fill <ref> "$TEST_PASSWORD" > /dev/null`. `run-code` can't read env vars: it has no `process`.
-- **Preloaded**: the browser already starts signed in (e.g. a persistent profile, or a session attached to the
-  user's browser). Just open the app.
+- **Preloaded**: the browser already starts signed in (e.g. a persistent profile). Just open the app.
+- **The user's signed-in browser**: copy only the app's session out of the user's own Chrome, then record in a
+  clean browser. See "Reuse the user's signed-in browser".
 - **Token, cookie or header**: set it before the first `goto`, e.g. with `playwright-cli cookie-set` or
   `localstorage-set`, or with `page.context().addCookies()` / `setExtraHTTPHeaders()` in `run-code`.
 - **Auth bypass** in dev or test mode (an env flag, a mock user): start the app with it.
@@ -37,13 +38,42 @@ one. Look, in this order, at:
 An existing storage state file that's still fresh can be loaded as is. Otherwise run the project's setup project
 or sign-in helper, or repeat its requests or form steps with `playwright-cli`.
 
+## Reuse the user's signed-in browser
+
+Use this when the skill runs outside the app's project (see step 1, "Collect context"), when signing in needs a
+person (e.g. single sign-on or a second factor), or when the user asks for it. Don't ask for approval in the
+conversation: when you attach, Chrome asks the user to allow it, and that is the approval (a Chrome started with
+`--remote-debugging-port` doesn't ask: the user allowed it by starting it so). When they deny it or attaching fails,
+ask the user how to sign in instead (see "Secrets" here and "Asking the user" in SKILL.md). Attach only to copy the
+session: never record in their browser. Recording there would drive their window (resize it, open tabs), and the
+presenter's overlays aren't tested over CDP.
+
+**Find the endpoint.** Connect to their running Chrome with `playwright-cli attach --cdp` (whether it was started
+with `--remote-debugging-port` or has remote debugging switched on at `chrome://inspect/#remote-debugging`). Chrome
+doesn't serve `/json/version` when remote debugging is switched on at `chrome://inspect`, so an HTTP endpoint fails
+with a 404 there. Pass the browser's WebSocket endpoint instead: `ws://<host>:<port>/devtools/browser`. When
+you can't connect, ask the user to switch on remote debugging, or use another way to sign in.
+
+**Copy the session.** Attach with a named session, `state-save` to a temporary file, cut it down to the app's origin
+with `node <skill-dir>/scripts/save-origin-state.mjs <full-state.json> <app origin> <out.json>`, then `detach`
+(never `close`, which may close the user's browser). The full state holds every site of their profile, so keep both
+files out of the output dir and out of Git (in the repository only in a git-ignored folder), and delete the app's
+state when the run ends. Then `open` a fresh browser, `state-load` the app's state and verify (below) before
+recording.
+
+`attach` lists every open tab of the user (e.g. their mail): never repeat that list, cookie values or tokens in
+anything you write, record or report.
+
 ## Verify
 
-After signing in and `goto`, the page is the app, not a sign-in page. Check this before recording.
+After signing in and `goto`, the page is the app, not a sign-in page. Check this before recording. When the app has a
+session endpoint, you can also fetch it with `page.request` in `run-code` and return only a boolean (e.g. whether it
+names a user), never the response.
 
 ## Secrets
 
 Credentials and tokens stay secret: pass them through env vars, never print them, write them into the scenario
 file, or show them in the video. When the project gives no way to sign in without a person (e.g. single sign-on
-with a second factor), ask the user to sign in in the opened browser and then save the state, or to provide a
-storage state file or test credentials.
+with a second factor), offer to reuse their signed-in browser (see "Reuse the user's signed-in browser"), or ask
+them to sign in in the opened browser and then save the state, or to provide a storage state file or test
+credentials (see "Asking the user" in SKILL.md).
