@@ -2,8 +2,9 @@
 description: order-pizza
 vars:
   workspace: pizza-shop
-  # 960 wide at high density.
+  # 960×720 at high density: 4:3 is the smallest standard height that fits the app (see references/viewport.md).
   videoWidth: 1920
+  videoHeight: 1440
   prompt: |-
     /playwright-presenter ordering a pizza
     - video width 960

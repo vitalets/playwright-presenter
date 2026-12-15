@@ -44,7 +44,7 @@ The caller may pass any of these explicitly; infer the rest. Explicit inputs alw
 | App URL      | Infer from the project: a running dev server, the Playwright config's `baseURL` or `webServer`, the dev script in `package.json`. When nothing responds there, start the app (see "Make sure the app is running").                                                                                                                                                     |
 | Auth         | Given as a storage state file (load it with `state-load`), test user credentials, as _preloaded_ (the browser already starts signed in), or as the user's signed-in browser (see "Reuse the user's signed-in browser" in [auth.md](references/auth.md)). Otherwise, if the app needs sign-in, see [auth.md](references/auth.md). When it has no sign-in, just open it. |
 | Output dir   | `recordings/<YYYY-MM-DD>/recording-<N>/` in the current working directory, with today's date and `<N>` the lowest number from 1 that no folder there uses yet. A folder, never a file path.                                                                                                                                                                            |
-| Viewport     | Desktop. Accepts `mobile`, `tablet`, `desktop`, a width (e.g. `width 420`), a height (e.g. `height 900`), or exact width×height (e.g. `390×844`). See "Viewport presets" for initial sizes and step 3 for adjustments.                                                                                                                                                 |
+| Viewport     | Desktop. Accepts `mobile`, `tablet`, `desktop`, a width (e.g. `width 420`), a height (e.g. `height 900`), an aspect ratio (e.g. `16:9`, `9:16`), or exact width×height (e.g. `390×844`). Given dimensions and ratios are kept exact; see [viewport.md](references/viewport.md) for the rest.                                                                           |
 | Frame rate   | 25 fps, the Playwright CLI default. Given in frames per second, e.g. `fps 30`, passed as `--fps 30` in step 4 ("Record the video").                                                                                                                                                                                                                                    |
 | High density | Off. When the user asks for it (high density, HiDPI, 2×, retina), record at twice the viewport dimensions, sharp on HiDPI screens (see "High density").                                                                                                                                                                                                                |
 | Size limit   | None. Given as MB, passed to the trim script (step 5, "Trim the video and convert it").                                                                                                                                                                                                                                                                                |
@@ -61,17 +61,11 @@ Step 1 ("Collect context") creates the output dir. Put the plan (`plan.md`), sce
 setup (`setup.js`) and cleanup (`cleanup.js`), and recorded video (`video.webm`) there. Step 5 ("Trim the video and
 convert it") converts the video to the requested format.
 
-### Viewport presets
+### Viewport
 
-| Preset  | Width×height (CSS px) |
-| ------- | --------------------- |
-| Mobile  | 390×844               |
-| Tablet  | 768×1024              |
-| Desktop | 1280×720              |
-
-Use the named preset as the starting viewport. When the caller gives one dimension, choose the preset closest
-to that dimension and scale its other dimension by the same proportion, rounding the calculated dimension up
-to an even number. Break ties in favor of the smaller preset dimension. Keep any supplied dimensions exact.
+Start at the desktop preset (1280×720) unless the caller gives a viewport. Keep every dimension and aspect ratio the
+caller gives exact, and choose the rest from the actions after exploring, so the video has no incidental scrolls:
+see [viewport.md](references/viewport.md).
 
 ### Browser visibility
 
@@ -308,8 +302,8 @@ an error, a missing element), the step fails, and the scenario ends there (see b
 for every change.
 
 1. Run `playwright-cli open` using the requested browser visibility (see "Browser visibility"), then
-   `playwright-cli resize <width> <height>`.
-   Use the initial viewport from "Viewport presets" or the caller's exact dimensions. With a storage state file, run
+   `playwright-cli resize <width> <height>`, with the starting viewport from
+   [viewport.md](references/viewport.md). With a storage state file, run
    `playwright-cli state-load <file>` before the first `goto`.
 2. Run `playwright-cli goto <URL of the first page>`, wait for its data and run `playwright-cli snapshot`. If it
    lands on a sign-in page, fix the auth first. When the plan needs data the app doesn't start with (e.g. 20
@@ -332,18 +326,9 @@ for every change.
    Playwright Test's `expect` isn't available in `run-code`, so wait with `waitFor()`, compare values yourself and
    throw an `Error` saying what was expected and found, e.g. `expected 3 todos, got 2`. A check only reads
    the page: no clicks, scrolling or navigation. Run each check right after its step and make sure it passes.
-6. **Check the action history before finalizing the recording viewport.** After exploring, run
-   `playwright-cli run-code "async page => page.presenter.getActions()"`. Consider only the actions that will
-   appear in the final scenario. Preserve explicitly requested dimensions and intentional scrolling. A named preset
-   is a starting size.
-   - Consider width and height independently. Use `maxX` and `maxY` to estimate where targets and the cursor fit,
-     and `scrollX` and `scrollY` to see which actions moved the window.
-   - Choose the smallest increase that removes the most incidental scrolls or cursor clipping within the limits.
-     For example, from 1280×720, action heights of 250, 780, 820 and 2400 suggest 820 px if the distant target
-     still needs to scroll into view.
-   - Increase an inferred height by up to 15%. Increase an inferred width by up to 10%. When trying a wider
-     layout for reflow, start at a 5% increase and verify the result.
-   - Round adjusted dimensions up to even pixels within the limits and rehearse them in point 9.
+6. **Choose the recording viewport.** After exploring, follow the steps in
+   [viewport.md](references/viewport.md) with `playwright-cli run-code "async page =>
+   page.presenter.getActions()"`, and rehearse the chosen size in point 9.
 
 7. Write the **scenario** to `scenario.js` in the output dir: one function expression for `run-code` that passes
    every step to `page.presenter.scenario()` as a `step(title, action, check?)` call, in order. `action` is the
@@ -378,9 +363,9 @@ for every change.
 9. **Verify any viewport adjustment before recording.**
    - **Replay each candidate** from the recording's initial state with its cursor size. Check its new entries in
      `getActions()` and restore state between rehearsals using setup and cleanup as needed.
-   - **Accept a candidate** if it removes incidental scrolling or cursor clipping, preserves the intended layout
-     and scrolling, and passes the checks. Check that the adjusted layout introduces neither clipping nor
-     incidental scrolling.
+   - **Accept a candidate** if it removes incidental scrolling or cursor clipping (or, for a lower inferred height,
+     adds none), preserves the intended layout and scrolling, and passes the checks. Check that the adjusted
+     layout introduces neither clipping nor incidental scrolling.
    - **Save the final size** in `plan.md` and use it for `resize`, `video-start`, and the high-density config.
      Keep the initial size if no candidate qualifies or the scenario can't safely be replayed.
 

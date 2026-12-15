@@ -96,16 +96,16 @@ Or invoke the skill explicitly using your agent's syntax:
 
 Describe a feature, user flow, or bug. The other inputs are optional.
 
-| Input                      | Default                                         |
-| -------------------------- | ----------------------------------------------- |
-| What to show               | -                                               |
-| App URL                    | Discovered from the project sources             |
-| How to sign in             | Discovered from the project tests               |
-| Output dir                 | `recordings/<date>/recording-<N>/`              |
-| Video size                 | `desktop`, `tablet`, `mobile`, or an exact size |
-| Frame rate                 | 25 fps                                          |
-| Video format (MP4 or WebM) | MP4                                             |
-| Size limit (MB)            | -                                               |
+| Input                      | Default                                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------------------------- |
+| What to show               | -                                                                                                 |
+| App URL                    | Discovered from the project sources                                                               |
+| How to sign in             | Discovered from the project tests                                                                 |
+| Output dir                 | `recordings/<date>/recording-<N>/`                                                                |
+| Video size                 | `desktop`, `tablet`, `mobile`, a width, a height, an aspect ratio (e.g. `16:9`), or an exact size |
+| Frame rate                 | 25 fps                                                                                            |
+| Video format (MP4 or WebM) | MP4                                                                                               |
+| Size limit (MB)            | -                                                                                                 |
 
 You can also change other settings in the prompt, such as the cursor size, [pixel density](#high-density-videos),
 or the fade-out effect.
