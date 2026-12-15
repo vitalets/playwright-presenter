@@ -21,13 +21,13 @@ https://github.com/user-attachments/assets/cfea7c6f-f9d3-4eda-a91f-980ad171d616
 
 ## Use cases
 
-| Use case              | Example prompt                                                           |
-| --------------------- | ------------------------------------------------------------------------ |
-| Pull request evidence | _record a video of the new dark mode toggle from this branch_            |
-| Bug reports           | _reproduce the bug where the cart total doesn't update…_                 |
-| Release notes         | _make a video of the features added since v1.2_                          |
-| Demos                 | _demo the checkout flow from the landing page to the order confirmation_ |
-| Docs                  | _record a video guide on inviting a team member_                         |
+| Use case              | Example prompt                                      |
+| --------------------- | --------------------------------------------------- |
+| Pull request evidence | _record a video of the new dark mode toggle_        |
+| Bug reports           | _reproduce the bug from this user feedback ..._     |
+| Release notes         | _make a quick tour of the features added in v1.2_   |
+| Demos                 | _demo the new checkout flow_                        |
+| Docs                  | _record a video guide on changing the app settings_ |
 
 You can also provide the exact scenario steps:
 
