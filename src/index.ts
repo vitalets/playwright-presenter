@@ -1,4 +1,5 @@
 import type { BrowserContext, Locator, Page } from 'playwright-core';
+import { ActionsLog, type PresenterAction } from './actions-log.js';
 import type { HighlightOptions } from './highlight.js';
 import { DEFAULTS, type PresenterOptions, type PresenterOptionsResolved, resolveOptions } from './options.js';
 import type { ClickOptions } from './presenter-page.js';
@@ -6,6 +7,7 @@ import { PresenterPage } from './presenter-page.js';
 import { runScenario, type StepFn } from './scenario.js';
 import type { Point } from './types.js';
 
+export type { PresenterAction } from './actions-log.js';
 export type { Dialog } from './dialogs/index.js';
 export type { HighlightOptions } from './highlight.js';
 export type { PresenterOptions } from './options.js';
@@ -27,6 +29,7 @@ export class Presenter {
    * or the one the last helper acted on, whichever came later; closing it makes the previous one active again.
    */
   #pages = new Map<Page, PresenterPage>();
+  #actions = new ActionsLog();
   /** How many scenarios are running: their pages' file choosers and dialogs are taken over. */
   #scenarios = 0;
   #onPage = (page: Page) => void this.#addPage(page);
@@ -82,6 +85,11 @@ export class Presenter {
     return await this.#pageOf(locator.page()).fill(locator, text, caption);
   }
 
+  /** Returns a snapshot of measured actions across all pages since installation. */
+  getActions(): PresenterAction[] {
+    return this.#actions.snapshot();
+  }
+
   /**
    * Runs a scenario as numbered steps: `step(title, action, check?)` runs the action, then the check that waits for
    * what the step should show, and returns what the action returned; the check gets it too. Returns the steps that
@@ -134,7 +142,7 @@ export class Presenter {
   }
 
   #addPage(page: Page): PresenterPage {
-    const presenterPage = new PresenterPage(page, this.#options);
+    const presenterPage = new PresenterPage(page, this.#options, this.#actions);
     this.#pages.set(page, presenterPage);
     for (let i = 0; i < this.#scenarios; i++) presenterPage.dialogGuard.enter();
     page.once('close', () => {

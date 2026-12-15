@@ -217,12 +217,12 @@ async function dragSelect(
  */
 async function selectBoxes(
   presenterPage: PresenterPage,
-  boxes: Box[],
+  selection: Box,
   caption: string | undefined,
   colors: Palette,
   positionFixed: boolean,
 ) {
-  const area = await scrollToArea(presenterPage, areaOf(boxes), caption ? CAPTION_ROOM : 0, positionFixed);
+  const area = await scrollToArea(presenterPage, selection, caption ? CAPTION_ROOM : 0, positionFixed);
   const holdMs = holdTime(caption);
   const selected = await dragSelect(presenterPage, area, holdMs, colors, positionFixed);
   if (caption) await showCaption(presenterPage, caption, [selected], colors, holdMs, true);
@@ -232,6 +232,7 @@ async function selectBoxes(
 /** Highlights the visible matches of `locator`. */
 export async function highlight(
   presenterPage: PresenterPage,
+  method: 'highlight' | 'highlightPageHeading',
   locator: Locator,
   visible: Locator,
   caption?: string,
@@ -243,7 +244,12 @@ export async function highlight(
   if (!boxes.length) throw new Error(`highlight: no visible element matches ${locator.toString()}`);
   const { options } = presenterPage;
   const colors = style === 'error' ? options.error : options.highlight;
-  const holdMs = await selectBoxes(presenterPage, boxes, caption, colors, await isPositionFixed(visible));
-  await presenterPage.wait(holdMs + 500);
-  return `Highlighted ${boxes.length} element(s).`;
+  const positionFixed = await isPositionFixed(visible);
+  const selection = areaOf(boxes);
+  const target = { method, caption, box: selection, fixed: positionFixed, cursorSize: options.cursorSize };
+  return await presenterPage.actions.measure(presenterPage.page, target, async () => {
+    const holdMs = await selectBoxes(presenterPage, selection, caption, colors, positionFixed);
+    await presenterPage.wait(holdMs + 500);
+    return `Highlighted ${boxes.length} element(s).`;
+  });
 }

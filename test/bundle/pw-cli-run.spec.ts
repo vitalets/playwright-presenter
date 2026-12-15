@@ -28,6 +28,8 @@ test('runs the bundle with playwright cli run-code', { timeout: 60_000 }, async 
     const installed = await cli.runCode('--filename', file);
     assert.ok(typeof installed === 'string');
     assert.match(installed, /^Installed page\.presenter: /);
+    assert.match(installed, /getActions\(\)/);
+    assert.deepEqual(await cli.runCode('async (page) => page.presenter.getActions()'), []);
     const count = await cli.runCode(`async (page) => {
       const p = page.presenter;
       p.setOptions({ startPauseMs: 0, moveMs: 0, fadeMs: 0 });
@@ -52,10 +54,24 @@ test('runs the bundle with playwright cli run-code', { timeout: 60_000 }, async 
       /Error: Step 2 \(Mark as done\), check: expected 2 done, got 1\nPassed steps:\n1\. Point at the heading: Hovered\./,
     );
 
+    const history = await cli.runCode(`async (page) => {
+      const actions = page.presenter.getActions();
+      const methods = actions.map(({ method }) => method);
+      actions[0].caption = 'Changed locally';
+      actions.pop();
+      return { methods, caption: page.presenter.getActions()[0].caption, length: page.presenter.getActions().length };
+    }`);
+    assert.deepEqual(history, {
+      methods: ['highlightPageHeading', 'highlight', 'hover', 'click', 'hover', 'hover'],
+      caption: 'Todos page',
+      length: 6,
+    });
+
     // Loading the file again replaces the presenter.
     await cli.runCode('async (page) => { page.previous = page.presenter; }');
     await cli.runCode('--filename', file);
     assert.equal(await cli.runCode('async (page) => page.presenter !== page.previous'), true);
+    assert.deepEqual(await cli.runCode('async (page) => page.presenter.getActions()'), []);
   } finally {
     await cli.run('close').catch(() => {});
   }

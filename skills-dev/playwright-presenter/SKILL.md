@@ -329,10 +329,7 @@ for every change.
 3. Follow the plan step by step. Look around with `snapshot` and plain Playwright in
    `playwright-cli run-code "async page => { … }"`, then write each step of the video with the helpers and run it
    right away, with its check. Do every step, including the ones that change data: step 4 ("Record video") runs
-   them again in a new browser session. **Measure scrolling when choosing the viewport.** At the initial viewport,
-   compare vertical scroll offsets before and after each presenter action on the page and in any scrollable
-   container it acts in. Note the distance and direction of each scroll, including returns to the top. A highlight
-   can scroll even when its target is visible, because the drag needs room below it. Use the measurements in point 6.
+   them again in a new browser session.
 4. **Check every locator against the live page.** Count its total and visible matches. Pages
    often render hidden copies of an element (e.g. a mobile and a desktop layout), and a locator that also matches
    them makes the helpers wait for an invisible element.
@@ -346,18 +343,18 @@ for every change.
    Playwright Test's `expect` isn't available in `run-code`, so wait with `waitFor()`, compare values yourself and
    throw an `Error` saying what was expected and found, e.g. `expected 3 todos, got 2`. A check only reads
    the page: no clicks, scrolling or navigation. Run each check right after its step and make sure it passes.
-6. **Choose the recording viewport.** Use the results from point 3 to choose a candidate.
-   - **Keep the starting size** when the caller supplied both dimensions or the rehearsal confirmed that all
-     targets and presenter overlays fit without incidental scrolling. A named preset is a starting size.
-   - **Increase an inferred height** when a click or highlight needs a short scroll or clips the cursor at the
-     bottom. Keep the width fixed and use the smallest likely increase, up to 15% of the starting height.
-     Estimate it from where the pointer would stop without scrolling, the configured cursor size below the tip,
-     and the measured scroll distances. For a highlight, allow the larger of the cursor size and the 72 CSS px
-     drag clearance. Account for successive short scrolls on the same page. Other longer or intended scrolls
-     can still be part of the recording.
-   - **Keep an explicit height** and, when all scrolling is incidental, try increasing the width by 5% and
-     then by up to 10% so the targets and presenter overlays can fit after reflow.
-   - **Round and verify.** Round adjusted dimensions to even pixels within the limit and rehearse them in point 9.
+6. **Check the action history before finalizing the recording viewport.** After exploring, run
+   `playwright-cli run-code "async page => page.presenter.getActions()"`. Consider only the actions that will
+   appear in the final scenario. Preserve explicitly requested dimensions and intentional scrolling. A named preset
+   is a starting size.
+   - Consider width and height independently. Use `maxX` and `maxY` to estimate where targets and the cursor fit,
+     and `scrollX` and `scrollY` to see which actions moved the window.
+   - Choose the smallest increase that removes the most incidental scrolls or cursor clipping within the limits.
+     For example, from 1280×720, action heights of 250, 780, 820 and 2400 suggest 820 px if the distant target
+     still needs to scroll into view.
+   - Increase an inferred height by up to 15%. Increase an inferred width by up to 10%. When trying a wider
+     layout for reflow, start at a 5% increase and verify the result.
+   - Round adjusted dimensions up to even pixels within the limits and rehearse them in point 9.
 
 7. Write the **scenario** to `scenario.js` in the output dir: one function expression for `run-code` that passes
    every step to `page.presenter.scenario()` as a `step(title, action, check?)` call, in order. `action` is the
@@ -390,13 +387,11 @@ for every change.
 8. When the run changed data, write `cleanup.js` and run it (see "Cleanup"), and check that the app shows the data
    the setup expects again.
 9. **Verify any viewport adjustment before recording.**
-   - **Replay each candidate** from the recording's initial state with its cursor size. Repeat the scroll
-     measurements from point 3 and restore state between rehearsals using setup and cleanup as needed.
-   - **Accept a taller candidate** if it removes short scrolls or cursor clipping without introducing either,
-     preserves the intended layout and scrolling, and passes the checks. Prefer the one that removes more short
-     scrolls, then the smaller height when the improvement is the same.
-   - **Accept the first wider candidate** that removes the scrolling, preserves the intended layout, and passes
-     the checks.
+   - **Replay each candidate** from the recording's initial state with its cursor size. Check its new entries in
+     `getActions()` and restore state between rehearsals using setup and cleanup as needed.
+   - **Accept a candidate** if it removes incidental scrolling or cursor clipping, preserves the intended layout
+     and scrolling, and passes the checks. Check that the adjusted layout introduces neither clipping nor
+     incidental scrolling.
    - **Save the final size** in `plan.md` and use it for `resize`, `video-start`, and the high-density config.
      Keep the initial size if no candidate qualifies or the scenario can't safely be replayed.
 

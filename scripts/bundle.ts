@@ -96,6 +96,7 @@ function buildInstalledMessage(): string {
     'click(locator, caption, { dialog })',
     'hover(locator, caption)',
     'fill(locator, text, caption)',
+    'getActions()',
     'scenario(async (step) => { await step(title, action, check) })',
     'setOptions(options)',
     'getOptions()',

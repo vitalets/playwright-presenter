@@ -9,12 +9,14 @@
  */
 
 import type { Locator, Page } from 'playwright-core';
+import type { ActionsLog } from './actions-log.js';
 import { Cursor } from './cursor.js';
 import { DialogGuard } from './dialog-guard.js';
 import { clickWithDialog, type Dialog, validateDialog } from './dialogs/index.js';
 import { findPageHeading } from './find-page-heading.js';
 import { type HighlightOptions, highlight } from './highlight.js';
 import type { PresenterOptionsResolved } from './options.js';
+import { isPositionFixed } from './scrolling.js';
 import type { Overlay, Point, Size } from './types.js';
 import { disposeOverlay, plural } from './utils.js';
 
@@ -25,6 +27,7 @@ export class PresenterPage {
   options: PresenterOptionsResolved;
   readonly cursor = new Cursor(this);
   readonly dialogGuard: DialogGuard;
+  readonly actions: ActionsLog;
   disposed = false;
   #started = false;
   #counter = 0;
@@ -32,10 +35,11 @@ export class PresenterPage {
   /** The pointer being shown on a page that just opened: a helper waits for it, so it isn't shown twice. */
   #firstPointer: Promise<void> | undefined;
 
-  constructor(page: Page, options: PresenterOptionsResolved) {
+  constructor(page: Page, options: PresenterOptionsResolved, actions: ActionsLog) {
     this.page = page;
     this.options = options;
     this.dialogGuard = new DialogGuard(page);
+    this.actions = actions;
   }
 
   get enabled(): boolean {
@@ -62,7 +66,7 @@ export class PresenterPage {
     await this.cursor.show();
     await this.pauseAtStart();
     const heading = await findPageHeading(this.page);
-    if (heading) return await highlight(this, heading, heading, caption, { area: 'text' });
+    if (heading) return await highlight(this, 'highlightPageHeading', heading, heading, caption, { area: 'text' });
     await this.wait(1500);
     return 'No heading found.';
   }
@@ -71,14 +75,12 @@ export class PresenterPage {
     await this.#firstPointer;
     const visible = await this.#visibleMatches('highlight', locator);
     if (!this.enabled) return `Highlighted ${await visible.count()} element(s).`;
-    return await highlight(this, locator, visible, caption, options);
+    return await highlight(this, 'highlight', locator, visible, caption, options);
   }
 
   async click(locator: Locator, caption?: string, options?: ClickOptions): Promise<string> {
     const dialog = validateDialog(options?.dialog);
-    await this.#firstPointer;
-    return await this.withDialogGuard(async () => {
-      const visible = await this.#exactlyOne('click', locator);
+    return await this.#actOnTarget('click', locator, caption, async (visible) => {
       if (dialog) return await clickWithDialog(this, visible, caption, dialog);
       if (this.enabled) return await this.cursor.click(visible, caption);
       await visible.click();
@@ -87,9 +89,7 @@ export class PresenterPage {
   }
 
   async hover(locator: Locator, caption?: string): Promise<string> {
-    await this.#firstPointer;
-    return await this.withDialogGuard(async () => {
-      const visible = await this.#exactlyOne('hover', locator);
+    return await this.#actOnTarget('hover', locator, caption, async (visible) => {
       if (this.enabled) return await this.cursor.hover(visible, caption);
       await visible.hover();
       return 'Hovered.';
@@ -97,12 +97,27 @@ export class PresenterPage {
   }
 
   async fill(locator: Locator, text: string, caption?: string): Promise<string> {
-    await this.#firstPointer;
-    return await this.withDialogGuard(async () => {
-      const visible = await this.#exactlyOne('fill', locator);
+    return await this.#actOnTarget('fill', locator, caption, async (visible) => {
       if (this.enabled) return await this.cursor.fill(visible, text, caption);
       await visible.fill(text);
       return 'Filled.';
+    });
+  }
+
+  async #actOnTarget(
+    method: 'click' | 'hover' | 'fill',
+    locator: Locator,
+    caption: string | undefined,
+    action: (visible: Locator) => Promise<string>,
+  ): Promise<string> {
+    await this.#firstPointer;
+    return await this.withDialogGuard(async () => {
+      const visible = await this.#exactlyOne(method, locator);
+      const [box, fixed] = await Promise.all([visible.boundingBox(), isPositionFixed(visible)]).catch(
+        () => [null, false] as const,
+      );
+      const { cursorSize } = this.options;
+      return await this.actions.measure(this.page, { method, caption, box, fixed, cursorSize }, () => action(visible));
     });
   }
 

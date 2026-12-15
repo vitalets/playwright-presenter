@@ -113,6 +113,17 @@ It returns the steps that passed, each with its action's message. A failed step 
 title, whether its action or its check failed, and the steps that passed before it, e.g.
 `Step 2 (Keep only active todos), check: Timeout 30000ms exceeded.`
 
+## `getActions()`
+
+Returns a snapshot of measured actions across all pages since the presenter was installed. Calls inside and
+outside a scenario appear in the same history, which survives navigation and separate `run-code` calls.
+
+Each entry has `method`, an optional caller-supplied `caption`, and four measurements in CSS pixels.
+`maxX` and `maxY` estimate the viewport width and height needed for the target and presenter cursor or selection
+clearance. `scrollX` and `scrollY` give the signed net window scroll during the action. Actions that replace
+the document or change its URL report zero scroll. Skipped actions and actions without measurable targets
+are omitted. The history stores captions and measurements only.
+
 ## `setOptions(options)`
 
 Changes [options](#options) after creation. With playwright-cli, it's the only way to set options: the bundle
