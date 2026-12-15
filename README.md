@@ -25,7 +25,7 @@ https://github.com/user-attachments/assets/cfea7c6f-f9d3-4eda-a91f-980ad171d616
 | --------------------- | --------------------------------------------------- |
 | Pull request evidence | _record a video of the new dark mode toggle_        |
 | Bug reports           | _reproduce the bug from this user feedback ..._     |
-| Release notes         | _make a quick tour of the features added in v1.2_   |
+| Release notes         | _give a quick tour of the features added in v1.2_   |
 | Demos                 | _demo the new checkout flow_                        |
 | Docs                  | _record a video guide on changing the app settings_ |
 
@@ -34,7 +34,7 @@ You can also provide the exact scenario steps:
 ```text
 Use playwright-presenter to make a video of ordering a pizza:
 
-1. Open the pizza menu, caption: "Pizza menu".
+1. Open the pizza menu and add the caption "Pizza menu".
 2. Highlight the available pizza cards.
 3. Select the first pizza.
 4. Increase the quantity to 2.
@@ -47,7 +47,7 @@ Use playwright-presenter to make a video of ordering a pizza:
 - Smooth pointer movement and click ripples
 - Auto-scrolling
 - Character-by-character typing
-- File uploads and dialogs handling
+- Handling of file uploads and dialogs
 - Automatic video trimming (skill)
 - Multi-tab scenarios (skill)
 
@@ -86,7 +86,7 @@ Or invoke the skill explicitly using your agent's syntax:
 
 1. **Collect context:** Review the user prompt, source code, and diff.
 2. **Plan:** Write the steps in `plan.md`.
-3. **Explore:** Run the app and try the steps from the `plan.md`, writing the script in `scenario.js`.
+3. **Explore:** Run the app and try the steps from `plan.md`, writing the script in `scenario.js`.
 4. **Record video:** Replay the script in the browser with recording enabled and save it as `video.webm`.
 5. **Post-process:** Use FFmpeg to cut idle time and export the final video as `video.mp4`.
 
@@ -94,19 +94,19 @@ Or invoke the skill explicitly using your agent's syntax:
 
 Describe a feature, user flow, or bug. The other inputs are optional.
 
-| Input                      | Default                                                                    |
-| -------------------------- | -------------------------------------------------------------------------- |
-| What to show               | The user's request                                                         |
-| App URL                    | The agent checks he project source and starts the app if needed.           |
-| How to auth                | The agent tries to re-use the auth from your Playwright tests if possible. |
-| Output dir                 | `recordings/<date>/recording-<N>/`                                         |
-| Video size                 | 1280 px wide, with a height that fits the steps                            |
-| Frame rate                 | 25 fps                                                                     |
-| Video format (MP4 or WebM) | MP4                                                                        |
-| Size limit (MB)            | -                                                                          |
+| Input                      | Default                                         |
+| -------------------------- | ----------------------------------------------- |
+| What to show               | -                                               |
+| App URL                    | Discovered from the project sources             |
+| How to sign in             | Discovered from the project tests               |
+| Output dir                 | `recordings/<date>/recording-<N>/`              |
+| Video size                 | `desktop`, `tablet`, `mobile`, or an exact size |
+| Frame rate                 | 25 fps                                          |
+| Video format (MP4 or WebM) | MP4                                             |
+| Size limit (MB)            | -                                               |
 
-You can also change any other parameter of the video, e.g. cursor size, [high density](#high-density-recordings),
-or no fade-out at the end: just ask.
+You can also change other settings in the prompt, such as the cursor size, [pixel density](#high-density-videos),
+or the fade-out effect.
 
 Example prompt with inputs:
 
@@ -133,9 +133,9 @@ recordings/2026-12-01/recording-1/
 
 If the app needs sign-in, the agent signs in before recording, so the video shows the app, not the sign-in page:
 
-- **Reuse your browser's sign-in.** Most apps are already signed in in your own Chrome. Ask the agent to reuse it: it
-  copies only that app's session from your browser, then records in a separate, clean browser. Chrome asks you to
-  allow the connection.
+- **Reuse your browser's sign-in.** If you're already signed in to the app in Chrome, ask the agent to reuse that
+  session. The agent copies only that app's session from your browser and records in a separate, clean browser.
+  Chrome asks you to allow the connection.
 
   ```text
   playwright-presenter: ...
@@ -144,15 +144,14 @@ If the app needs sign-in, the agent signs in before recording, so the video show
 
   This needs Chrome 144+ with remote debugging switched on at `chrome://inspect/#remote-debugging`.
 
-- **Reuse your end-to-end tests' sign-in.** When the project has Playwright tests, the agent can sign in the same way
-  they do: a saved storage state, a setup project, or test user credentials. This is done automatically.
+- **Reuse your end-to-end tests' sign-in.** When the project has Playwright tests, the agent can automatically sign in
+  the same way the tests do, using a saved storage state, a setup project, or test user credentials.
 
 ### Video trimming
 
-The skill automatically cuts the pauses left by the agent thinking between steps and converts the video to MP4.
-When the scenario opens new tabs, each tab is recorded to its own file, and they are joined into one video.
-This requires a full `ffmpeg` on `PATH`; without it, the video stays
-untrimmed WebM.
+The skill automatically cuts pauses while the agent thinks between steps and converts the video to MP4.
+When the scenario opens new tabs, the skill records each tab to its own file and joins the recordings into one video.
+This requires a full installation of `ffmpeg` on `PATH`. Without it, the video remains an untrimmed WebM file.
 
 ### High density videos
 
@@ -183,7 +182,7 @@ Show the plan for my approval.
 
 The agent stops and waits for your OK, then records. You choose when it stops:
 
-- **After planning** (the default): the agent reads the app's source and writes the steps to `plan.md`, without opening the app. Use this to check the scenario quickly, before any browser runs. It's quick, but menu names and expected texts are guesses from the source and can still change.
+- **After planning** (the default): the agent reads the app's source and writes the steps to `plan.md` without opening the app. Use this to check the scenario quickly before any browser runs. Menu names and expected text are inferred from the source and can still change.
 - **After exploration**: say "approve after exploring". The agent first runs the steps on the live app without recording, then shows the checked `plan.md`. What you approve is what the video will show.
 
 ### Attach video to GitHub
@@ -228,7 +227,7 @@ test('add a todo', async ({ page, context }) => {
 });
 ```
 
-The presenter shows visuals only on pages that record a video, so the same spec also runs fast as a normal test.
+The presenter shows visuals only on pages that record a video, so the same spec also runs quickly as a normal test.
 
 ### Documentation
 
@@ -238,6 +237,11 @@ The full API and options are in the library reference:
   matches the released skill.
 - [Dev](https://github.com/vitalets/playwright-presenter/blob/main/skills-dev/playwright-presenter/references/presenter-lib.md):
   the latest changes, not released yet.
+
+## Feedback
+
+If you run into a problem or have an idea, feel free to
+[open an issue](https://github.com/vitalets/playwright-presenter/issues).
 
 ## License
 
