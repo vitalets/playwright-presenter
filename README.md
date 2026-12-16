@@ -74,6 +74,12 @@ We recommend installing globally, so it’s available in any project.
 The skill requires [Playwright CLI](https://playwright.dev/agent-cli/introduction) **1.59+**.
 If it's missing, the agent will suggest installing it on the first run.
 
+**Update the skill** from time to time to get new features:
+
+```text
+Update the playwright-presenter skill to the latest version and summarize what's new.
+```
+
 ### 2. Ask your agent to make a video
 
 Mention the `playwright-presenter` skill and describe what to present:
@@ -84,7 +90,7 @@ Use playwright-presenter to <what to present>
 
 Or invoke the skill explicitly using your agent's syntax:
 
-- **Claude Code**: `/playwright-presenter ...` (`/playwright-presenter:playwright-presenter ...` when installed as a plugin)
+- **Claude Code**: `/playwright-presenter ...`
 - **Codex**: `$playwright-presenter ...`
 
 ### How the skill works
