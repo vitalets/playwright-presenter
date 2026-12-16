@@ -46,7 +46,7 @@ Playwright has built-in [screencast API](https://playwright.dev/docs/release-not
 This project is built on top of Playwright overlays, and adds the following:
 
 - Automatic highlights and context-aware captions
-- Viewpot selection to minimize scrolling
+- Viewport selection to minimize scrolling
 - Smooth animations and pauses
 - Natural pointer movement and click ripples
 - Character-by-character typing
@@ -57,16 +57,31 @@ This project is built on top of Playwright overlays, and adds the following:
 
 ### 1. Install the `playwright-presenter` skill
 
-Global installation (recommended, will be available in any project):
+**Any agent** (via [skills.sh](https://www.skills.sh/)):
+
+Global installation (available in any project, recommended):
 
 ```bash
 npx skills add --global vitalets/playwright-presenter
 ```
 
-Project-level installation:
+Current project only:
 
 ```bash
 npx skills add vitalets/playwright-presenter
+```
+
+**Claude Code** (as a plugin):
+
+```text
+/plugin marketplace add vitalets/playwright-presenter
+/plugin install playwright-presenter@playwright-presenter
+```
+
+**Codex** (built-in skill installer):
+
+```text
+$skill-installer install https://github.com/vitalets/playwright-presenter/tree/main/skills/playwright-presenter
 ```
 
 Requires [Playwright CLI](https://playwright.dev/agent-cli/introduction) **1.59+**.
@@ -82,7 +97,7 @@ Use playwright-presenter to <what to present>
 
 Or invoke the skill explicitly using your agent's syntax:
 
-- **Claude Code**: `/playwright-presenter ...`
+- **Claude Code**: `/playwright-presenter ...` (`/playwright-presenter:playwright-presenter ...` when installed as a plugin)
 - **Codex**: `$playwright-presenter ...`
 
 ### How the skill works

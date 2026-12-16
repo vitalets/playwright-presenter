@@ -1,0 +1,24 @@
+{
+  "name": "playwright-presenter",
+  "description": "Agent skill that records polished video presentations of web app features with Playwright.",
+  "owner": {
+    "name": "Vitaliy Potapov",
+    "url": "https://github.com/vitalets"
+  },
+  "plugins": [
+    {
+      "name": "playwright-presenter",
+      "source": "./",
+      "description": "Records a video presentation of a web app feature or user flow in the real browser, with a hand pointer, highlights, captions and click ripples.",
+      "category": "productivity",
+      "keywords": ["playwright", "video", "screencast", "demo", "presentation"],
+      "author": {
+        "name": "Vitaliy Potapov",
+        "url": "https://github.com/vitalets"
+      },
+      "homepage": "https://github.com/vitalets/playwright-presenter",
+      "repository": "https://github.com/vitalets/playwright-presenter",
+      "license": "MIT"
+    }
+  ]
+}
