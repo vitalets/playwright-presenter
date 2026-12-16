@@ -6,6 +6,9 @@
 
 - Skill: change the mobile viewport preset from 390×844 to 390×694 (9:16), the ratio of Reels and Shorts, so mobile
   videos play without bars or cropping. 9:19.5 stays a standard mobile ratio for pages that need the height.
+- Fix `click()`, `hover()`, `fill()` and `highlight()` on elements inside an iframe that doesn't start at the top left
+  of the page: they failed with "can't be scrolled into view" near the iframe's bottom edge, drew the selection off
+  the element, and logged wrong `getActions()` estimates. An iframe below the fold now scrolls the page into view.
 
 ## [0.1.4] - 2026-12-15
 

@@ -3,6 +3,7 @@
 import type { Locator } from 'playwright-core';
 import { captionRoom, holdTime, measureCaption, showCaption } from './caption.js';
 import { cursorHtml } from './cursor.js';
+import { frameOf, frameViewOf } from './frames.js';
 import type { PresenterPage } from './presenter-page.js';
 import {
   assertInView,
@@ -116,7 +117,7 @@ export function dragHtml(
 }
 
 /**
- * The area to select of one element, in viewport coordinates. With `'text'`, the area of its contents (a Range around
+ * The area to select of one element, in main-frame viewport coordinates. With `'text'`, the area of its contents (a Range around
  * them: the rendered text lines and inline elements). With `'auto'`, the same unless the element draws its own box,
  * i.e. viewers can see its rectangle: a control the browser draws, a background that differs from what's behind it, a
  * visible left or right border, a shadow or an outline; then its whole box. A top or bottom border alone (an
@@ -124,7 +125,8 @@ export function dragHtml(
  * an image).
  */
 async function elementArea(element: Locator, area: 'auto' | 'text'): Promise<Box | null> {
-  return await element.evaluate((el, area) => {
+  const view = await frameViewOf(await frameOf(element));
+  const box = await element.evaluate((el, area) => {
     const toBox = (r: DOMRect) =>
       r.width > 0 && r.height > 0 ? { x: r.x, y: r.y, width: r.width, height: r.height } : null;
     const elementBox = toBox(el.getBoundingClientRect());
@@ -158,6 +160,7 @@ async function elementArea(element: Locator, area: 'auto' | 'text'): Promise<Box
     range.selectNodeContents(el);
     return toBox(range.getBoundingClientRect()) ?? elementBox;
   }, area);
+  return box && view ? { ...box, x: box.x + view.x, y: box.y + view.y } : box;
 }
 
 /** The areas to select, in viewport coordinates, see `HighlightOptions.area`. */

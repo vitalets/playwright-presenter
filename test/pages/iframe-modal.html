@@ -1,0 +1,94 @@
+<!doctype html>
+<!--
+  A long page covered by a fixed modal (36px from the top and bottom, 64px from the sides at 1280×720) that holds an
+  iframe (name "picker") with a document that scrolls inside it. At the iframe's bottom edge are fixed bars: #status
+  ("3 files selected") 4px from the bottom left and #actions on the right, with an input (label "File name") and a "Select" button
+  24px from the bottom right. Further down the iframe's document is a centered "Load more" button. Hovering, clicking
+  and filling set `data-hovered`, `data-clicked` and the input's value in the iframe's <body>.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Iframe in a modal</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: sans-serif;
+      }
+      .filler {
+        height: 2000px;
+        background: #f1f5f9;
+      }
+      #backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgb(0 0 0 / 0.4);
+      }
+      iframe {
+        position: fixed;
+        top: 36px;
+        left: 64px;
+        width: calc(100vw - 128px);
+        height: calc(100vh - 72px);
+        border: 0;
+        background: white;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Documents</h1>
+    <div class="filler"></div>
+    <div id="backdrop"></div>
+    <iframe name="picker" title="File picker"></iframe>
+    <template id="doc">
+      <style>
+        body {
+          margin: 0;
+          font-family: sans-serif;
+        }
+        .filler {
+          height: 1200px;
+          margin: 16px;
+          background: #e2e8f0;
+        }
+        #more {
+          display: block;
+          margin: 0 auto 400px;
+          height: 32px;
+        }
+        #status {
+          position: fixed;
+          margin: 0;
+          bottom: 4px;
+          left: 24px;
+        }
+        #actions {
+          position: fixed;
+          bottom: 24px;
+          right: 24px;
+          display: flex;
+          gap: 8px;
+        }
+        #actions button {
+          width: 80px;
+          height: 32px;
+        }
+      </style>
+      <h1>Pick a file</h1>
+      <div class="filler"></div>
+      <button id="more" type="button">Load more</button>
+      <p id="status">3 files selected</p>
+      <div id="actions">
+        <input aria-label="File name" />
+        <button type="button" onmouseenter="document.body.dataset.hovered = this.textContent">Select</button>
+      </div>
+      <script>
+        for (const button of document.querySelectorAll('button'))
+          button.addEventListener('click', () => (document.body.dataset.clicked = button.textContent));
+      </script>
+    </template>
+    <script>
+      document.querySelector('iframe').srcdoc = document.querySelector('#doc').innerHTML;
+    </script>
+  </body>
+</html>

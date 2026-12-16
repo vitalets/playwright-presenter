@@ -1,0 +1,60 @@
+<!doctype html>
+<!--
+  A long page with an inline 500px iframe 650px from the top, so it starts above the fold of a 720px viewport and
+  ends below it. The iframe's document doesn't scroll; its "Send" button sits 24px from its bottom, so only scrolling
+  the page shows it. Clicking it sets `data-clicked` on the iframe's <body>.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Inline iframe</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: sans-serif;
+      }
+      .filler {
+        height: 650px;
+        background: #f1f5f9;
+      }
+      iframe {
+        display: block;
+        width: 600px;
+        height: 500px;
+        margin-left: 100px;
+        border: 0;
+        background: white;
+      }
+      .after {
+        height: 1200px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="filler"></div>
+    <iframe title="Feedback form"></iframe>
+    <div class="after"></div>
+    <template id="doc">
+      <style>
+        body {
+          margin: 0;
+          height: 100vh;
+          overflow: hidden;
+          font-family: sans-serif;
+        }
+        button {
+          position: absolute;
+          bottom: 24px;
+          right: 24px;
+          width: 80px;
+          height: 32px;
+        }
+      </style>
+      <h1>Feedback</h1>
+      <button type="button" onclick="document.body.dataset.clicked = this.textContent">Send</button>
+    </template>
+    <script>
+      document.querySelector('iframe').srcdoc = document.querySelector('#doc').innerHTML;
+    </script>
+  </body>
+</html>

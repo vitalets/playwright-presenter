@@ -1,7 +1,8 @@
 /** Scrolling elements and areas into view, with as little scrolling as possible, as scrolling is hard to follow. */
 
-import type { JSHandle, Locator } from 'playwright-core';
+import type { ElementHandle, Frame, JSHandle, Locator } from 'playwright-core';
 import { CAPTION_ROOM } from './caption.js';
+import { frameOf, frameViewOf } from './frames.js';
 import type { PresenterPage } from './presenter-page.js';
 import type { Box } from './types.js';
 
@@ -22,7 +23,10 @@ export const POINTER_MARGIN = 48;
  */
 export type Scroller = JSHandle<Element | null>;
 
-/** The part of the screen where a scroller shows its content, in viewport coordinates, and its scroll position. */
+/**
+ * The part of the screen where a scroller shows its content, in main-frame viewport coordinates (in an iframe, clipped
+ * to the part of it that shows), and its scroll position.
+ */
 export type ScrollBounds = {
   /** Top edge of the visible content: the scroller's top, or below fixed or sticky headers covering it. */
   top: number;
@@ -39,18 +43,24 @@ export type ScrollBounds = {
 /** Bounds the area must stay within, so it's fully on screen. */
 type Bounds = Pick<ScrollBounds, 'top' | 'bottom'>;
 
-/** The scroller of the locator's first match, see `Scroller`. Dispose of it after use. */
-export async function scrollerOf(locator: Locator): Promise<Scroller> {
-  return await locator.first().evaluateHandle((el) => {
-    for (let a: Element | null = el; a; a = a.parentElement) {
-      const style = getComputedStyle(a);
-      const root = a === document.documentElement || a === document.body;
-      if (a !== el && !root && /^(auto|scroll|overlay)$/.test(style.overflowY) && a.scrollHeight > a.clientHeight)
-        return a;
-      if (style.position === 'fixed') return null;
-    }
-    return document.scrollingElement ?? document.documentElement;
-  });
+/** The scroller of the locator's first match or of the element, see `Scroller`. Dispose of it after use. */
+export async function scrollerOf(target: Locator | ElementHandle): Promise<Scroller> {
+  const handle = 'first' in target ? await target.first().elementHandle() : target;
+  try {
+    return await handle.evaluateHandle((node) => {
+      const el = node as Element;
+      for (let a: Element | null = el; a; a = a.parentElement) {
+        const style = getComputedStyle(a);
+        const root = a === document.documentElement || a === document.body;
+        if (a !== el && !root && /^(auto|scroll|overlay)$/.test(style.overflowY) && a.scrollHeight > a.clientHeight)
+          return a;
+        if (style.position === 'fixed') return null;
+      }
+      return document.scrollingElement ?? document.documentElement;
+    });
+  } finally {
+    if (handle !== target) await handle.dispose();
+  }
 }
 
 /**
@@ -60,6 +70,18 @@ export async function scrollerOf(locator: Locator): Promise<Scroller> {
  * with a button) is the target's own layer and doesn't cover it.
  */
 export async function scrollBounds(scroller: Scroller, target?: Box): Promise<ScrollBounds> {
+  const view = await frameViewOf(await frameOf(scroller));
+  const inFrame = view && target ? { ...target, x: target.x - view.x, y: target.y - view.y } : target;
+  const bounds = await scrollBoundsInFrame(scroller, inFrame);
+  if (!view) return bounds;
+  // In an iframe, the bounds are measured in its viewport: move them on screen, to the part of the iframe that shows.
+  const top = Math.max(bounds.top + view.y, view.top);
+  const bottom = Math.min(bounds.bottom + view.y, view.bottom);
+  return { ...bounds, top, bottom, below: view.screenHeight - bottom };
+}
+
+/** `scrollBounds` in the viewport coordinates of the scroller's own frame. */
+async function scrollBoundsInFrame(scroller: Scroller, target?: Box): Promise<ScrollBounds> {
   return await scroller.evaluate((el, target) => {
     let top = 0;
     let bottom = innerHeight;
@@ -185,7 +207,8 @@ export async function isPositionFixed(locator: Locator): Promise<boolean> {
 
 /**
  * Smoothly scrolls the element just into view within its scroller (see `Scroller`), unless it's already fully
- * visible, keeping `captionRoom` above it. Throws when it still isn't on screen.
+ * visible, keeping `captionRoom` above it. In an iframe, the documents holding it scroll first. Throws when it still
+ * isn't on screen.
  */
 export async function scrollTo(
   presenterPage: PresenterPage,
@@ -195,8 +218,10 @@ export async function scrollTo(
 ): Promise<void> {
   const scroller = await scrollerOf(locator);
   try {
-    const box = await locator.boundingBox();
-    if (!box) throw new Error(`${method}: ${locator.toString()} has no bounding box`);
+    const found = await locator.boundingBox();
+    if (!found) throw new Error(`${method}: ${locator.toString()} has no bounding box`);
+    const deltaFor = (b: Box, bounds: Bounds) => scrollDeltaForBox(b, bounds, captionRoom);
+    const box = await scrollToFrame(presenterPage, await frameOf(scroller), found, deltaFor);
     const bounds = await scrollBounds(scroller, box);
     const delta = scrollDeltaForBox(box, bounds, captionRoom);
     if (delta && bounds.maxScroll > 0) await smoothScrollBy(presenterPage, scroller, delta);
@@ -207,16 +232,55 @@ export async function scrollTo(
   }
 }
 
-/** Smoothly scrolls the area into view within the scroller unless it already is. Returns the moved area. */
+/**
+ * Smoothly scrolls the area into view within the scroller unless it already is; in an iframe, the documents holding it
+ * scroll first. Returns the moved area.
+ */
 export async function scrollToArea(
   presenterPage: PresenterPage,
   scroller: Scroller,
   area: Box,
   captionRoom: number,
 ): Promise<Box> {
-  const bounds = await scrollBounds(scroller, area);
-  const delta = scrollDeltaForArea(area, bounds, captionRoom);
-  if (!delta || bounds.maxScroll <= 0) return area;
+  const deltaFor = (a: Box, bounds: Bounds) => scrollDeltaForArea(a, bounds, captionRoom);
+  const shown = await scrollToFrame(presenterPage, await frameOf(scroller), area, deltaFor);
+  const bounds = await scrollBounds(scroller, shown);
+  const delta = deltaFor(shown, bounds);
+  if (!delta || bounds.maxScroll <= 0) return shown;
   const scrolled = await smoothScrollBy(presenterPage, scroller, delta);
-  return { ...area, y: area.y - scrolled };
+  return { ...shown, y: shown.y - scrolled };
+}
+
+/**
+ * For a box inside an iframe, scrolls the documents holding the iframe, outermost first, by `deltaFor` for the box
+ * clamped to the iframe, so the part of the iframe it's in (or will be scrolled to) comes into view. Returns the box
+ * moved along. Does nothing in the main frame.
+ */
+async function scrollToFrame(
+  presenterPage: PresenterPage,
+  frame: Frame | null,
+  box: Box,
+  deltaFor: (box: Box, bounds: Bounds) => number,
+): Promise<Box> {
+  const parent = frame?.parentFrame();
+  if (!frame || !parent) return box;
+  const element = await frame.frameElement();
+  try {
+    const before = await element.boundingBox();
+    if (!before) return box;
+    const clamped = { ...box, y: Math.max(before.y, Math.min(box.y, before.y + before.height - box.height)) };
+    const inParent = await scrollToFrame(presenterPage, parent, clamped, deltaFor);
+    const scroller = await scrollerOf(element);
+    try {
+      const bounds = await scrollBounds(scroller, inParent);
+      const delta = deltaFor(inParent, bounds);
+      if (delta && bounds.maxScroll > 0) await smoothScrollBy(presenterPage, scroller, delta);
+    } finally {
+      await scroller.dispose().catch(() => {});
+    }
+    const after = await element.boundingBox();
+    return after ? { ...box, x: box.x + after.x - before.x, y: box.y + after.y - before.y } : box;
+  } finally {
+    await element.dispose();
+  }
 }
