@@ -5,7 +5,7 @@
 [![npm version](https://img.shields.io/npm/v/playwright-presenter)](https://www.npmjs.com/package/playwright-presenter)
 [![license](https://img.shields.io/npm/l/playwright-presenter)](https://github.com/vitalets/playwright-presenter/blob/main/LICENSE)
 
-Agent skill and Playwright library for polished demo videos of web apps. [Install a skill](#1-install-the-playwright-presenter-skill), open a project and ask for a video.
+Agent skill and Playwright library for polished demo videos of web apps. [Install a skill](#1-install-the-playwright-presenter-skill), open any project and ask for a video.
 
 **Example prompt:**
 
@@ -19,13 +19,13 @@ https://github.com/user-attachments/assets/cfea7c6f-f9d3-4eda-a91f-980ad171d616
 
 ## Use cases
 
-| Use case         | Example prompt                                          |
-| ---------------- | ------------------------------------------------------- |
-| Pull requests    | _record a video evidence of the feature in this branch_ |
-| Bug reports      | _reproduce the bug from user feedback: ..._             |
-| Release notes    | _give a quick tour of the features added in v1.2_       |
-| Up-to-date demos | _demo the new checkout flow after UX changes_           |
-| Video guides     | _record a step-by-step tutorial on placing an order_    |
+| Use case         | Example prompt                                            |
+| ---------------- | --------------------------------------------------------- |
+| Pull requests    | _record a video evidence of the feature from this branch_ |
+| Bug reports      | _reproduce the bug from the user feedback: ..._           |
+| Release notes    | _give a quick tour of the features added in v1.2_         |
+| Up-to-date demos | _show the new checkout flow after UX changes_             |
+| Video guides     | _record a step-by-step tutorial on placing an order_      |
 
 You can also provide the exact steps:
 
@@ -41,9 +41,9 @@ Use playwright-presenter to make a video of ordering a pizza:
 
 ## Comparison with native Playwright recording
 
-Playwright has built-in [screencast API](https://playwright.dev/docs/release-notes#-screencast), that provides overlays and annotations. But I found the resulting videos still looked quite technical.
+Playwright has a built-in [screencast API](https://playwright.dev/docs/release-notes#-screencast) with overlays and annotations. But the videos it produces look rather technical.
 
-This project is built on top of Playwright overlays, and adds the following:
+This project builds on that API to produce a polished, ready-to-share video in one shot. It adds:
 
 - Automatic highlights and context-aware captions
 - Viewport selection to minimize scrolling
@@ -52,6 +52,14 @@ This project is built on top of Playwright overlays, and adds the following:
 - Character-by-character typing
 - Handling of alert dialogs and file uploads
 - Multi-page scenarios as a single video
+
+## How the skill works
+
+1. **Collect context:** Analyze the user prompt, source code, and diff.
+2. **Plan:** Write the steps in `plan.md`.
+3. **Explore:** Run the app and try the steps from `plan.md`, writing the script in `scenario.js`.
+4. **Record video:** Replay the script in the browser with recording enabled, save `video.webm`.
+5. **Post-process:** Use FFmpeg to cut idle time and export the final video as `video.mp4`.
 
 ## How to use
 
@@ -74,7 +82,7 @@ We recommend installing globally, so it’s available in any project.
 The skill requires [Playwright CLI](https://playwright.dev/agent-cli/introduction) **1.59+**.
 If it's missing, the agent will suggest installing it on the first run.
 
-**Update the skill** from time to time to get new features:
+**Update the skill regularly** to get new features:
 
 ```text
 Update the playwright-presenter skill to the latest version and summarize what's new.
@@ -93,13 +101,19 @@ Or invoke the skill explicitly using your agent's syntax:
 - **Claude Code**: `/playwright-presenter ...`
 - **Codex**: `$playwright-presenter ...`
 
-### How the skill works
+### 3. Refine the video if needed
 
-1. **Collect context:** Review the user prompt, source code, and diff.
-2. **Plan:** Write the steps in `plan.md`.
-3. **Explore:** Run the app and try the steps from `plan.md`, writing the script in `scenario.js`.
-4. **Record video:** Replay the script in the browser with recording enabled, save `video.webm`.
-5. **Post-process:** Use FFmpeg to cut idle time and export the final video as `video.mp4`.
+If something is wrong, ask for changes in a follow-up message:
+
+```text
+Record one more time: highlight the total price before checkout.
+```
+
+```text
+Skip the sign-up step and start from the dashboard.
+```
+
+The agent reuses the plan and scenario from the previous run, to save your time and tokens.
 
 ### Skill inputs
 
