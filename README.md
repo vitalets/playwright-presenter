@@ -17,15 +17,15 @@ Agent skill and Playwright library for polished demo videos of web apps. [Instal
 
 https://github.com/user-attachments/assets/cfea7c6f-f9d3-4eda-a91f-980ad171d616
 
-## Use cases
+## When to use it
 
-| Use case         | Example prompt                                            |
-| ---------------- | --------------------------------------------------------- |
-| Pull requests    | _record a video evidence of the feature from this branch_ |
-| Bug reports      | _reproduce the bug from the user feedback: ..._           |
-| Release notes    | _give a quick tour of the features added in v1.2_         |
-| Up-to-date demos | _show the new checkout flow after UX changes_             |
-| Video guides     | _record a step-by-step tutorial on placing an order_      |
+| Use case                            | Example prompt                                            |
+| ----------------------------------- | --------------------------------------------------------- |
+| Add video evidence to pull requests | _record a video evidence of the feature from this branch_ |
+| Verify a bug report                 | _reproduce the bug described in this report: ..._         |
+| Demo a prototype                    | _show the new checkout flow_                              |
+| Generate video guides               | _record a step-by-step tutorial on placing an order_      |
+| Enrich release notes                | _give a quick tour of the features added in v1.2_         |
 
 You can also provide the exact steps:
 
@@ -38,6 +38,10 @@ Use playwright-presenter to make a video of ordering a pizza:
 4. Increase the quantity to 2.
 5. Add the pizzas to the cart.
 ```
+
+## When not to use it
+
+Playwright Presenter is focused on recording the **real app behavior**. If your video doesn't need footage of the app, ask any frontier model to build it without any skills.
 
 ## Comparison with native Playwright recording
 
