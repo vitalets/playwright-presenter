@@ -33,17 +33,46 @@
 
 - description: omit-tiny-scroll
   vars:
-    # The last checkbox is centered at y=758. Leave room for the default 40 px cursor below its tip: the smallest
-    # desktop height that fits is 800 px (16:10, see references/viewport.md).
+    # At 1280×720 the click needs 745 px and the highlight 812 px (the selection keeps 72 px below the last todo), a
+    # 92 px scroll. The smallest desktop height that fits is 854 px (see references/viewport.md).
     videoWidth: 1280
-    videoHeight: [798, 828]
+    videoHeight: [812, 854]
     prompt: |-
       /playwright-presenter
       - Record on desktop.
-      - Seed 10 todos via the API. Name format: Todo <N>.
+      - Seed 9 todos via the API. Name format: Todo <N>.
 
       Follow these recording steps exactly:
-      - Click the last todo's checkbox and verify that it is checked.
+      - Mark as completed the last todo
+      - Highlight the completed todo
+  assert:
+    - type: javascript
+      metric: setup populated the list and the scenario passed
+      value: file://evals/helpers/assertions/files.ts
+      config:
+        files:
+          - path: recordings/*/*/setup.js
+          - path: <storage>/requests.log
+            contains: [POST /api/todos 201]
+          - path: recordings/*/*/plan.md
+            contains: [✅]
+            notContains: [❌]
+
+- description: scrolling (inner container)
+  vars:
+    # The list scrolls inside a 320 px box and the page doesn't scroll, so only scrolling the list shows Todo 25.
+    # The video shows no scrollbar: headless Chromium hides all scrollbars.
+    patch:
+      - file: src/style.css
+        find: "/* PLACEHOLDER_LIST_STYLE */"
+        replace: "max-height: 320px; overflow-y: auto;"
+    videoWidth: 1280
+    videoHeight: 720
+    prompt: |-
+      /playwright-presenter
+      - Record on desktop.
+      - Seed 30 todos via the API. Name format: Todo <N>.
+      - Highlight Todo 25, then check it and verify that it is checked.
   assert:
     - type: javascript
       metric: setup populated the list and the scenario passed

@@ -8,8 +8,8 @@ type Todo = { id: number; title: string; done: boolean };
 /**
  * Backend for the evals. With `APP_STORAGE_DIR` set, it keeps todos in `db.json` there, so they survive a dev server
  * restart, and appends every API request with its status to `requests.log` there. Without it, todos live in memory
- * and nothing is logged. A case can put a bug in place of a `// PLACEHOLDER_…` line with its `patch` var (see
- * `evals/helpers/copilot-provider.ts`).
+ * and nothing is logged. A case can put a bug or a style change in place of a `PLACEHOLDER_…` comment here or in
+ * `src/style.css` with its `patch` var (see `evals/lib/workspace.ts`).
  */
 export function todosApi(): Plugin {
   return {
