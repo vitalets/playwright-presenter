@@ -3,7 +3,7 @@
 name: playwright-presenter
 description: Records a video presentation of a web app feature or user flow with the Playwright CLI (or Playwright MCP), in the real browser, with a hand pointer, drag-selection highlights with captions and click ripples that show what happens and prove it works. Use when asked to record, demo, present or verify a feature on video, to reproduce a reported bug, or to highlight, point at or caption elements in a Playwright recording.
 metadata:
-  version: "2026-12-15"
+  version: "2026-12-16"
 ---
 
 # Playwright presenter
@@ -46,7 +46,7 @@ The caller may pass any of these explicitly; infer the rest. Explicit inputs alw
 | App URL      | Infer from the project: a running dev server, the Playwright config's `baseURL` or `webServer`, the dev script in `package.json`. When nothing responds there, start the app (see "Make sure the app is running").                                                                                                                                                     |
 | Auth         | Given as a storage state file (load it with `state-load`), test user credentials, as _preloaded_ (the browser already starts signed in), or as the user's signed-in browser (see "Reuse the user's signed-in browser" in [auth.md](references/auth.md)). Otherwise, if the app needs sign-in, see [auth.md](references/auth.md). When it has no sign-in, just open it. |
 | Output dir   | `recordings/<YYYY-MM-DD>/recording-<N>/` in the current working directory, with today's date and `<N>` the lowest number from 1 that no folder there uses yet. A folder, never a file path.                                                                                                                                                                            |
-| Viewport     | Desktop. Accepts `mobile`, `tablet`, `desktop`, a width (e.g. `width 420`), a height (e.g. `height 900`), or exact width×height (e.g. `390×844`). See "Viewport presets" for initial sizes and step 3 for adjustments.                                                                                                                                                 |
+| Viewport     | Desktop. Accepts `mobile`, `tablet`, `desktop`, a width (e.g. `width 420`), a height (e.g. `height 900`), an aspect ratio (e.g. `16:9`, `9:16`), or exact width×height (e.g. `390×844`). Given dimensions and ratios are kept exact; see [viewport.md](references/viewport.md) for the rest.                                                                           |
 | Frame rate   | 25 fps, the Playwright CLI default. Given in frames per second, e.g. `fps 30`, passed as `--fps 30` in step 4 ("Record the video").                                                                                                                                                                                                                                    |
 | High density | Off. When the user asks for it (high density, HiDPI, 2×, retina), record at twice the viewport dimensions, sharp on HiDPI screens (see "High density").                                                                                                                                                                                                                |
 | Size limit   | None. Given as MB, passed to the trim script (step 5, "Trim the video and convert it").                                                                                                                                                                                                                                                                                |
@@ -63,17 +63,16 @@ Step 1 ("Collect context") creates the output dir. Put the plan (`plan.md`), sce
 setup (`setup.js`) and cleanup (`cleanup.js`), and recorded video (`video.webm`) there. Step 5 ("Trim the video and
 convert it") converts the video to the requested format.
 
-### Viewport presets
+### Viewport
 
-| Preset  | Width×height (CSS px) |
-| ------- | --------------------- |
-| Mobile  | 390×844               |
-| Tablet  | 768×1024              |
-| Desktop | 1280×720              |
+Start at the desktop preset (1280×720) unless the caller gives a viewport. Keep every dimension and aspect ratio the
+caller gives exact, and choose the rest from the actions after exploring, so the video has no incidental scrolls:
+see [viewport.md](references/viewport.md).
 
-Use the named preset as the starting viewport. When the caller gives one dimension, choose the preset closest
-to that dimension and scale its other dimension by the same proportion, rounding the calculated dimension up
-to an even number. Break ties in favor of the smaller preset dimension. Keep any supplied dimensions exact.
+### Browser visibility
+
+Run exploration, rehearsals, and recording in a headless browser by default. Launch a visible browser with
+`--headed` only when the caller requests a visible browser or high density.
 
 ### High density
 
@@ -273,30 +272,19 @@ Write the plan down in your reasoning:
 
 At the end of planning, before exploring, write the plan to `plan.md` in the output dir. It's for a stakeholder
 reviewing what the video will check, so keep it short and in plain words: the test case as the title, then a
-`## Setup` section with a bullet list of what the test starts from (the browser size, the user it signs in as, the
-data it adds or relies on, the names of the files it uploads), then a `## Steps` section with one numbered list for
-the whole video. The first step opens the first page; each later page is reached by a step that navigates there
-(menu and link names). Each step says what to do or highlight, what text and values to expect, and what caption to use.
-Leave out the coverage list: its follow-ups go into the report. No locators or code, and never credentials or
-tokens (see [auth.md](references/auth.md)). For example:
+`## Setup` section with a bullet list of what the test starts from (the app URL, the browser size, the user it signs
+in as, the data it adds or relies on, the names of the files it uploads), then a `## Steps` section with one numbered
+list for the whole video, then a `## Cleanup` section. See [plan.example.md](references/plan.example.md).
 
-```markdown
-# The Active filter hides done todos
+- **App URL:** always its own Setup item, "Open `<URL>`". Write the exact URL when it's fixed (the user gave it, or
+  it's deployed). When you start the app yourself, put the start command in a separate item before it, and write the
+  URL with a placeholder for the port, which can change between runs (`http://localhost:<port>`).
+- **Steps:** the first step opens the first page; each later page is reached by a step that navigates there (menu and
+  link names). Each step says what to do or highlight, what text and values to expect, and what caption to use.
+- **Cleanup:** what it undoes, or "Nothing to clean up." when the run changes no data.
 
-## Setup
-
-- Browser window at 1280×720.
-- 3 todos added: "Buy milk", "Walk the dog" (done) and "Pay rent".
-
-## Steps
-
-1. Open `/` and show the page heading. Caption: "Todos page".
-2. Highlight the counter, "3 items". Caption: "3 todos, 1 done".
-3. Highlight "Walk the dog", checked. Caption: "Done already".
-4. Click "Active". Caption: "Keep only active todos".
-5. Highlight the counter, "2 active items". Caption: "Done todo hidden".
-6. Highlight the todos, 2 of them. Caption: "2 left to do".
-```
+Leave out the coverage list: its follow-ups go into the report. No locators or code, and never credentials or tokens
+(see [auth.md](references/auth.md)).
 
 Keep the file in sync with the video: when exploring or recording changes the plan (see "Changing the plan" in
 step 3, "Explore"), update it to match what the video shows. Leave the steps unmarked until recording
@@ -315,8 +303,9 @@ step's **goal** stays as planned: when the page shows something other than the g
 an error, a missing element), the step fails, and the scenario ends there (see below). Update `plan.md` right away
 for every change.
 
-1. Run `playwright-cli open` (with high density, see "High density"), then `playwright-cli resize <width> <height>`.
-   Use the initial viewport from "Viewport presets" or the caller's exact dimensions. With a storage state file, run
+1. Run `playwright-cli open` using the requested browser visibility (see "Browser visibility"), then
+   `playwright-cli resize <width> <height>`, with the starting viewport from
+   [viewport.md](references/viewport.md). With a storage state file, run
    `playwright-cli state-load <file>` before the first `goto`.
 2. Run `playwright-cli goto <URL of the first page>`, wait for its data and run `playwright-cli snapshot`. If it
    lands on a sign-in page, fix the auth first. When the plan needs data the app doesn't start with (e.g. 20
@@ -325,8 +314,7 @@ for every change.
 3. Follow the plan step by step. Look around with `snapshot` and plain Playwright in
    `playwright-cli run-code "async page => { … }"`, then write each step of the video with the helpers and run it
    right away, with its check. Do every step, including the ones that change data: step 4 ("Record video") runs
-   them again in a new browser session. Track which steps scroll vertically, including in scrollable containers
-   and when a step scrolls back to the top. Use those observations in point 6.
+   them again in a new browser session.
 4. **Check every locator against the live page.** Count its total and visible matches. Pages
    often render hidden copies of an element (e.g. a mobile and a desktop layout), and a locator that also matches
    them makes the helpers wait for an invisible element.
@@ -340,13 +328,10 @@ for every change.
    Playwright Test's `expect` isn't available in `run-code`, so wait with `waitFor()`, compare values yourself and
    throw an `Error` saying what was expected and found, e.g. `expected 3 todos, got 2`. A check only reads
    the page: no clicks, scrolling or navigation. Run each check right after its step and make sure it passes.
-6. **Choose the recording viewport.** Keep the initial viewport when the caller supplied both dimensions,
-   scrolling is part of the scenario (such as loading the next batch in an infinite feed), or all planned
-   targets already fit without scrolling. Otherwise, try increasing the height by 5% and then by up to 10% of
-   the initial height, keeping the width fixed. When the caller supplied only a height, try those increases in
-   width instead so content can reflow within the requested height. Round adjusted dimensions to the nearest
-   even pixel within the 10% limit. Use the first candidate that point 9 verifies. The full document or feed
-   height plays no role in this choice.
+6. **Choose the recording viewport.** After exploring, follow the steps in
+   [viewport.md](references/viewport.md) with `playwright-cli run-code "async page =>
+   page.presenter.getActions()"`, and rehearse the chosen size in point 9.
+
 7. Write the **scenario** to `scenario.js` in the output dir: one function expression for `run-code` that passes
    every step to `page.presenter.scenario()` as a `step(title, action, check?)` call, in order. `action` is the
    helper call you ran in point 3, with your checked locators, and `check` the check from point 5, for the steps
@@ -377,12 +362,14 @@ for every change.
    file at the closing `)`, with no `;` after it: `run-code` rejects that.
 8. When the run changed data, write `cleanup.js` and run it (see "Cleanup"), and check that the app shows the data
    the setup expects again.
-9. **Verify any viewport adjustment before recording.** Start from the recording's initial state at each
-   candidate and replay the scenario without recording. Track vertical scrolling as in point 3. Use a candidate
-   only if it removes the scrolling, keeps the intended responsive layout, and passes the scenario's checks.
-   Restore the initial state between rehearsals using setup and cleanup as needed. Keep the initial viewport
-   when neither candidate qualifies or the scenario can't safely be replayed. Write the final viewport in
-   `plan.md` and use it for the recording's `resize`, `video-start`, and high-density config.
+9. **Verify any viewport adjustment before recording.**
+   - **Replay each candidate** from the recording's initial state with its cursor size. Check its new entries in
+     `getActions()` and restore state between rehearsals using setup and cleanup as needed.
+   - **Accept a candidate** if it removes incidental scrolling or cursor clipping (or, for a lower inferred height,
+     adds none), preserves the intended layout and scrolling, and passes the checks. Check that the adjusted
+     layout introduces neither clipping nor incidental scrolling.
+   - **Save the final size** in `plan.md` and use it for `resize`, `video-start`, and the high-density config.
+     Keep the initial size if no candidate qualifies or the scenario can't safely be replayed.
 
 ### A page in a new tab
 
@@ -468,8 +455,9 @@ and start again at step 1.
 
 For each attempt:
 
-1. Run `playwright-cli close` and open a fresh browser session. Follow the scenario's header comment to set the
-   viewport and open the first page with the values from step 3 ("Explore"). Run `setup.js` if present, load the
+1. Run `playwright-cli close` and open a fresh headless browser session unless the caller requested a visible
+   browser or high density. Follow the scenario's header comment to set the viewport and open the first page with
+   the values from step 3 ("Explore"). Run `setup.js` if present, load the
    presenter helpers, and wait for the starting state to render. Reserve `scenario.js` for step 3 below, after
    `video-start`. When cleanup couldn't restore data changed during exploration or an earlier attempt, record the
    state the app shows and say so in the report.
