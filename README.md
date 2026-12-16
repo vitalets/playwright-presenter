@@ -246,7 +246,14 @@ The full API and options are in the library reference:
 
 ## Feedback
 
-If a video comes out wrong, ask your agent to investigate what went wrong, then [open an issue](https://github.com/vitalets/playwright-presenter/issues) and attach its findings together with the video.
+If a video comes out wrong, ask your agent to investigate what went wrong, then [open an issue](https://github.com/vitalets/playwright-presenter/issues) and attach its findings together with the video. For example:
+
+```text
+The video doesn't look right. 
+Investigate why and write a short report for the playwright-presenter maintainers.
+
+<describe what's wrong>
+```
 
 Ideas, questions and success stories are welcome too 😊
 
