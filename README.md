@@ -57,35 +57,22 @@ This project is built on top of Playwright overlays, and adds the following:
 
 ### 1. Install the `playwright-presenter` skill
 
-**Any agent** (via [skills.sh](https://www.skills.sh/)):
+Just ask your agent:
 
-Global installation (available in any project, recommended):
-
-```bash
-npx skills add --global vitalets/playwright-presenter
+```text
+Install the playwright-presenter skill from https://github.com/vitalets/playwright-presenter
 ```
 
-Current project only:
+We recommend installing it globally so it’s available in any project.
+
+Or use [skills.sh](https://www.skills.sh/):
 
 ```bash
 npx skills add vitalets/playwright-presenter
 ```
 
-**Claude Code** (as a plugin):
-
-```text
-/plugin marketplace add vitalets/playwright-presenter
-/plugin install playwright-presenter@playwright-presenter
-```
-
-**Codex** (built-in skill installer):
-
-```text
-$skill-installer install https://github.com/vitalets/playwright-presenter/tree/main/skills/playwright-presenter
-```
-
-Requires [Playwright CLI](https://playwright.dev/agent-cli/introduction) **1.59+**.
-If it's missing, the skill will suggest installing it.
+The skill requires [Playwright CLI](https://playwright.dev/agent-cli/introduction) **1.59+**.
+If it's missing, the agent will suggest installing it on the first run.
 
 ### 2. Ask your agent to make a video
 
