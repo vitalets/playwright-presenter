@@ -1,10 +1,19 @@
 /** Highlights: a drag selection over the area of the elements, scrolling along when needed, then a caption. */
 
 import type { Locator } from 'playwright-core';
-import { CAPTION_ROOM, holdTime, showCaption } from './caption.js';
+import { captionRoom, holdTime, measureCaption, showCaption } from './caption.js';
 import { cursorHtml } from './cursor.js';
 import type { PresenterPage } from './presenter-page.js';
-import { END_GAP, isPositionFixed, scrollAlong, scrollToArea } from './scrolling.js';
+import {
+  assertInView,
+  END_GAP,
+  isPositionFixed,
+  type Scroller,
+  scrollAlong,
+  scrollBounds,
+  scrollerOf,
+  scrollToArea,
+} from './scrolling.js';
 import type { Box, Palette } from './types.js';
 
 export type HighlightOptions = {
@@ -43,14 +52,14 @@ export function dragDuration(area: Box): number {
 export type DragContext = {
   /** The area to select, in viewport coordinates at the start of the drag. */
   area: Box;
-  /** `scrollY` at the start of the drag. */
+  /** Scroll position of the scroller at the start of the drag. */
   scroll0: number;
-  /** Largest possible `scrollY`. */
+  /** Largest possible scroll position. */
   maxScroll: number;
-  /** Viewport height. */
-  height: number;
-  /** Height of fixed or sticky headers at the top. */
-  inset: number;
+  /** Bottom edge of the scroller's visible content, in viewport coordinates. */
+  bottom: number;
+  /** Top edge of the scroller's visible content, below fixed or sticky headers. */
+  top: number;
 };
 
 export type DragState = {
@@ -59,22 +68,22 @@ export type DragState = {
   y: number;
   /** Top edge of the visible part of the selection, in viewport coordinates. */
   top: number;
-  /** `scrollY` of the page. */
+  /** Scroll position of the scroller. */
   scroll: number;
 };
 
 /**
- * Position at time t (0..1) of a drag selection: the pointer eases out to the bottom right corner, and the page
- * scrolls just enough to keep it END_GAP above the bottom of the screen. Content scrolled under the header hides the
+ * Position at time t (0..1) of a drag selection: the pointer eases out to the bottom right corner, and the scroller
+ * scrolls just enough to keep it END_GAP above the bottom of its visible content. Content scrolled under the top hides the
  * selection there. `scrollAlong` in `scrolling.ts` repeats the formula for `scroll`, because functions passed to
  * `page.evaluate` can't reference this module.
  */
-export function dragState(t: number, { area, scroll0, maxScroll, height, inset }: DragContext): DragState {
+export function dragState(t: number, { area, scroll0, maxScroll, bottom, top: visibleTop }: DragContext): DragState {
   const eased = 1 - (1 - t) ** 3;
   const yInPage = scroll0 + area.y + area.height * eased;
-  const scroll = Math.min(maxScroll, Math.max(scroll0, yInPage - height + END_GAP));
+  const scroll = Math.min(maxScroll, Math.max(scroll0, yInPage - bottom + END_GAP));
   const y = yInPage - scroll;
-  const top = Math.max(area.y - (scroll - scroll0), inset);
+  const top = Math.max(area.y - (scroll - scroll0), visibleTop);
   return { x: area.x + area.width * eased, y, top, scroll };
 }
 
@@ -167,31 +176,28 @@ async function boxesOf(visible: Locator, area: NonNullable<HighlightOptions['are
 
 /**
  * Moves the pointer to the top left corner of the area and drags a selection to its bottom right corner, with ease-out
- * timing. When the area ends below the screen, the page scrolls along as the pointer reaches the bottom, like a real
- * drag selection, unless the area is `positionFixed`: scrolling the window doesn't move it. The selection stays until
- * `fadeOutAfter` ms after the drag, then fades out. Returns the visible part of the selection, in viewport
- * coordinates.
+ * timing. When the area ends below the scroller's visible content, the scroller scrolls along as the pointer reaches
+ * the bottom, like a real drag selection. The selection stays until `fadeOutAfter` ms after the drag, then fades out.
+ * Returns the visible part of the selection, in viewport coordinates.
  */
 async function dragSelect(
   presenterPage: PresenterPage,
+  scroller: Scroller,
   area: Box,
   fadeOutAfter: number,
   colors: Palette,
-  positionFixed: boolean,
 ): Promise<Box> {
-  const { cursor, options, page } = presenterPage;
+  const { cursor, options } = presenterPage;
   await cursor.moveTo(area.x, area.y);
   await presenterPage.wait(150);
-  const { height } = await presenterPage.viewport();
-  const inset = await presenterPage.topInset();
-  const { scroll0, maxScroll } = await page.evaluate((positionFixed) => {
-    const scroll0 = window.scrollY;
-    return { scroll0, maxScroll: positionFixed ? scroll0 : document.documentElement.scrollHeight - innerHeight };
-  }, positionFixed);
+  const bounds = await scrollBounds(scroller, area);
+  const scroll0 = bounds.scrollY;
+  const maxScroll = Math.max(scroll0, bounds.maxScroll);
+  assertInView(area, bounds, 'highlight: the selection', maxScroll - scroll0, DRAG_GAP + 1);
   const ms = dragDuration(area);
-  const context = { area, scroll0, maxScroll, height, inset };
+  const context = { area, scroll0, maxScroll, bottom: bounds.bottom, top: bounds.top };
   // The overlay animation is precomputed from dragState (overlays are fixed on screen and can't follow the page),
-  // while the page scrolls with the same formula in its own animation loop, started at the same moment.
+  // while the scroller scrolls with the same formula in its own animation loop, started at the same moment.
   const steps = Array.from({ length: 61 }, (_, i) => [i / 60, dragState(i / 60, context)] as [number, DragState]);
   const end = dragState(1, context);
   const fadeDelay = ms + Math.max(0, fadeOutAfter - options.fadeMs);
@@ -200,7 +206,7 @@ async function dragSelect(
   );
   const scrolling =
     end.scroll > scroll0
-      ? scrollAlong(presenterPage, { scroll0, maxScroll, ms, area, height })
+      ? scrollAlong(scroller, { scroll0, maxScroll, ms, area, bottom: bounds.bottom })
       : presenterPage.wait(ms);
   const overlay = await drag;
   await cursor.hide();
@@ -212,20 +218,21 @@ async function dragSelect(
 }
 
 /**
- * Scrolls the boxes into view (unless they're `positionFixed`, see `scrollToArea`), drag-selects their area and shows
- * the caption, if any. Returns how long the caption stays on screen; it doesn't wait for that.
+ * Scrolls the boxes into view within their scroller (see `Scroller`), drag-selects their area and shows the caption,
+ * if any. Returns how long the caption stays on screen; it doesn't wait for that.
  */
 async function selectBoxes(
   presenterPage: PresenterPage,
+  scroller: Scroller,
   selection: Box,
   caption: string | undefined,
   colors: Palette,
-  positionFixed: boolean,
 ) {
-  const area = await scrollToArea(presenterPage, selection, caption ? CAPTION_ROOM : 0, positionFixed);
+  const measured = caption === undefined ? undefined : await measureCaption(presenterPage, caption);
+  const area = await scrollToArea(presenterPage, scroller, selection, captionRoom(measured?.size));
   const holdMs = holdTime(caption);
-  const selected = await dragSelect(presenterPage, area, holdMs, colors, positionFixed);
-  if (caption) await showCaption(presenterPage, caption, [selected], colors, holdMs, true);
+  const selected = await dragSelect(presenterPage, scroller, area, holdMs, colors);
+  if (caption) await showCaption(presenterPage, caption, [selected], colors, holdMs, true, measured);
   return holdMs;
 }
 
@@ -247,9 +254,14 @@ export async function highlight(
   const positionFixed = await isPositionFixed(visible);
   const selection = areaOf(boxes);
   const target = { method, caption, box: selection, fixed: positionFixed, cursorSize: options.cursorSize };
-  return await presenterPage.actions.measure(presenterPage.page, target, async () => {
-    const holdMs = await selectBoxes(presenterPage, selection, caption, colors, positionFixed);
-    await presenterPage.wait(holdMs + 500);
-    return `Highlighted ${boxes.length} element(s).`;
-  });
+  const scroller = await scrollerOf(visible);
+  try {
+    return await presenterPage.actions.measure(scroller, target, async () => {
+      const holdMs = await selectBoxes(presenterPage, scroller, selection, caption, colors);
+      await presenterPage.wait(holdMs + 500);
+      return `Highlighted ${boxes.length} element(s).`;
+    });
+  } finally {
+    await scroller.dispose().catch(() => {});
+  }
 }

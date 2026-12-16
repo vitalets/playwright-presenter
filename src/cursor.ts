@@ -1,7 +1,7 @@
 /** The hand pointer (`Cursor`), and the overlay HTML drawing it. */
 
 import type { Locator } from 'playwright-core';
-import { holdTime, showCaption } from './caption.js';
+import { CAPTION_ROOM, captionRoom, holdTime, measureCaption, showCaption } from './caption.js';
 import type { PresenterPage } from './presenter-page.js';
 import { scrollTo } from './scrolling.js';
 import type { Overlay, Point } from './types.js';
@@ -238,7 +238,8 @@ export class Cursor {
    */
   async #pointAt(visible: Locator, method: string, caption?: string): Promise<void> {
     const presenterPage = this.#presenterPage;
-    await scrollTo(presenterPage, visible, method);
+    const measured = caption ? await measureCaption(presenterPage, caption) : undefined;
+    await scrollTo(presenterPage, visible, method, measured ? captionRoom(measured.size) : CAPTION_ROOM);
     const box = await visible.boundingBox();
     if (!box) throw new Error(`${method}: ${visible.toString()} has no bounding box`);
     await this.moveTo(box.x + box.width / 2, box.y + box.height / 2);
@@ -247,7 +248,7 @@ export class Cursor {
     await presenterPage.wait(300);
     if (!caption) return;
     const holdMs = holdTime(caption);
-    await showCaption(presenterPage, caption, [box], presenterPage.options.highlight, holdMs);
+    await showCaption(presenterPage, caption, [box], presenterPage.options.highlight, holdMs, false, measured);
     await presenterPage.wait(holdMs);
   }
 }

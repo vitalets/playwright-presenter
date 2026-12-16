@@ -40,3 +40,22 @@ test('below-sticky-header: the selection and caption stay below the header', asy
   const png = await screenshotWithCaption(page, caption, (p) => p.highlight(page.locator('#target'), caption));
   expect(png).toMatchSnapshot('below-sticky-header.png');
 });
+
+test('in-sticky-header: highlights an element of the stuck header without scrolling', async ({ page, open }) => {
+  await open('sticky');
+  await page.evaluate(() => scrollTo(0, 800));
+  const caption = 'Settings';
+  const png = await screenshotWithCaption(page, caption, (p) => p.highlight(page.locator('header h1'), caption));
+  expect(png).toMatchSnapshot('in-sticky-header.png');
+});
+
+test('inner-scroller: scrolls the feed that holds the element, keeping it above the toolbar', async ({
+  page,
+  open,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open('inner-scroll');
+  const caption = 'Groceries';
+  const png = await screenshotWithCaption(page, caption, (p) => p.highlight(page.locator('#below'), caption));
+  expect(png).toMatchSnapshot('inner-scroller.png');
+});

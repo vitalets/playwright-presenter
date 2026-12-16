@@ -51,6 +51,12 @@ const scenarios: {
     caption: 'A caption too wide to fit anywhere around this large selection',
   },
   {
+    name: 'wraps-when-too-wide-for-the-screen',
+    target: { left: 16, top: 300, width: 358, height: 60 },
+    caption: 'A caption too long for one line on a phone',
+    viewport: { width: 390, height: 844 },
+  },
+  {
     name: 'not-under-sticky-header',
     target: { left: 100, top: 128, width: 200, height: 40 },
     caption: 'No room above, below the header',

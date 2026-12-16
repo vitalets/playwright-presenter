@@ -16,7 +16,7 @@ import { clickWithDialog, type Dialog, validateDialog } from './dialogs/index.js
 import { findPageHeading } from './find-page-heading.js';
 import { type HighlightOptions, highlight } from './highlight.js';
 import type { PresenterOptionsResolved } from './options.js';
-import { isPositionFixed } from './scrolling.js';
+import { isPositionFixed, scrollerOf } from './scrolling.js';
 import type { Overlay, Point, Size } from './types.js';
 import { disposeOverlay, plural } from './utils.js';
 
@@ -117,7 +117,13 @@ export class PresenterPage {
         () => [null, false] as const,
       );
       const { cursorSize } = this.options;
-      return await this.actions.measure(this.page, { method, caption, box, fixed, cursorSize }, () => action(visible));
+      const scroller = await scrollerOf(visible);
+      try {
+        return await this.actions.measure(scroller, { method, caption, box, fixed, cursorSize }, () => action(visible));
+      } finally {
+        // The action may have navigated away, which already disposed of the handle.
+        await scroller.dispose().catch(() => {});
+      }
     });
   }
 
