@@ -5,7 +5,7 @@
 [![npm version](https://img.shields.io/npm/v/playwright-presenter)](https://www.npmjs.com/package/playwright-presenter)
 [![license](https://img.shields.io/npm/l/playwright-presenter)](https://github.com/vitalets/playwright-presenter/blob/main/LICENSE)
 
-Agent skill and Playwright library for polished demo videos of web apps. Install a skill, open a project and ask for a video.
+Agent skill and Playwright library for polished demo videos of web apps. [Install a skill](#1-install-the-playwright-presenter-skill), open a project and ask for a video.
 
 **Example prompt:**
 
@@ -19,13 +19,13 @@ https://github.com/user-attachments/assets/cfea7c6f-f9d3-4eda-a91f-980ad171d616
 
 ## Use cases
 
-| Use case              | Example prompt                                              |
-| --------------------- | ----------------------------------------------------------- |
-| Pull request evidence | _record a video of the new dark mode toggle in this branch_ |
-| Bug reports           | _reproduce the bug from user feedback ..._                  |
-| Release notes         | _give a quick tour of the features added in v1.2_           |
-| Up-to-date demos      | _demo the new checkout flow after UX changes_               |
-| Video guides          | _record a step-by-step tutorial on placing an order_        |
+| Use case         | Example prompt                                          |
+| ---------------- | ------------------------------------------------------- |
+| Pull requests    | _record a video evidence of the feature in this branch_ |
+| Bug reports      | _reproduce the bug from user feedback: ..._             |
+| Release notes    | _give a quick tour of the features added in v1.2_       |
+| Up-to-date demos | _demo the new checkout flow after UX changes_           |
+| Video guides     | _record a step-by-step tutorial on placing an order_    |
 
 You can also provide the exact steps:
 
@@ -63,13 +63,13 @@ Just ask your agent:
 Install the playwright-presenter skill from https://github.com/vitalets/playwright-presenter
 ```
 
-We recommend installing it globally so it’s available in any project.
-
 Or use [skills.sh](https://www.skills.sh/):
 
 ```bash
 npx skills add vitalets/playwright-presenter
 ```
+
+We recommend installing globally, so it’s available in any project.
 
 The skill requires [Playwright CLI](https://playwright.dev/agent-cli/introduction) **1.59+**.
 If it's missing, the agent will suggest installing it on the first run.
