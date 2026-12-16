@@ -10,7 +10,7 @@ Agent skill and Playwright library for polished demo videos of web apps. Install
 **Example prompt:**
 
 ```text
-/playwright-presenter make a video of a pizza ordering flow in my app.
+/playwright-presenter make a video of a pizza ordering flow in my app
 ```
 
 **Check the generated video:**
@@ -25,7 +25,7 @@ https://github.com/user-attachments/assets/cfea7c6f-f9d3-4eda-a91f-980ad171d616
 | Bug reports           | _reproduce the bug from user feedback ..._                  |
 | Release notes         | _give a quick tour of the features added in v1.2_           |
 | Up-to-date demos      | _demo the new checkout flow after UX changes_               |
-| Video tutorials       | _record a step-by-step tutorial on placing an order_        |
+| Video guides          | _record a step-by-step tutorial on placing an order_        |
 
 You can also provide the exact steps:
 
