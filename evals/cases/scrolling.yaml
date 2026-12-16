@@ -23,7 +23,7 @@
 - description: scrolling (mobile)
   vars:
     videoWidth: 390
-    videoHeight: 844
+    videoHeight: 694
     prompt: |-
       /playwright-presenter
       - Record on mobile.

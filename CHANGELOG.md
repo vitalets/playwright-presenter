@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+- Skill: change the mobile viewport preset from 390×844 to 390×694 (9:16), the ratio of Reels and Shorts, so mobile
+  videos play without bars or cropping. 9:19.5 stays a standard mobile ratio for pages that need the height.
+
 ## [0.1.4] - 2026-12-15
 
 - Add `scenario()`: runs a scenario as numbered steps and reports the steps that passed or the one that failed.
