@@ -246,7 +246,7 @@ The full API and options are in the library reference:
 
 ## Feedback
 
-If a video comes out wrong, feel free to [open an issue](https://github.com/vitalets/playwright-presenter/issues) and attach the video and other artifacts.
+If a video comes out wrong, ask your agent to investigate what went wrong, then [open an issue](https://github.com/vitalets/playwright-presenter/issues) and attach its findings together with the video.
 
 Ideas, questions and success stories are welcome too 😊
 
