@@ -259,8 +259,9 @@ The full API and options are in the library reference:
 
 ## Feedback
 
-If you run into a problem or have an idea, feel free to
-[open an issue](https://github.com/vitalets/playwright-presenter/issues).
+If a video comes out wrong, feel free to [open an issue](https://github.com/vitalets/playwright-presenter/issues) and attach the video and other artifacts.
+
+Ideas, questions and success stories are welcome too 😊
 
 ## License
 
