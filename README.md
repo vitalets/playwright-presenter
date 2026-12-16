@@ -5,15 +5,13 @@
 [![npm version](https://img.shields.io/npm/v/playwright-presenter)](https://www.npmjs.com/package/playwright-presenter)
 [![license](https://img.shields.io/npm/l/playwright-presenter)](https://github.com/vitalets/playwright-presenter/blob/main/LICENSE)
 
-Agent skill and Playwright library for polished demo videos of web apps. Install a skill, open any project and ask for a video.
+Agent skill and Playwright library for polished demo videos of web apps. Install a skill, open a project and ask for a video.
 
 **Example prompt:**
 
 ```text
-Use playwright-presenter to make a video of ordering a pizza.
+/playwright-presenter make a video of a pizza ordering flow in my app.
 ```
-
-<sub>Run in a pizza-shop project.</sub>
 
 **Check the generated video:**
 
@@ -21,43 +19,45 @@ https://github.com/user-attachments/assets/cfea7c6f-f9d3-4eda-a91f-980ad171d616
 
 ## Use cases
 
-| Use case              | Example prompt                                    |
-| --------------------- | ------------------------------------------------- |
-| Pull request evidence | _record a video of the new dark mode toggle_      |
-| Bug reports           | _reproduce the bug from this user feedback ..._   |
-| Release notes         | _give a quick tour of the features added in v1.2_ |
-| Up-to-date demos      | _demo the new checkout flow after UX changes_     |
-| Video tutorials       | _record a tutorial on placing an order_           |
+| Use case              | Example prompt                                              |
+| --------------------- | ----------------------------------------------------------- |
+| Pull request evidence | _record a video of the new dark mode toggle in this branch_ |
+| Bug reports           | _reproduce the bug from user feedback ..._                  |
+| Release notes         | _give a quick tour of the features added in v1.2_           |
+| Up-to-date demos      | _demo the new checkout flow after UX changes_               |
+| Video tutorials       | _record a step-by-step tutorial on placing an order_        |
 
-You can also provide the exact scenario steps:
+You can also provide the exact steps:
 
 ```text
 Use playwright-presenter to make a video of ordering a pizza:
 
-1. Open the pizza menu and add the caption "Pizza menu".
+1. Open the pizza menu. Caption "Pizza Planet".
 2. Highlight the available pizza cards.
 3. Select the first pizza.
 4. Increase the quantity to 2.
 5. Add the pizzas to the cart.
 ```
 
-## What Presenter adds
+## Comparison with native Playwright recording
 
-- Context-aware captions and highlights
-- Smooth pointer movement and click ripples
-- Auto-scrolling
+Playwright has built-in [screencast API](https://playwright.dev/docs/release-notes#-screencast), that provides overlays and annotations. But I found the resulting videos still looked quite technical.
+
+This project is built on top of Playwright overlays, and adds the following:
+
+- Automatic highlights and context-aware captions
+- Viewpot selection to minimize scrolling
+- Smooth animations and pauses
+- Natural pointer movement and click ripples
 - Character-by-character typing
-- Handling of file uploads and dialogs
-- Automatic video trimming (skill)
-- Multi-tab scenarios (skill)
+- Handling of alert dialogs and file uploads
+- Multi-page scenarios as a single video
 
 ## How to use
 
-Install a skill globally, open any project and ask for a video.
+### 1. Install the `playwright-presenter` skill
 
-### Install the `playwright-presenter` skill
-
-Global installation:
+Global installation (recommended, will be available in any project):
 
 ```bash
 npx skills add --global vitalets/playwright-presenter
@@ -69,9 +69,10 @@ Project-level installation:
 npx skills add vitalets/playwright-presenter
 ```
 
-Requires [Playwright CLI](https://playwright.dev/agent-cli/introduction) **1.59+**. If it's missing, the skill will suggest installing it.
+Requires [Playwright CLI](https://playwright.dev/agent-cli/introduction) **1.59+**.
+If it's missing, the skill will suggest installing it.
 
-### Ask your agent to make a video
+### 2. Ask your agent to make a video
 
 Mention the `playwright-presenter` skill and describe what to present:
 
@@ -89,23 +90,24 @@ Or invoke the skill explicitly using your agent's syntax:
 1. **Collect context:** Review the user prompt, source code, and diff.
 2. **Plan:** Write the steps in `plan.md`.
 3. **Explore:** Run the app and try the steps from `plan.md`, writing the script in `scenario.js`.
-4. **Record video:** Replay the script in the browser with recording enabled and save it as `video.webm`.
+4. **Record video:** Replay the script in the browser with recording enabled, save `video.webm`.
 5. **Post-process:** Use FFmpeg to cut idle time and export the final video as `video.mp4`.
 
 ### Skill inputs
 
-Describe a feature, user flow, or bug. The other inputs are optional.
+The only required input is what to present: describe a feature, bug, or step-by-step flow.
+The other inputs are optional.
 
-| Input                      | Default                                                                                           |
-| -------------------------- | ------------------------------------------------------------------------------------------------- |
-| What to show               | -                                                                                                 |
-| App URL                    | Discovered from the project sources                                                               |
-| How to sign in             | Discovered from the project tests                                                                 |
-| Output dir                 | `recordings/<date>/recording-<N>/`                                                                |
-| Video size                 | `desktop`, `tablet`, `mobile`, a width, a height, an aspect ratio (e.g. `16:9`), or an exact size |
-| Frame rate                 | 25 fps                                                                                            |
-| Video format (MP4 or WebM) | MP4                                                                                               |
-| Size limit (MB)            | -                                                                                                 |
+| Input                      | Default                                                    |
+| -------------------------- | ---------------------------------------------------------- |
+| What to show               | -                                                          |
+| App URL                    | Discovered from the project sources                        |
+| How to sign in             | Discovered from the project tests                          |
+| Output dir                 | `recordings/<date>/recording-<N>/`                         |
+| Video size                 | `desktop`, `tablet`, `mobile`, aspect ratio, or exact size |
+| Frame rate                 | 25 fps                                                     |
+| Video format (MP4 or WebM) | MP4                                                        |
+| Size limit (MB)            | -                                                          |
 
 You can also change other settings in the prompt, such as the cursor size, [pixel density](#high-density-videos),
 or the fade-out effect.
@@ -115,9 +117,9 @@ Example prompt with inputs:
 ```text
 Make a video of creating todo items:
 - app: http://localhost:3000
-- screen: 1920×1080
-- save to docs/videos
+- mobile viewport
 - max size 10 MB
+- save to docs/videos
 ```
 
 ### Output
@@ -126,8 +128,8 @@ Each run writes artifacts to its output directory:
 
 ```text
 recordings/2026-12-01/recording-1/
-├── plan.md       # the steps the video shows
-├── scenario.js   # the Playwright script that recorded the video
+├── plan.md       # the plain-text steps 
+├── scenario.js   # the Playwright script
 └── video.mp4     # the final video
 ```
 
@@ -173,23 +175,23 @@ playwright-presenter: make a video of ordering a pizza.
 - Scrollbars may appear in the video.
 - Video files are larger.
 
-### Approve before recording
+### Approving the scenario
 
-Ask the agent to stop and show you the steps before it records:
+You can ask an agent to stop and show you the plan for review before recording:
 
 ```text
 playwright-presenter: ...
-Show the plan for my approval.
+- show me the plan for approval.
 ```
 
-The agent stops and waits for your OK, then records. You choose when it stops:
+Choose when it stops:
 
 - **After planning** (the default): the agent reads the app's source and writes the steps to `plan.md` without opening the app. Use this to check the scenario quickly before any browser runs. Menu names and expected text are inferred from the source and can still change.
 - **After exploration**: say "approve after exploring". The agent first runs the steps on the live app without recording, then shows the checked `plan.md`. What you approve is what the video will show.
 
-### Attach video to GitHub
+### Attaching video to GitHub
 
-To play the video inline in a GitHub pull request, issue or comment, [upload it](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files) and put the link on its own line, with blank lines around it:
+To inline the video in a GitHub pull request, issue or comment, [upload it](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files) and put the link on its own line, with blank lines around it:
 
 ```markdown
 Video evidence:
