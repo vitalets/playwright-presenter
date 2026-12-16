@@ -152,6 +152,9 @@ exactly one. They throw when the matches are wrong:
   nothing matched at all.
 - `the locator must match exactly 1 visible element, it matches 2`: the locator is too broad for an action.
 
+Locators inside iframes (`page.frameLocator(...)`, `locator.contentFrame()`) work too: the helpers scroll the iframe and
+the page around it as needed.
+
 ## Options
 
 | Option         | Default                     | Description                                                                                                                                                      |

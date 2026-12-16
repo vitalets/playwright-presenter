@@ -8,7 +8,7 @@ aspect ratio and the smallest size, so the video has neither odd proportions nor
 
 | Class   | Preset (CSS px) | Widths    | Aspect ratios (width:height) |
 | ------- | --------------- | --------- | ---------------------------- |
-| Mobile  | 390×844         | below 600 | 9:19.5, 9:16, 2:3            |
+| Mobile  | 390×694         | below 600 | 9:16, 9:19.5, 2:3            |
 | Tablet  | 768×1024        | 600–1023  | 3:4, 1:1, 4:3                |
 | Desktop | 1280×720        | 1024 up   | 16:9, 16:10, 3:2, 4:3        |
 
@@ -58,6 +58,6 @@ What the caller gives is fixed: never change it. The rest is free, and the actio
   12%, so 1280×960 (4:3).
 - Width 960, actions need 700 px: 960×720 (4:3), lower than the starting 960×1280.
 - Width 960, actions need 1000 px: 1280 leaves 28% empty space, so 960×1000.
-- `mobile`, actions need 650 px: 390×694 (9:16).
+- `mobile`, actions need 650 px: 390×694 (9:16) stays. Needing 800 px: 390×846 (9:19.5).
 - `9:16`, no width: 390×694. Actions need 900 px: 506×900, still about 9:16.
 - Desktop, a target at 2400 px and the rest within 700 px: 1280×720, the target scrolls into view.

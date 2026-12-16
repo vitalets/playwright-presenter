@@ -1,4 +1,4 @@
-/** playwright-presenter 8ed8128 (MIT). */
+/** playwright-presenter 7e62a56 (MIT). */
 async (page) => {
 if (typeof page.screencast?.showOverlay !== 'function') {
   throw new Error('playwright-presenter requires page.screencast.showOverlay (Playwright 1.59 or newer). ' +
@@ -188,23 +188,79 @@ var __presenter = (() => {
     presenterPage.removeAfter(overlay, ms);
   }
 
+  // src/frames.ts
+  async function frameOf(target) {
+    const root = await ("first" in target ? target.first().evaluateHandle(() => document.documentElement) : target.evaluateHandle(() => document.documentElement));
+    try {
+      return await root.asElement()?.ownerFrame() ?? null;
+    } finally {
+      await root.dispose();
+    }
+  }
+  async function frameViewOf(frame) {
+    const parent = frame?.parentFrame();
+    if (!frame || !parent) return void 0;
+    const element = await frame.frameElement();
+    try {
+      const content = await element.evaluate((node) => {
+        const el = node;
+        const rect = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        const paddingTop = parseFloat(style.paddingTop);
+        return {
+          x: rect.left + el.clientLeft + parseFloat(style.paddingLeft),
+          y: rect.top + el.clientTop + paddingTop,
+          height: el.clientHeight - paddingTop - parseFloat(style.paddingBottom),
+          screenHeight: innerHeight
+        };
+      });
+      const outer = await frameViewOf(parent);
+      const x = content.x + (outer?.x ?? 0);
+      const y = content.y + (outer?.y ?? 0);
+      return {
+        x,
+        y,
+        top: Math.max(y, outer?.top ?? 0),
+        bottom: Math.min(y + content.height, outer?.bottom ?? content.screenHeight),
+        screenHeight: outer?.screenHeight ?? content.screenHeight
+      };
+    } finally {
+      await element.dispose();
+    }
+  }
+
   // src/scrolling.ts
   var END_GAP = 72;
   var SCROLL_MARGIN = 16;
   var POINTER_MARGIN = 48;
-  async function scrollerOf(locator) {
-    return await locator.first().evaluateHandle((el) => {
-      for (let a = el; a; a = a.parentElement) {
-        const style = getComputedStyle(a);
-        const root = a === document.documentElement || a === document.body;
-        if (a !== el && !root && /^(auto|scroll|overlay)$/.test(style.overflowY) && a.scrollHeight > a.clientHeight)
-          return a;
-        if (style.position === "fixed") return null;
-      }
-      return document.scrollingElement ?? document.documentElement;
-    });
+  async function scrollerOf(target) {
+    const handle = "first" in target ? await target.first().elementHandle() : target;
+    try {
+      return await handle.evaluateHandle((node) => {
+        const el = node;
+        for (let a = el; a; a = a.parentElement) {
+          const style = getComputedStyle(a);
+          const root = a === document.documentElement || a === document.body;
+          if (a !== el && !root && /^(auto|scroll|overlay)$/.test(style.overflowY) && a.scrollHeight > a.clientHeight)
+            return a;
+          if (style.position === "fixed") return null;
+        }
+        return document.scrollingElement ?? document.documentElement;
+      });
+    } finally {
+      if (handle !== target) await handle.dispose();
+    }
   }
   async function scrollBounds(scroller, target) {
+    const view = await frameViewOf(await frameOf(scroller));
+    const inFrame = view && target ? { ...target, x: target.x - view.x, y: target.y - view.y } : target;
+    const bounds = await scrollBoundsInFrame(scroller, inFrame);
+    if (!view) return bounds;
+    const top = Math.max(bounds.top + view.y, view.top);
+    const bottom = Math.min(bounds.bottom + view.y, view.bottom);
+    return { ...bounds, top, bottom, below: view.screenHeight - bottom };
+  }
+  async function scrollBoundsInFrame(scroller, target) {
     return await scroller.evaluate((el, target2) => {
       let top = 0;
       let bottom = innerHeight;
@@ -292,8 +348,10 @@ var __presenter = (() => {
   async function scrollTo(presenterPage, locator, method, captionRoom2 = CAPTION_ROOM) {
     const scroller = await scrollerOf(locator);
     try {
-      const box = await locator.boundingBox();
-      if (!box) throw new Error(`${method}: ${locator.toString()} has no bounding box`);
+      const found = await locator.boundingBox();
+      if (!found) throw new Error(`${method}: ${locator.toString()} has no bounding box`);
+      const deltaFor = (b, bounds2) => scrollDeltaForBox(b, bounds2, captionRoom2);
+      const box = await scrollToFrame(presenterPage, await frameOf(scroller), found, deltaFor);
       const bounds = await scrollBounds(scroller, box);
       const delta = scrollDeltaForBox(box, bounds, captionRoom2);
       if (delta && bounds.maxScroll > 0) await smoothScrollBy(presenterPage, scroller, delta);
@@ -305,11 +363,37 @@ var __presenter = (() => {
     }
   }
   async function scrollToArea(presenterPage, scroller, area, captionRoom2) {
-    const bounds = await scrollBounds(scroller, area);
-    const delta = scrollDeltaForArea(area, bounds, captionRoom2);
-    if (!delta || bounds.maxScroll <= 0) return area;
+    const deltaFor = (a, bounds2) => scrollDeltaForArea(a, bounds2, captionRoom2);
+    const shown = await scrollToFrame(presenterPage, await frameOf(scroller), area, deltaFor);
+    const bounds = await scrollBounds(scroller, shown);
+    const delta = deltaFor(shown, bounds);
+    if (!delta || bounds.maxScroll <= 0) return shown;
     const scrolled = await smoothScrollBy(presenterPage, scroller, delta);
-    return { ...area, y: area.y - scrolled };
+    return { ...shown, y: shown.y - scrolled };
+  }
+  async function scrollToFrame(presenterPage, frame, box, deltaFor) {
+    const parent = frame?.parentFrame();
+    if (!frame || !parent) return box;
+    const element = await frame.frameElement();
+    try {
+      const before = await element.boundingBox();
+      if (!before) return box;
+      const clamped = { ...box, y: Math.max(before.y, Math.min(box.y, before.y + before.height - box.height)) };
+      const inParent = await scrollToFrame(presenterPage, parent, clamped, deltaFor);
+      const scroller = await scrollerOf(element);
+      try {
+        const bounds = await scrollBounds(scroller, inParent);
+        const delta = deltaFor(inParent, bounds);
+        if (delta && bounds.maxScroll > 0) await smoothScrollBy(presenterPage, scroller, delta);
+      } finally {
+        await scroller.dispose().catch(() => {
+        });
+      }
+      const after = await element.boundingBox();
+      return after ? { ...box, x: box.x + after.x - before.x, y: box.y + after.y - before.y } : box;
+    } finally {
+      await element.dispose();
+    }
   }
 
   // src/actions-log.ts
@@ -1078,7 +1162,8 @@ var __presenter = (() => {
     return `<style>@keyframes ${id}-rect { ${frames((st) => `top:${st.top}px; width:${st.x - area.x}px; height:${Math.max(0, st.y - st.top)}px;`)} }@keyframes ${id}-hand { ${frames((st) => `transform:translate(${st.x - end.x}px, ${st.y - end.y}px);`)} }@keyframes ${id}-out { to { opacity: 0; } }</style><div style="position:absolute; left:${area.x}px; background:${palette.fill}; border-radius:4px; animation:${id}-rect ${ms}ms linear both, ${id}-out ${fadeMs}ms ${fadeDelay}ms both"></div>` + cursorHtml(end.x, end.y, cursorSize, `animation:${id}-hand ${ms}ms linear both;`);
   }
   async function elementArea(element, area) {
-    return await element.evaluate((el, area2) => {
+    const view = await frameViewOf(await frameOf(element));
+    const box = await element.evaluate((el, area2) => {
       const toBox = (r) => r.width > 0 && r.height > 0 ? { x: r.x, y: r.y, width: r.width, height: r.height } : null;
       const elementBox = toBox(el.getBoundingClientRect());
       const transparent = (color) => color === "transparent" || /^rgba\(.*,\s*0\)$/.test(color);
@@ -1104,6 +1189,7 @@ var __presenter = (() => {
       range.selectNodeContents(el);
       return toBox(range.getBoundingClientRect()) ?? elementBox;
     }, area);
+    return box && view ? { ...box, x: box.x + view.x, y: box.y + view.y } : box;
   }
   async function boxesOf(visible, area) {
     const elements = await visible.all();
