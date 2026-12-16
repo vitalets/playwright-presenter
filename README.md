@@ -126,7 +126,7 @@ The other inputs are optional.
 | App URL                    | Discovered from the project sources                        |
 | How to sign in             | Discovered from the project tests                          |
 | Output dir                 | `recordings/<date>/recording-<N>/`                         |
-| Video size                 | `desktop`, `tablet`, `mobile`, aspect ratio, or exact size |
+| Viewport                   | `desktop`, `tablet`, `mobile`, aspect ratio, or exact size |
 | Frame rate                 | 25 fps                                                     |
 | Video format (MP4 or WebM) | MP4                                                        |
 | Size limit (MB)            | -                                                          |
@@ -193,13 +193,13 @@ playwright-presenter: make a video of ordering a pizza.
 
 **Notes:**
 
-- Recording at 2× density opens a real browser window.
+- Recording at high density opens a real browser.
 - Scrollbars may appear in the video.
 - Video files are larger.
 
-### Approving the scenario
+### Review the scenario before recording
 
-You can ask an agent to stop and show you the plan for review before recording:
+You can ask an agent to show the plan before recording:
 
 ```text
 playwright-presenter: ...
@@ -208,8 +208,8 @@ playwright-presenter: ...
 
 Choose when it stops:
 
-- **After planning** (the default): the agent reads the app's source and writes the steps to `plan.md` without opening the app. Use this to check the scenario quickly before any browser runs. Menu names and expected text are inferred from the source and can still change.
-- **After exploration**: say "approve after exploring". The agent first runs the steps on the live app without recording, then shows the checked `plan.md`. What you approve is what the video will show.
+- **After planning** (the default): the agent reads the app's source and writes the steps to `plan.md` without opening the app. Use this to check the scenario quickly before any browser runs.
+- **After exploration**: say "approve after exploring". The agent first runs the steps on the live app without recording, then shows the checked `plan.md`.
 
 ### Attaching video to GitHub
 
@@ -225,7 +225,7 @@ Other text...
 
 ## Library
 
-You can use the `playwright-presenter` library to get presentation APIs independently of AI agents and retain control over your Playwright scripts.
+Use the `playwright-presenter` library to access the presentation APIs programmatically in your Playwright scripts.
 
 ### Install
 
@@ -241,8 +241,6 @@ Requires Playwright 1.59+.
 import { test } from '@playwright/test';
 import { Presenter } from 'playwright-presenter';
 
-test.use({ video: 'on' });
-
 test('add a todo', async ({ page, context }) => {
   const presenter = new Presenter(context);
   await page.goto('/');
@@ -253,7 +251,20 @@ test('add a todo', async ({ page, context }) => {
 });
 ```
 
-The presenter shows visuals only on pages that record a video, so the same spec also runs quickly as a normal test.
+To record a video, set `use.video` to `'on'` in `playwright.config.ts`.
+
+```ts
+import { defineConfig } from '@playwright/test';
+
+export default defineConfig({
+  use: {
+    video: 'on',
+  },
+  // ...
+});
+```
+
+Run the spec with `npx playwright test`. With `video: 'off'` (the default), the same spec runs quickly because the presenter only shows visuals while recording.
 
 ### Documentation
 
