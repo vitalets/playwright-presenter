@@ -85,7 +85,7 @@ If it's missing, the agent will suggest installing it on the first run.
 **Update the skill regularly** to get new features:
 
 ```text
-Update the playwright-presenter skill to the latest version and summarize what's new.
+Update the playwright-presenter skill from https://github.com/vitalets/playwright-presenter and summarize what's new.
 ```
 
 ### 2. Ask your agent to make a video
