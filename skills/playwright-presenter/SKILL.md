@@ -3,7 +3,7 @@
 name: playwright-presenter
 description: Records a video presentation of a web app feature or user flow with the Playwright CLI (or Playwright MCP), in the real browser, with a hand pointer, drag-selection highlights with captions and click ripples that show what happens and prove it works. Use when asked to record, demo, present or verify a feature on video, to reproduce a reported bug, or to highlight, point at or caption elements in a Playwright recording.
 metadata:
-  version: "2026-12-16"
+  version: "2026-12-18"
 ---
 
 # Playwright presenter
@@ -35,6 +35,14 @@ the report (step 6, "Report").
 6. **Report** to the caller.
 
 Throughout, leave the app's data as you found it (see "Cleanup").
+
+### Rehearse consecutive scrolls
+
+Before recording, rehearse at the final viewport size, including a fixed size. Use `getActions()` to find
+consecutive small incidental scrolls in the same direction. If the targets stay in place and fit together in
+the same scroller with room for the cursor and captions, add one smooth scroll to the group's final position
+before the first affected action. Let it settle. Rehearse again from the initial state and verify that the
+targets and overlays are visible, the checks pass, and the affected actions report zero scroll.
 
 ## Inputs
 
