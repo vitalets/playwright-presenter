@@ -182,13 +182,13 @@ function flyToCart(source: HTMLImageElement) {
   const lift = Math.min(120, Math.abs(dy) / 2 + 40);
   const animation = fly.animate(
     [
-      { transform: 'translate(0, 0) scale(1) rotate(0deg)', opacity: 1 },
+      { transform: 'translate(0, 0) scale(1)', opacity: 1 },
       {
-        transform: `translate(${dx * 0.45}px, ${dy * 0.45 - lift}px) scale(0.55) rotate(180deg)`,
+        transform: `translate(${dx * 0.45}px, ${dy * 0.45 - lift}px) scale(0.55)`,
         opacity: 1,
         offset: 0.45,
       },
-      { transform: `translate(${dx}px, ${dy}px) scale(${scale}) rotate(360deg)`, opacity: 0.4 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, opacity: 0.4 },
     ],
     { duration: 750, easing: 'cubic-bezier(0.45, 0, 0.55, 1)' },
   );

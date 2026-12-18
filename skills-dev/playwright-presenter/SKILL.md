@@ -34,6 +34,14 @@ the report (step 6, "Report").
 
 Throughout, leave the app's data as you found it (see "Cleanup").
 
+### Rehearse consecutive scrolls
+
+Before recording, rehearse at the final viewport size, including a fixed size. Use `getActions()` to find
+consecutive small incidental scrolls in the same direction. If the targets stay in place and fit together in
+the same scroller with room for the cursor and captions, add one smooth scroll to the group's final position
+before the first affected action. Let it settle. Rehearse again from the initial state and verify that the
+targets and overlays are visible, the checks pass, and the affected actions report zero scroll.
+
 ## Inputs
 
 The caller may pass any of these explicitly; infer the rest. Explicit inputs always win.

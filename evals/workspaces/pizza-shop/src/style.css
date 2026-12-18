@@ -279,11 +279,6 @@ h1 {
   width: 160px;
   height: 160px;
   filter: drop-shadow(0 8px 12px var(--pizza-shadow));
-  transition: transform 0.4s;
-}
-
-.pizza:hover .pizza-image img {
-  transform: rotate(20deg);
 }
 
 .pizza-body {

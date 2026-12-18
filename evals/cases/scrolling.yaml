@@ -1,4 +1,4 @@
-# Long selections that need scrolling and a near-edge click that fits with a taller viewport.
+# Long selections, viewport sizing and consecutive actions near the bottom of the viewport.
 - description: scrolling (desktop)
   vars:
     videoWidth: 1280
@@ -45,6 +45,33 @@
       Follow these recording steps exactly:
       - Mark as completed the last todo
       - Highlight the completed todo
+  assert:
+    - type: javascript
+      metric: setup populated the list and the scenario passed
+      value: file://evals/helpers/assertions/files.ts
+      config:
+        files:
+          - path: recordings/*/*/setup.js
+          - path: <storage>/requests.log
+            contains: [POST /api/todos 201]
+          - path: recordings/*/*/plan.md
+            contains: [✅]
+            notContains: [❌]
+
+- description: combine multiple small scrolls
+  vars:
+    # At this fixed size the checkbox click scrolls 95 px and the count highlight another 83 px.
+    # Review the video for one scroll before the click and a steady viewport through the highlight.
+    videoWidth: 1280
+    videoHeight: 720
+    prompt: |-
+      /playwright-presenter
+      - Record at 1280x720.
+      - Seed 10 todos via the API. Name format: Todo <N>.
+
+      Follow these recording steps exactly:
+      - Mark the last todo as completed and verify it is checked.
+      - Highlight the todo count in the footer.
   assert:
     - type: javascript
       metric: setup populated the list and the scenario passed
