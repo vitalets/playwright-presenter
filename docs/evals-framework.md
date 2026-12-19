@@ -120,7 +120,7 @@ What stays open (no issue filed for any of it; drafts are in the session notes):
 - the README's `import { registerGrader } from 'skillgrade'` fails: `main` is the CLI file, exports nothing, and runs
   the CLI on import;
 - deterministic grader scripts, rubrics and a generated `Dockerfile` are copied into the agent's workspace;
-- no Copilot agent; the Codex agent passes `--full-auto`, removed from `codex exec` in openai/codex#36054 (2026-07-30),
+- no built-in Copilot agent (its `acp` agent runs `copilot --acp`); the Codex agent passes `--full-auto`, removed from `codex exec` in openai/codex#36054 (2026-07-30),
   so it fails on current Codex; the `command` agent returns stdout only, no tool calls; token counts are
   `length / 4` estimates;
 - scoring is a weighted average: a trial shows `PASS` at reward >= 0.5, `--ci` compares the mean with `threshold`
@@ -135,9 +135,15 @@ with promptfoo.
 
 ## Runner for an own framework
 
-promptfoo uses no test runner (a hand-written loop over `async.forEachOfLimit`); skillgrade neither. Shape tried in
-both candidates: one test per case generated from data, the agent run once per case, one subtest per assertion. Probed
-on Node 24.18 and Vitest 5.1.2 with the same three cases: passes, agent crashes, agent hangs.
+Decision, 2026-12-19: no test runner. promptfoo and skillgrade don't use one either (promptfoo has a hand-written
+loop over `async.forEachOfLimit`). Evals are few, slow, paid runs whose work happens in a child process (the agent), so
+one Node process with a concurrency-limited pool runs them in parallel; worker isolation buys nothing. What a runner
+offers is small to own: a name filter (where zero matches can be an error), an `AbortSignal` per case for timeouts,
+`finally` for cleanup, the exit code, repeats with our own statistics. Runners also impose a test → subtest result model
+keyed by source position, while evals need case × agent × trial with assertion results as data. `node:test` is used only
+to test the framework itself.
+
+The probe behind the decision, on Node 24.18 and Vitest 5.1.2 with three cases (passes, agent crashes, agent hangs):
 
 |                                                  | `node:test` CLI                                                                        | `node:test` `run()` API                             | Vitest 5                                                              |
 | ------------------------------------------------ | -------------------------------------------------------------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------- |
@@ -154,18 +160,76 @@ on Node 24.18 and Vitest 5.1.2 with the same three cases: passes, agent crashes,
 | Fixtures                                         | none                                                                                   | none                                                | `test.extend`                                                         |
 | Install                                          | 0                                                                                      | 0                                                   | 39 MB, 35 packages                                                    |
 
-Neither gives YAML loading, validation before the run, "zero matches is an error", the workspace copy, agent adapters
-or a results dir; the framework owns those either way. Leaning: `node:test` through the CLI entry, all runner usage in
-one module, and a switch to Vitest when `retry`, repeats with statistics or the HTML report with video attachments are
-wanted (where vitest-evals and agent-eval landed). Playwright Test would give the HTML report, `--repeat-each` and
-`--retries` for free but is a heavy dependency for other skill authors.
+Retries are deliberately left out: in evals a flaky case is a finding, measured with repeats (pass@k: at least one of
+k trials passes; pass^k: all k pass, the measure of reliability), not hidden by a retry.
+
+## Sandbox
+
+Decision, 2026-12-19: a `sandbox` option with one value, `temp-dir`, the default. Each case gets a temp root with a
+`workspace/` copy and a private agent `home/`; the agent runs on the host. Docker, the default in benchmark harnesses
+(Harbor, agent-eval, skillgrade), doesn't fit skill evals here: an image per workspace with Node, `node_modules`,
+Playwright browsers and agent CLIs (GBs, minutes to build), agent sign-in passed into the container, no headed Chrome
+on macOS, and Docker (licensed Docker Desktop in larger companies) required from every consumer. What a temp dir
+doesn't stop is the agent touching files outside its workspace; `srt` or a `docker` value can be added to the option
+later.
+
+## Agents
+
+Decision, 2026-12-19: subscriptions only, no API keys. Checked on this machine with each CLI's sign-in status command
+(no paid runs):
+
+| Agent               | Private home        | Signed in with a private home                                                                                                                    |
+| ------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Copilot 1.0.127     | `COPILOT_HOME`      | yes, `gh auth token` or `COPILOT_GITHUB_TOKEN` (used today)                                                                                      |
+| Codex 0.169.1       | `CODEX_HOME`        | an empty home is "Not logged in"; a symlink to `~/.codex/auth.json` is "Logged in using ChatGPT" (a copy would diverge on token refresh)         |
+| Claude Code 2.1.347 | `CLAUDE_CONFIG_DIR` | no: the claude.ai login is in the macOS Keychain under the default dir; needs `CLAUDE_CODE_OAUTH_TOKEN` from `claude setup-token` (subscription) |
+
+A private home is required for Claude Code, not only tidy: with the default one the agent loads the user's own skills,
+plugins, `CLAUDE.md` and hooks. `--bare` can't help, it skips the Keychain and needs an API key. Codex also has
+`--ephemeral` and `--ignore-user-config`. Skills are looked up in different dirs (`.agents/skills/` for Copilot and
+Codex, `.claude/skills/` for Claude Code), so the skill location is per agent. The CLIs are found on PATH, with an
+optional `bin` per agent; the framework depends on none of them.
+
+### ACP, checked and deferred
+
+[Agent Client Protocol](https://agentclientprotocol.com/) is JSON-RPC over stdio between a client (an editor, or here
+the eval runner) and an agent: `initialize`, `session/new` with a `cwd`, `session/prompt`, streamed `session/update`
+notifications (messages, tool calls, plans), and `session/request_permission` that the client answers. State on
+2026-12-19:
+
+- Copilot: native, `copilot --acp`.
+- Codex: `@agentclientprotocol/codex-acp` 2.16.1, 2.5 MB, depends on its own `@openai/codex` ^0.178 (not the installed
+  CLI), ChatGPT sign-in supported.
+- Claude Code: `@agentclientprotocol/claude-agent-acp` 0.118.1, 3.8 MB plus `@anthropic-ai/claude-agent-sdk`, which
+  ships its own Claude Code. Subscription sign-in through it has changed several times in 2026
+  ([claude-agent-acp#517](https://github.com/agentclientprotocol/claude-agent-acp/issues/517), open), so verify it.
+- skillgrade 0.5.0 has an `acp` agent (`--acp-command="copilot --acp"`), so the "no Copilot agent" above holds only for
+  its built-in agents.
+- `@agentclientprotocol/sdk` 2.15.0 is 5.5 MB with `zod` and `@modelcontextprotocol/server` as peers. The client side
+  needed here (four methods, one notification) is small enough to write without it.
+
+What it gives: one adapter instead of three; tool calls streamed in one shape; permission requests answered by the
+runner (no `--allow-all`-style flags per CLI); and elicitation, the route to cases with simulated user answers.
+What it doesn't: the private home and the skill dir stay per agent (env and paths of the launched command); tool call
+`kind`, `title` and `rawInput` are optional and agent-specific, so "skill loaded" or "started the app once" still need
+per-agent matching; token usage is not settled in the protocol; Codex and Claude run through adapter packages that
+pin their own agent versions, which differ from the CLIs users run.
+
+Decision, 2026-12-19: no ACP in v1. Each agent needs its own adapter anyway (private home, skill dir, workspace
+setup, sign-in), and the CLIs users run are the ones to test, not the versions pinned by `codex-acp` and
+`claude-agent-acp`. Instead, an own minimal adapter interface borrows ACP's shape for the three agents: prepare the home
+and skill dir, start a turn with a prompt (resuming the session for later turns), stream normalised events (message,
+tool call, usage, session id), stop on the abort signal. The adapters spawn the CLIs: `copilot -p --output-format json`,
+`codex exec --json`, `claude -p --output-format stream-json`. ACP returns as an optional adapter when simulated user
+answers (elicitation) are needed. A paid spike, one run per agent on one case, confirms which events carry tool calls
+and usage, and that subscription sign-in works with a private home.
 
 ## Design sketch
 
-- Node >= 22.18 (native TypeScript), one runtime dependency (`yaml`), no agent SDKs: adapters spawn the CLIs.
-- Config in code (`evals.config.ts`): skill path, cases glob, workspaces dir, agents (`copilot({ model })`,
-  `codex({ model })`), the assertion registry (name → function), defaults, declared `artifacts` globs, hooks
-  `beforeAll`, `beforeAgent` (after the copy, before the agent), `afterAgent` (before cleanup, also on errors).
+- Node >= 22.18 (native TypeScript), one runtime dependency (`yaml`), no agent SDKs or test runner.
+- Config in code (`evals.config.ts`): skill path, cases glob, workspaces dir, `sandbox` (`temp-dir`), agents (launch
+  command, env, home, skill dir, model), the assertion registry (name → function), defaults, declared `artifacts` globs,
+  hooks `beforeAll`, `beforeAgent` (after the copy, before the agent), `afterAgent` (before cleanup, also on errors).
 - Assertions: plain functions `(ctx, config)` that throw to fail, so any assertion library works. `ctx` has the final
   message, workspace dir, normalised `trace` (tool calls, tokens, duration), `changes()` against the post-setup baseline,
   case, agent and vars. An optional `validate(config)` runs at load time. Shipped through the same registry:
@@ -175,31 +239,27 @@ wanted (where vitest-evals and agent-eval landed). Playwright Test would give th
   that is a registered assertion name, its value the config.
 - Validation before any agent starts: unknown keys, duplicate names, unknown workspace, unregistered assertion name,
   `validate` errors, a filter matching zero cases. A `check` command runs only this step (pre-commit).
-- Per case: temp root with `workspace/` copy and `home/`; apply `files` and `patch`; copy the skill into the copy's
-  skills dir; baseline snapshot; `beforeAgent`; adapter spawns the CLI with JSONL output, private home and the abort
-  signal; trace normalised; assertions as subtests; `afterAgent`; artifacts collected; temp root removed unless `--keep`.
-- Adapters v1: `copilot -p --output-format json` with `COPILOT_HOME`; `codex exec --json` with `CODEX_HOME`. Later:
-  `claude -p --output-format stream-json` with `CLAUDE_CONFIG_DIR`. ACP not in v1: tool names and arguments are optional
-  in the protocol, token accounting is a draft, the SDK is 5.5 MB with a `zod` peer, Claude and Codex need separate
-  adapter packages; it is the route to simulated user answers (elicitation), so it returns as an optional adapter.
+- Per case: temp root with `workspace/` copy and `home/`; apply `files` and `patch`; copy the skill into the agent's
+  skills dir in the copy; baseline snapshot; `beforeAgent`; the agent's CLI spawned by its adapter with its private home and the
+  abort signal; trace normalised; assertions; `afterAgent`; artifacts collected; temp root removed unless `--keep`.
 - CLI: `run [--case <regex>] [--agent <name|all>] [--skill <dir>] [--no-skill] [--repeat <n>] [--concurrency <n>]
   [--prompt <text>] [--keep] [--reporter <name>]` and `check`. Default agent: flag, then `EVALS_AGENT`, then the first
   configured.
 - Results: `results/run-<N>/summary.json` and one folder per case with `result.json`, `output.md`, `transcript.jsonl`
   and the artifacts.
+- Out of scope for now: an own HTML UI centred on evals, with reruns from it. The results format should serve it.
 
-Phases: (0) a paid spike per agent to confirm which JSONL events carry tool calls and usage, and how Codex signs in with
-a private `CODEX_HOME`; (1) core against a fake script agent, no paid runs; (2) Copilot and Codex adapters; (3) port the
-3 assertions and 19 cases, compare one case on both stacks, remove `promptfoo` and `@openai/codex-sdk`; (4) optional:
-repeat statistics, HTML report, dev vs released vs no-skill comparison, `claude` and ACP adapters, LLM judge,
-extraction to a package.
+Phases: (0) the spike above, one paid run per agent; (1) core against a fake script agent, no paid runs; (2) the
+Copilot, Codex and Claude Code adapters; (3) port the 3 assertions and 19 cases, compare one case on both
+stacks, remove `promptfoo` and `@openai/codex-sdk`; (4) optional: repeat statistics, the HTML UI, dev vs released vs
+no-skill comparison, LLM judge, extraction to a package.
 
-Open decisions: runner; location (self-contained folder here, extracted later, vs own repo); YAML assertion syntax
-(`name` plus one assertion key vs `type` and `config`); assertion contract (throw vs `{ pass, reason }`); Codex auth
-with a private home (copy `auth.json`, require `CODEX_API_KEY`, or share `~/.codex`); tests for the framework itself.
+The framework is built inside this repo with playwright-presenter as its first consumer, and tested with `node:test`.
 
-Not addressed by any option: Chromium under `srt` on macOS, subagent runs, the agent restarting its own dev server, and
-cases that need user answers until an ACP adapter exists.
+Open decisions: location (self-contained folder here, extracted later, vs own repo); YAML assertion syntax (`name`
+plus one assertion key vs `type` and `config`); assertion contract (throw vs `{ pass, reason }`).
+
+Not addressed by any option: Chromium under `srt` on macOS, subagent runs, and the agent restarting its own dev server.
 
 ## Draft issues for skillgrade
 
