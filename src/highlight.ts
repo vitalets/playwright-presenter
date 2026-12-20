@@ -197,26 +197,29 @@ async function dragSelect(
   const scroll0 = bounds.scrollY;
   const maxScroll = Math.max(scroll0, bounds.maxScroll);
   assertInView(area, bounds, 'highlight: the selection', maxScroll - scroll0, DRAG_GAP + 1);
-  const ms = dragDuration(area);
+  const dragMs = dragDuration(area);
+  const ms = presenterPage.ms(dragMs);
   const context = { area, scroll0, maxScroll, bottom: bounds.bottom, top: bounds.top };
   // The overlay animation is precomputed from dragState (overlays are fixed on screen and can't follow the page),
   // while the scroller scrolls with the same formula in its own animation loop, started at the same moment.
   const steps = Array.from({ length: 61 }, (_, i) => [i / 60, dragState(i / 60, context)] as [number, DragState]);
   const end = dragState(1, context);
-  const fadeDelay = ms + Math.max(0, fadeOutAfter - options.fadeMs);
+  const fadeDelay = dragMs + Math.max(0, fadeOutAfter - options.fadeMs);
+  const id = presenterPage.nextId('drag');
+  const fadeMs = presenterPage.ms(options.fadeMs);
   const drag = presenterPage.show(
-    dragHtml(presenterPage.nextId('drag'), area, steps, ms, fadeDelay, options.fadeMs, colors, options.cursorSize),
+    dragHtml(id, area, steps, ms, presenterPage.ms(fadeDelay), fadeMs, colors, options.cursorSize),
   );
   const scrolling =
     end.scroll > scroll0
       ? scrollAlong(scroller, { scroll0, maxScroll, ms, area, bottom: bounds.bottom })
-      : presenterPage.wait(ms);
+      : presenterPage.wait(dragMs);
   const overlay = await drag;
   await cursor.hide();
   await scrolling;
   await cursor.drawAt(end.x, end.y);
   // The drag overlay also holds the pointer during the drag, which the static one above now replaces.
-  presenterPage.removeAfter(overlay, fadeDelay - ms + options.fadeMs + 50);
+  presenterPage.removeAfter(overlay, fadeDelay - dragMs + options.fadeMs + 50);
   return { x: area.x, y: end.top, width: area.width, height: end.y - end.top };
 }
 

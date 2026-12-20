@@ -10,7 +10,10 @@ import { disposeOverlay } from './utils.js';
 /** Fingertip of the hand in the SVG's 24×24 viewBox. */
 const FINGERTIP = [10, 2.5] as const;
 
-/** Time from the start of a click until the pressing hand is at its lowest, ms: the moment the ripple starts. */
+/**
+ * Time from the start of a click until the pressing hand is at its lowest, ms: the moment the ripple starts. This and
+ * the other durations here are at speed 1: pass them through `PresenterPage.ms`.
+ */
 export const PRESS_DOWN_MS = 200;
 
 /**
@@ -46,23 +49,31 @@ export function cursorHtml(x: number, y: number, size: number, animation = ''): 
 
 /**
  * The hand clicking at (x, y): it gently shrinks toward the fingertip and eases back, and when it's at its lowest
- * (`PRESS_DOWN_MS`), a ripple starts around the fingertip. `elapsedMs` continues a click that started that long ago,
- * e.g. when the pointer is redrawn over a dialog.
+ * (`PRESS_DOWN_MS`), a ripple starts around the fingertip. `ms` paces the durations (`PresenterPage.ms`). `elapsedMs`
+ * continues a click that started that long ago, e.g. when the pointer is redrawn over a dialog.
  */
-export function clickHtml(id: string, x: number, y: number, size: number, color: string, elapsedMs = 0): string {
+export function clickHtml(
+  id: string,
+  x: number,
+  y: number,
+  size: number,
+  color: string,
+  ms: (value: number) => number,
+  elapsedMs = 0,
+): string {
   const down = ((PRESS_DOWN_MS / PRESS_MS) * 100).toFixed(1);
   return (
     `<style>@keyframes ${id}-press { ${down}% { transform: scale(.9); } }</style>` +
-    cursorHtml(x, y, size, `animation: ${id}-press ${PRESS_MS}ms ease-in-out ${-elapsedMs}ms;`) +
-    rippleHtml(`${id}-ripple`, x, y, color, PRESS_DOWN_MS - elapsedMs)
+    cursorHtml(x, y, size, `animation: ${id}-press ${ms(PRESS_MS)}ms ease-in-out ${-elapsedMs}ms;`) +
+    rippleHtml(`${id}-ripple`, x, y, color, ms(RIPPLE_MS), ms(PRESS_DOWN_MS) - elapsedMs)
   );
 }
 
-/** A ripple growing and fading out around (x, y), after `delayMs` (if negative, partway through). */
-function rippleHtml(id: string, x: number, y: number, color: string, delayMs: number): string {
+/** A ripple growing and fading out around (x, y) over `durationMs`, after `delayMs` (if negative, partway through). */
+function rippleHtml(id: string, x: number, y: number, color: string, durationMs: number, delayMs: number): string {
   return (
     `<style>@keyframes ${id} { from { transform: scale(.2); opacity: .9; } to { transform: scale(1); opacity: 0; } }</style>` +
-    `<div style="position:absolute; left:${x - 28}px; top:${y - 28}px; width:56px; height:56px; border-radius:50%; background:${color}; opacity:0; animation:${id} ${RIPPLE_MS}ms ease-out ${delayMs}ms forwards"></div>`
+    `<div style="position:absolute; left:${x - 28}px; top:${y - 28}px; width:56px; height:56px; border-radius:50%; background:${color}; opacity:0; animation:${id} ${durationMs}ms ease-out ${delayMs}ms forwards"></div>`
   );
 }
 
@@ -133,13 +144,15 @@ export class Cursor {
     const presenterPage = this.#presenterPage;
     const { cursorSize } = presenterPage.options;
     const click = this.#click;
+    const ms = (value: number) => presenterPage.ms(value);
     const elapsed = click ? Date.now() - click.start : Number.POSITIVE_INFINITY;
-    if (!withClick || !click || elapsed >= PRESS_DOWN_MS + RIPPLE_MS) return cursorHtml(x, y, cursorSize);
+    if (!withClick || !click || elapsed >= ms(PRESS_DOWN_MS + RIPPLE_MS)) return cursorHtml(x, y, cursorSize);
     // Not `click`: an id of its own tells a continued click from a new press.
     const id = presenterPage.nextId('continued-click');
     const color = this.#rippleColor();
-    if (click.x === x && click.y === y) return clickHtml(id, x, y, cursorSize, color, elapsed);
-    return cursorHtml(x, y, cursorSize) + rippleHtml(`${id}-ripple`, click.x, click.y, color, PRESS_DOWN_MS - elapsed);
+    if (click.x === x && click.y === y) return clickHtml(id, x, y, cursorSize, color, ms, elapsed);
+    const ripple = rippleHtml(`${id}-ripple`, click.x, click.y, color, ms(RIPPLE_MS), ms(PRESS_DOWN_MS) - elapsed);
+    return cursorHtml(x, y, cursorSize) + ripple;
   }
 
   #rippleColor(): string {
@@ -153,7 +166,7 @@ export class Cursor {
     await this.show();
     const from = { x: this.#x, y: this.#y };
     const moving = await presenterPage.show(
-      moveHtml(presenterPage.nextId('move'), from, { x, y }, options.cursorSize, options.moveMs),
+      moveHtml(presenterPage.nextId('move'), from, { x, y }, options.cursorSize, presenterPage.ms(options.moveMs)),
     );
     await disposeOverlay(this.#overlay);
     this.#click = null;
@@ -202,7 +215,9 @@ export class Cursor {
     // The ripple is part of the pointer's overlay, so it starts in sync with the press; it's invisible once it ends.
     const previous = this.#overlay;
     this.#overlay = await presenterPage.show(
-      clickHtml(presenterPage.nextId('click'), this.#x, this.#y, options.cursorSize, this.#rippleColor()),
+      clickHtml(presenterPage.nextId('click'), this.#x, this.#y, options.cursorSize, this.#rippleColor(), (value) =>
+        presenterPage.ms(value),
+      ),
     );
     this.#click = { x: this.#x, y: this.#y, start: Date.now() };
     await disposeOverlay(previous);
@@ -222,7 +237,7 @@ export class Cursor {
   async fill(visible: Locator, text: string, caption?: string): Promise<string> {
     await this.click(visible, caption);
     await visible.fill('');
-    await visible.pressSequentially(text, { delay: 100 });
+    await visible.pressSequentially(text, { delay: this.#presenterPage.ms(100) });
     await this.#presenterPage.wait(900);
     return 'Filled.';
   }

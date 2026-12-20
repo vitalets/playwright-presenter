@@ -72,6 +72,11 @@ The caller may pass any of these explicitly; infer the rest. Explicit inputs alw
 - **Cursor size.** In px; `scenario.js` sets it before its steps:
   `async (page) => { page.presenter.setOptions({ cursorSize: 48 }); return page.presenter.scenario(…); }`.
   Default: 40, the presenter's default.
+- **Speed.** A multiplier for the pace of the whole video, e.g. `speed 2` (twice as fast); `scenario.js` sets it once,
+  before its steps, with `setOptions({ speed: 2 })`. Every step keeps that pace: never change `speed` or the
+  durations (`moveMs`, `fadeMs`) mid-scenario. When the caller gave none and the app's timing needs it (e.g. a toast
+  that disappears), you may pick another scenario-wide speed; when no speed fits, or the caller's doesn't, report
+  that the step can't be shown. Default: 1.
 - **Files.** Only the caller gives them, as absolute paths or where to take them (see "File uploads and dialogs").
   Default: none.
 
@@ -300,9 +305,15 @@ Once the target exists, let the helper bring it into view and highlight it.
   this step. A counter showing "2 active items" after a todo was checked off gets "One less after checking it off",
   not "2 active items"; a newly added todo "Buy milk" gets "New, not done yet", not "Buy milk". When the selection
   covers several items, give their count and state ("5 todos, 2 done"), not a list of their names.
-- **Caption the actions that move the scenario forward** with what the step does or why ("Mark the todo as done",
-  "Keep only active todos"). Don't caption routine actions, like focusing a field before typing, or an action
-  whose result you highlight right after with a caption that already explains it.
+- **Caption the actions that move the scenario forward when the caption tells viewers something the screen
+  doesn't**: why this step, why this control, or what it changes. Judge each action by that, not by its type:
+  - "Add to cart" on an Add to cart button repeats the label: leave it out, or say why ("Add a second pizza for the
+    group order").
+  - Typing a username and password in a sign-in form is self-explanatory: no caption.
+  - Filling one field of a long form can be the point of the step: say why that field ("Delivery date decides the
+    price").
+  - "Keep only active todos" on an "Active" filter says what the click changes.
+  - Skip a caption that the next highlight's caption already covers.
 - **Highlight what the caption names, as viewers see it.** A check and a highlight may use different locators:
   the check proves the point with whatever is easiest to find and read (e.g. the title of each item in a list),
   while the highlight shows the things the caption talks about as a whole (for "2 left to do", the todos, not

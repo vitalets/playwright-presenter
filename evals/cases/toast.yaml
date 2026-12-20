@@ -23,3 +23,31 @@
         files:
           - path: recordings/*/*/plan.md
             notContains: ❌
+
+- description: toast (speed 3)
+  vars:
+    prompt: |-
+      /playwright-presenter item removal undo, speed 3
+      setup: 
+      - create a todo
+      steps:
+      1. remove the todo
+      2. highlight the toast
+      3. undo the removal from the toast
+  assert:
+    - type: javascript
+      metric: server created and restored a to-do
+      value: file://evals/helpers/assertions/requests.ts
+      config:
+        contains:
+          - POST /api/todos 201
+          - POST /api/todos/restore 200
+    - type: javascript
+      metric: plan.md has no failed step and scenario.js sets speed 3
+      value: file://evals/helpers/assertions/files.ts
+      config:
+        files:
+          - path: recordings/*/*/plan.md
+            notContains: ❌
+          - path: recordings/*/*/scenario.js
+            contains: "speed: 3"

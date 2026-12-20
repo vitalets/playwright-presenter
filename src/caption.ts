@@ -219,7 +219,10 @@ export async function measureCaption(presenterPage: PresenterPage, caption: stri
   return { font, size };
 }
 
-/** Shows the caption, fading in and out within `ms`. Doesn't wait. Measures it unless `measured` is given. */
+/**
+ * Shows the caption, fading in and out within `ms` at speed 1 (paced by `PresenterPage.ms`). Doesn't wait. Measures
+ * it unless `measured` is given.
+ */
 export async function showCaption(
   presenterPage: PresenterPage,
   caption: string,
@@ -239,6 +242,7 @@ export async function showCaption(
   );
   const id = presenterPage.nextId('fade');
   const html = captionHtml(caption, spot, colors, font, `${id}-rise`);
-  const overlay = await presenterPage.show(fadedHtml(id, html, ms, presenterPage.options.fadeMs));
+  const fadeMs = presenterPage.ms(presenterPage.options.fadeMs);
+  const overlay = await presenterPage.show(fadedHtml(id, html, presenterPage.ms(ms), fadeMs));
   presenterPage.removeAfter(overlay, ms);
 }

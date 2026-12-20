@@ -181,11 +181,36 @@ export async function scrollAlong(
   );
 }
 
-/** Smoothly scrolls by `delta` and returns how far it actually scrolled. */
+/** Duration of a smooth scroll, ms at speed 1. */
+const SCROLL_MS = 700;
+/** Rest after a smooth scroll, so viewers settle before the next move, ms at speed 1. */
+const AFTER_SCROLL_MS = 200;
+
+/**
+ * Smoothly scrolls by `delta`, with ease-in-out timing paced by `speed`, and returns how far it actually scrolled. It
+ * animates the scroll itself rather than with `behavior: 'smooth'`, whose duration the browser picks.
+ */
 async function smoothScrollBy(presenterPage: PresenterPage, scroller: Scroller, delta: number): Promise<number> {
   const before = (await scrollBounds(scroller)).scrollY;
-  await scroller.evaluate((el, d) => el?.scrollBy({ top: d, behavior: 'smooth' }), delta);
-  await presenterPage.wait(900);
+  await scroller.evaluate(
+    (el, { delta, ms }) =>
+      new Promise<void>((resolve) => {
+        if (!el) return resolve();
+        const from = el.scrollTop;
+        const to = Math.min(Math.max(0, from + delta), el.scrollHeight - el.clientHeight);
+        const start = performance.now();
+        const frame = (now: number) => {
+          const t = ms > 0 ? Math.max(0, Math.min(1, (now - start) / ms)) : 1;
+          const eased = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+          el.scrollTo({ top: from + (to - from) * eased, behavior: 'instant' });
+          if (t < 1) requestAnimationFrame(frame);
+          else resolve();
+        };
+        requestAnimationFrame(frame);
+      }),
+    { delta, ms: presenterPage.ms(SCROLL_MS) },
+  );
+  await presenterPage.wait(AFTER_SCROLL_MS);
   return (await scrollBounds(scroller)).scrollY - before;
 }
 

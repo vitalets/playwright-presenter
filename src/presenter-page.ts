@@ -178,17 +178,23 @@ export class PresenterPage {
     return this.page.screencast.showOverlay(html);
   }
 
-  /** Removes the overlay after `ms`; `dispose()` removes it right away. */
-  removeAfter(overlay: Overlay, ms: number): void {
+  /** Removes the overlay after `value` ms at the current `speed` (see `ms`); `dispose()` removes it right away. */
+  removeAfter(overlay: Overlay, value: number): void {
     const timer = setTimeout(() => {
       this.#pending.delete(timer);
       void disposeOverlay(overlay);
-    }, ms);
+    }, this.ms(value));
     this.#pending.set(timer, overlay);
   }
 
-  wait(ms: number): Promise<void> {
-    return this.page.waitForTimeout(ms);
+  /** A presenter duration at the current `speed`: `value` is the duration at speed 1, ms. */
+  ms(value: number): number {
+    return value / this.options.speed;
+  }
+
+  /** Waits for a presenter duration at the current `speed` (see `ms`). The app's own timing isn't paced this way. */
+  wait(value: number): Promise<void> {
+    return this.page.waitForTimeout(this.ms(value));
   }
 
   viewport(): Promise<Size> {

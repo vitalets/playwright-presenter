@@ -14,6 +14,12 @@ export type PresenterOptions = {
   font?: string;
   /** Hand pointer size, px. Default 40. */
   cursorSize?: number;
+  /**
+   * Pace of the whole scenario: every presenter animation and pause (pointer moves, drags, scrolling, clicks, captions,
+   * drawn dialogs) takes `1 / speed` of its time, e.g. 2 is twice as fast, 0.5 twice as slow. The `*Ms` options are
+   * durations at speed 1. The app's own timers and Playwright's waits aren't affected. Default 1.
+   */
+  speed?: number;
   /** Pointer move duration, ms. Default 800. */
   moveMs?: number;
   /** Fade in/out duration, ms. Default 450. */
@@ -36,6 +42,7 @@ export type PresenterOptionsResolved = {
   ripple: string | undefined;
   font: string;
   cursorSize: number;
+  speed: number;
   moveMs: number;
   fadeMs: number;
   startPauseMs: number;
@@ -54,6 +61,7 @@ export const DEFAULTS: PresenterOptionsResolved = {
   ripple: undefined,
   font: DEFAULT_FONT,
   cursorSize: 40,
+  speed: 1,
   moveMs: 800,
   fadeMs: 450,
   startPauseMs: 1500,
@@ -62,6 +70,9 @@ export const DEFAULTS: PresenterOptionsResolved = {
 
 /** Applies `options` over `base`; undefined fields keep the base value. */
 export function resolveOptions(base: PresenterOptionsResolved, options: PresenterOptions): PresenterOptionsResolved {
+  const { speed } = options;
+  if (speed !== undefined && !(Number.isFinite(speed) && speed > 0))
+    throw new Error(`speed must be a finite number above 0, got ${speed}`);
   const defined = <T extends object>(o: T | undefined) =>
     Object.fromEntries(Object.entries(o ?? {}).filter(([, v]) => v !== undefined)) as Partial<T>;
   const { colors, ...rest } = options;

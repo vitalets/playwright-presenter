@@ -120,11 +120,11 @@ const center = (box: Box): Point => ({ x: box.x + box.width / 2, y: box.y + box.
 export const position = (box: Box) =>
   `position:absolute; left:${box.x}px; top:${box.y}px; width:${box.width}px; height:${box.height}px; box-sizing:border-box;`;
 
-/** How long the panel takes to appear and to disappear, ms. */
+/** How long the panel takes to appear and to disappear, ms at speed 1 (see `PresenterPage.ms`). */
 const SHOW_MS = 450;
 const HIDE_MS = 350;
 
-/** The pause after a press before a dialog opens or closes, so viewers see the press first, ms. */
+/** The pause after a press before a dialog opens or closes, so viewers see the press first, ms at speed 1. */
 export const AFTER_PRESS_MS = 100;
 
 /** Keyframes of the backdrop fading and the card fading and scaling, in when showing and out when hiding. */
@@ -141,11 +141,12 @@ function motionCss(id: string, direction: 'in' | 'out'): string {
 }
 
 /**
- * The panel appearing (`in`) or disappearing (`out`). `extra` is html drawn over the card, e.g. the panel's settled
- * overlays, so the panel leaves as it was last seen.
+ * The panel appearing (`in`) or disappearing (`out`) over `ms`. `extra` is html drawn over the card, e.g. the panel's
+ * settled overlays, so the panel leaves as it was last seen.
  */
 function panelHtml(
   id: string,
+  ms: number,
   boxes: Layout,
   content: Content,
   font: string,
@@ -154,9 +155,7 @@ function panelHtml(
 ): string {
   const { panel, message, field, list, rows, buttons } = boxes;
   const timing =
-    direction === 'in'
-      ? `${SHOW_MS}ms cubic-bezier(.2, .8, .2, 1) both`
-      : `${HIDE_MS}ms cubic-bezier(.4, 0, .2, 1) both`;
+    direction === 'in' ? `${ms}ms cubic-bezier(.2, .8, .2, 1) both` : `${ms}ms cubic-bezier(.4, 0, .2, 1) both`;
   const kind = (i: number) => (i < buttons.length - 1 ? 'secondary' : content.primaryDisabled ? 'disabled' : 'primary');
   return (
     `<style>${motionCss(id, direction)}</style>` +
@@ -250,7 +249,9 @@ export async function withPanel(
   let base: Overlay | null = null;
   let closing: Overlay | null = null;
   try {
-    base = await presenterPage.show(panelHtml(presenterPage.nextId('dialog'), boxes, content, font, 'in'));
+    base = await presenterPage.show(
+      panelHtml(presenterPage.nextId('dialog'), presenterPage.ms(SHOW_MS), boxes, content, font, 'in'),
+    );
     const at = cursor.position;
     if (at) await cursor.drawAt(at.x, at.y);
     // Gives viewers time to read the dialog before the pointer answers it.
@@ -262,7 +263,9 @@ export async function withPanel(
     const pointer = end ? cursor.html() : '';
     const settled = [...layers.values()].join('');
     const id = presenterPage.nextId('dialog');
-    closing = await presenterPage.show(panelHtml(id, boxes, content, font, 'out', settled) + pointer);
+    closing = await presenterPage.show(
+      panelHtml(id, presenterPage.ms(HIDE_MS), boxes, content, font, 'out', settled) + pointer,
+    );
     await Promise.all([base, ...layers.keys()].map(disposeOverlay));
     base = null;
     layers.clear();
@@ -293,7 +296,7 @@ export async function press(
     const id = presenterPage.nextId('pressed');
     await panel.show(
       `<style>@keyframes ${id} { to { visibility: visible; } }</style>` +
-        `<div style="visibility:hidden; animation:${id} 0s ${PRESS_DOWN_MS}ms forwards">${pressed}</div>`,
+        `<div style="visibility:hidden; animation:${id} 0s ${presenterPage.ms(PRESS_DOWN_MS)}ms forwards">${pressed}</div>`,
       pressed,
     );
   }
