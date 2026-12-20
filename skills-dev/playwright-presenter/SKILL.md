@@ -34,6 +34,16 @@ the report (step 6, "Report").
 
 Throughout, leave the app's data as you found it (see "Cleanup").
 
+### Parts of a recording
+
+- **Environment**: `playwright-cli` commands (`open`, `resize`, `state-load`, `goto`) set the browser, viewport
+  size, auth and URL. Their values come from the inputs and may change from machine to machine, so no file holds them.
+- **Setup** (`setup.js`, optional): adds the data the plan needs through the app's UI or API, before the video
+  starts. It builds URLs from `page.url()`, not a fixed origin.
+- **Scenario** (`scenario.js`): everything the video depends on, presenter options (`setOptions`) included, so
+  rerunning the environment, setup and scenario gives the same video.
+- **Cleanup** (`cleanup.js`, optional): undoes what the run changed.
+
 ### Rehearse consecutive scrolls
 
 Before recording, rehearse at the final viewport size, including a fixed size. Use `getActions()` to find
@@ -65,9 +75,9 @@ Never create or edit `.gitignore` yourself. When you use the default `recordings
 run, check whether it's inside a Git repository (`git rev-parse --show-toplevel`); if it is and Git doesn't
 ignore it already (`git check-ignore -q recordings`), suggest in the report adding it to `.gitignore`.
 
-Step 1 ("Collect context") creates the output dir. Put the plan (`plan.md`), scenario (`scenario.js`), optional data
-setup (`setup.js`) and cleanup (`cleanup.js`), and recorded video (`video.webm`) there. Step 5 ("Trim the video and
-convert it") converts the video to the requested format.
+Step 1 ("Collect context") creates the output dir. Put the plan (`plan.md`), the files of the recording's parts (see
+"Parts of a recording") and the recorded video (`video.webm`) there. Step 5 ("Trim the video and convert it")
+converts the video to the requested format.
 
 ### Viewport
 
@@ -364,8 +374,8 @@ for every change.
    })
    ```
 
-   Code outside the steps runs before the first one, so keep it to locators, which do nothing until used. End the
-   file at the closing `)`, with no `;` after it: `run-code` rejects that.
+   Code outside the steps runs before the first one, so keep it to locators, which do nothing until used, and
+   `setOptions`. End the file at the closing `)`, with no `;` after it: `run-code` rejects that.
 8. When the run changed data, write `cleanup.js` and run it (see "Cleanup"), and check that the app shows the data
    the setup expects again.
 9. **Verify any viewport adjustment before recording.**
