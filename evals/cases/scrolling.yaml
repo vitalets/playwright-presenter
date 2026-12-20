@@ -37,7 +37,7 @@
 - description: omit-tiny-scroll
   vars:
     # At 1280×720 the click needs 745 px and the highlight 812 px (the selection keeps 72 px below the last todo), a
-    # 92 px scroll. The smallest desktop height that fits is 854 px (see references/viewport.md).
+    # 92 px scroll. The smallest desktop height that fits is 854 px.
     videoWidth: 1280
     videoHeight: [812, 854]
     prompt: |-

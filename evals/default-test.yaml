@@ -13,10 +13,19 @@ assert:
         - path: recordings/*/*/plan.md
         - path: recordings/*/*/scenario.js
           # Scrolling is left to the presenter helpers: they scroll smoothly and only to off-screen elements, while
-          # manual scrolling jumps and is hard for viewers to follow (see "Scroll only when ..." in SKILL.md).
+          # manual scrolling jumps and is hard for viewers to follow.
           notContains:
             - mouse.wheel
             - scrollIntoView
+        # Setup and cleanup build URLs from page.url(), so they still work when the app runs on another port.
+        - path: recordings/*/*/setup.js
+          optional: true
+          notContains: &no-fixed-origin
+            - localhost
+            - 127.0.0.1
+        - path: recordings/*/*/cleanup.js
+          optional: true
+          notContains: *no-fixed-origin
         - path: recordings/*/*/*.webm
           exists: false
   - type: javascript
