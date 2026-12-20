@@ -32,12 +32,13 @@ type EvalTest = {
     prompt: string;
     workingDir?: string;
     storageDir?: string;
+    /** Extra environment variables for the agent's process. */
     env?: Record<string, string>;
     /** Files written into the workspace copy, e.g. the files a case uploads, so the app dir doesn't keep them. */
     addFiles?: { path: string; content: string }[];
     patch?: { file: string; find: string; replace: string }[];
   };
-  options?: { additional_directories?: string[]; cli_env?: Record<string, string> };
+  options?: { additional_directories?: string[] };
 };
 
 type EvalResult = {
@@ -96,6 +97,13 @@ export function beforeEach({ test }: { test: EvalTest }) {
       additionalDirectories.push(playwrightDaemonDir);
     }
 
+    const env = {
+      npm_config_cache: join(root, 'npm-cache'),
+      ...test.vars.env,
+      PLAYWRIGHT_CLI_SESSION: basename(root),
+      APP_STORAGE_DIR: storageDir,
+    };
+
     return {
       test: {
         ...test,
@@ -109,13 +117,9 @@ export function beforeEach({ test }: { test: EvalTest }) {
           ...test.options,
           working_dir: workingDir,
           additional_directories: additionalDirectories,
-          cli_env: {
-            npm_config_cache: join(root, 'npm-cache'),
-            ...test.options?.cli_env,
-            ...test.vars.env,
-            PLAYWRIGHT_CLI_SESSION: basename(root),
-            APP_STORAGE_DIR: storageDir,
-          },
+          // Copilot and Codex take the agent's environment from `cli_env`, Claude from `env`.
+          cli_env: env,
+          env,
         },
       },
     };
@@ -136,7 +140,10 @@ export function afterEach({ test, result }: { test: EvalTest; result: EvalResult
       result.repeatIndex ?? 0,
     );
     const metadata = { ...result.metadata, resultsDir };
-    const response = result.response && { ...result.response, metadata: { ...result.response.metadata, resultsDir } };
+    const response = result.response && {
+      ...result.response,
+      metadata: { ...result.response.metadata, resultsDir },
+    };
     return { result: { ...result, metadata, response } };
   } finally {
     cleanup(dirname(cwd));

@@ -1,8 +1,8 @@
 # Agent notes
 
 The evals run the skill (by default the dev one, `skills-dev/playwright-presenter`) with
-[promptfoo](https://www.promptfoo.dev), using Copilot or Codex, and check the result with assertions. The config
-is `promptfooconfig.yaml` in the repo root.
+[promptfoo](https://www.promptfoo.dev), using Copilot, Codex or Claude Code, and check the result with assertions. The
+config is `promptfooconfig.yaml` in the repo root.
 
 ## Running
 
@@ -19,18 +19,25 @@ it for the shell. A pattern that matches nothing runs zero tests and still repor
 `npm run evals:run:prod` runs the same evals on the released skill (`skills/`) instead of the dev one; it takes the
 same options.
 
-The `codex-luna` label selects GPT-6 Luna. Set `PROMPTFOO_PROVIDER_ID=copilot` for GitHub
-Copilot, or set `PROMPTFOO_PROVIDER_ID=codex-terra` for GPT-6.1 Terra. The npm script passes this
-variable to Promptfoo's `--providers` flag. Add other models to the providers list in `promptfooconfig.yaml` before
-selecting them by ID.
-Export the variable in your shell profile to set it for your OS account. Codex can reuse an existing CLI sign-in when
-neither `OPENAI_API_KEY` nor `CODEX_API_KEY` is set.
+`PROMPTFOO_PROVIDER_ID` picks the provider by its label in `promptfooconfig.yaml` (default `codex-luna`); the npm
+script passes it to Promptfoo's `--providers` flag. The user may export it in their shell profile for their own runs.
+When you run an eval, set it on the command to the provider of the agent you are, which overrides the profile:
+
+- Claude Code: `claude-sonnet`. It uses the Claude Code sign-in, or `ANTHROPIC_API_KEY` when set.
+- Codex: `codex-luna` (GPT-6 Luna) or `codex-terra` (GPT-6.1 Terra). Codex reuses the CLI sign-in when neither
+  `OPENAI_API_KEY` nor `CODEX_API_KEY` is set.
+- GitHub Copilot: `copilot`. It authenticates with `COPILOT_GITHUB_TOKEN`, or else with `gh auth token`.
+
+```bash
+PROMPTFOO_PROVIDER_ID=claude-sonnet npm run evals:run -- --filter-pattern 'verify-feature \(success\)'
+```
+
+Add other models to the providers list in `promptfooconfig.yaml` before selecting them by label.
 
 Run `npm run evals:run:all` to select all configured providers. It accepts the same case filters.
 
 Ask the user to approve before running more than one eval, which includes the full set (`npm run evals:run` without a
-filter) and `--repeat`. `npm run evals` opens the results in the browser. The Copilot CLI authenticates with
-`COPILOT_GITHUB_TOKEN`, or else with `gh auth token`.
+filter) and `--repeat`. `npm run evals` opens the results in the browser.
 
 ## Running an eval with a custom prompt
 
@@ -58,7 +65,7 @@ OVERWRITE_EVAL_PROMPT='/playwright-presenter …' npm run evals:run -- --filter-
   case patches, and snapshots the patched files for the diff assertion. Its `afterEach` hook removes the copy after
   saving artifacts.
 - `helpers/copy-skill.ts` rebuilds the bundle and copies the skill under test into every workspace's `.agents/`
-  (gitignored) before the run, and removes it afterwards.
+  and `.claude/` (gitignored) before the run, and removes it afterwards.
 - Each copy gets its own `PLAYWRIGHT_CLI_SESSION` through the provider's process environment. The Copilot provider also
   uses a private `COPILOT_HOME`. The app's Vite server takes a free port when the default one is busy.
 - The apps keep their data (`db.json`) and request log (`requests.log`) in `APP_STORAGE_DIR`, a `storage/` folder next

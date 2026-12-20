@@ -7,25 +7,27 @@
  * - `SKILL_SOURCE`: the skill to copy, relative to the repo root, e.g. `skills-dev/playwright-presenter`.
  * - `WORKSPACES_DIR`: the dir whose every subfolder is a workspace to copy it into, relative to the repo root, e.g.
  *   `evals/workspaces`.
- * - `SKILL_TARGET`: where to copy it to, relative to each workspace, e.g. `.agents/skills/playwright-presenter`.
  */
 
 import { cpSync, mkdirSync, readdirSync, rmdirSync, rmSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { basename, dirname, resolve } from 'node:path';
 import { writeBundle } from '../../scripts/bundle.ts';
 
 const root = resolve(import.meta.dirname, '../..');
 
+/** Skill folders the agents read in a workspace: `.agents/` for Copilot and Codex, `.claude/` for Claude Code. */
+const skillDirs = ['.agents/skills', '.claude/skills'];
+
 export async function copySkill(hookName: string, context: { suite?: { env?: Record<string, string> } }) {
   if (hookName !== 'beforeAll' && hookName !== 'afterAll') return;
-  const { SKILL_SOURCE, WORKSPACES_DIR, SKILL_TARGET } = context.suite?.env ?? {};
-  if (!SKILL_SOURCE || !WORKSPACES_DIR || !SKILL_TARGET)
-    throw new Error('copySkill needs SKILL_SOURCE, WORKSPACES_DIR and SKILL_TARGET in the config env');
+  const { SKILL_SOURCE, WORKSPACES_DIR } = context.suite?.env ?? {};
+  if (!SKILL_SOURCE || !WORKSPACES_DIR)
+    throw new Error('copySkill needs SKILL_SOURCE and WORKSPACES_DIR in the config env');
   const source = resolve(root, SKILL_SOURCE);
   const workspacesDir = resolve(root, WORKSPACES_DIR);
   const targets = readdirSync(workspacesDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
-    .map((entry) => resolve(workspacesDir, entry.name, SKILL_TARGET));
+    .flatMap((entry) => skillDirs.map((dir) => resolve(workspacesDir, entry.name, dir, basename(source))));
 
   if (hookName === 'beforeAll') {
     await writeBundle();

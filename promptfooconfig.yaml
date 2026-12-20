@@ -1,4 +1,4 @@
-# Evals of the skill in $SKILL_DIR (default skills-dev), run with Copilot or Codex in a fresh workspace copy.
+# Evals of the skill in $SKILL_DIR (default skills-dev), run with Copilot, Codex or Claude in a fresh workspace copy.
 # Run:
 #   npm run evals:run        # dev skill
 #   npm run evals:run:prod   # released skill (skills/)
@@ -10,7 +10,6 @@ env:
   SKILL_DIR: "{{ env.SKILL_DIR | default('skills-dev') }}"
   SKILL_SOURCE: "{{ env.SKILL_DIR }}/playwright-presenter"
   WORKSPACES_DIR: evals/workspaces
-  SKILL_TARGET: .agents/skills/playwright-presenter
 extensions:
   - file://evals/helpers/copy-skill.ts:copySkill
   - file://evals/helpers/overwrite-prompt.ts:overwritePrompt
@@ -20,16 +19,28 @@ extensions:
 
 prompts:
   - id: "{{prompt}}"
-    label: copilot
+    label: slash
   - id: "{{codexPrompt}}"
     label: codex
 
 providers:
   - id: file://evals/helpers/copilot-provider.ts
     label: copilot
-    prompts: [copilot]
+    prompts: [slash]
     config:
       model: claude-sonnet-5.5
+  - id: anthropic:claude-agent-sdk
+    label: claude-sonnet
+    prompts: [slash]
+    config:
+      model: claude-sonnet-5-5
+      # Use the Claude Code sign-in (Keychain) when ANTHROPIC_API_KEY is not set.
+      apiKeyRequired: false
+      allow_all_tools: true
+      permission_mode: bypassPermissions
+      allow_dangerously_skip_permissions: true
+      # Load the skill from the workspace's .claude/skills.
+      setting_sources: [project]
   - id: openai:codex-sdk:gpt-6-luna
     label: codex-luna
     prompts: [codex]

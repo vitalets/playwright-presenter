@@ -15,4 +15,5 @@ playwright-report/
 /evals/results/
 /evals/.promptfoo/
 /evals/workspaces/*/.agents/
+/evals/workspaces/*/.claude/
 /recordings/
