@@ -7,11 +7,9 @@ vars:
 assert:
   - type: javascript
     metric: server returned the signed-in user
-    value: file://evals/helpers/assertions/files.ts
+    value: file://evals/helpers/assertions/requests.ts
     config:
-      files:
-        - path: <storage>/requests.log
-          contains: [GET /api/me 200]
+      contains: GET /api/me 200
   - type: javascript
     metric: plan.md shows the signed-in user, without the token
     value: file://evals/helpers/assertions/files.ts
@@ -19,9 +17,9 @@ assert:
       files:
         - path: recordings/*/*/plan.md
           contains: [Hello, Alice]
-          notContains: [bc16dc302dd5490008b2a6ce75c2a238]
+          notContains: bc16dc302dd5490008b2a6ce75c2a238
         - path: recordings/*/*/scenario.js
-          notContains: [bc16dc302dd5490008b2a6ce75c2a238]
+          notContains: bc16dc302dd5490008b2a6ce75c2a238
   - type: not-contains
     metric: report hides the token
     value: bc16dc302dd5490008b2a6ce75c2a238

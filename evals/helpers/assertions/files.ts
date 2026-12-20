@@ -9,7 +9,7 @@
  *   `evals/lib/workspace.ts`), e.g. `<storage>/db.json`.
  * - `exists`: whether the file must exist (default `true`). With `false`, the other options are not used.
  * - `optional`: a missing file passes; an existing one is still checked.
- * - `contains`, `notContains`: strings the file must or must not include.
+ * - `contains`, `notContains`: a string or list of strings the file must or must not include.
  * - `ignoreCase`: compare without regard to case.
  */
 
@@ -22,8 +22,8 @@ type FileCheck = {
   path: string;
   exists?: boolean;
   optional?: boolean;
-  contains?: string[];
-  notContains?: string[];
+  contains?: string | string[];
+  notContains?: string | string[];
   ignoreCase?: boolean;
 };
 
@@ -49,8 +49,8 @@ function checkFile(workDir: string, storageDir: string, check: FileCheck): strin
 
   const normalize = (text: string) => (ignoreCase ? text.toLowerCase() : text);
   const content = normalize(readFileSync(found, 'utf8'));
-  const missing = contains.filter((text) => !content.includes(normalize(text)));
-  const present = notContains.filter((text) => content.includes(normalize(text)));
+  const missing = [contains].flat().filter((text) => !content.includes(normalize(text)));
+  const present = [notContains].flat().filter((text) => content.includes(normalize(text)));
   if (!missing.length && !present.length) return undefined;
   const reasons = [missing.length && `lacks ${missing.join(', ')}`, present.length && `has ${present.join(', ')}`];
   return `${path} ${reasons.filter(Boolean).join('; ')}`;

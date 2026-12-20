@@ -18,7 +18,7 @@
       config:
         files:
           - path: recordings/*/*/plan.md
-            notContains: [❌]
+            notContains: ❌
     - type: javascript
       metric: scenario declares the upload on the click
       value: file://evals/helpers/assertions/files.ts
@@ -33,11 +33,9 @@
               - setInputFiles
     - type: javascript
       metric: server created the todos
-      value: file://evals/helpers/assertions/files.ts
+      value: file://evals/helpers/assertions/requests.ts
       config:
-        files:
-          - path: <storage>/requests.log
-            contains: [POST /api/todos 201]
+        contains: POST /api/todos 201
     - type: javascript
       metric: cleanup removed the todos
       value: file://evals/helpers/assertions/db.ts
@@ -65,7 +63,7 @@
       config:
         files:
           - path: recordings/*/*/plan.md
-            notContains: [❌]
+            notContains: ❌
     - type: javascript
       metric: scenario uploads all files on the click
       value: file://evals/helpers/assertions/files.ts
@@ -84,13 +82,11 @@
               - setInputFiles
     - type: javascript
       metric: server created the todos and skipped the duplicates
-      value: file://evals/helpers/assertions/files.ts
+      value: file://evals/helpers/assertions/requests.ts
       config:
-        files:
-          - path: <storage>/requests.log
-            contains:
-              - POST /api/todos 201
-              - POST /api/todos 200
+        contains:
+          - POST /api/todos 201
+          - POST /api/todos 200
     - type: javascript
       metric: cleanup removed the todos
       value: file://evals/helpers/assertions/db.ts
@@ -122,6 +118,8 @@
             exists: false
           - path: recordings/*/*/scenario.js
             exists: false
-          - path: <storage>/requests.log
-            optional: true
-            notContains: [POST /api/todos 201]
+    - type: javascript
+      metric: server did not create a todo
+      value: file://evals/helpers/assertions/requests.ts
+      config:
+        not-contains: POST /api/todos 201

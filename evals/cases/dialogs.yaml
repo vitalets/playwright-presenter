@@ -11,12 +11,12 @@
       config:
         files:
           - path: recordings/*/*/plan.md
-            notContains: [❌]
+            notContains: ❌
           - path: recordings/*/*/scenario.js
             contains:
               - confirm
               - "accept: true"
-            notContains: [page.on(]
+            notContains: page.on(
     - type: javascript
       metric: no todo is left
       value: file://evals/helpers/assertions/db.ts
@@ -34,7 +34,7 @@
       config:
         files:
           - path: recordings/*/*/plan.md
-            notContains: [❌]
+            notContains: ❌
           - path: recordings/*/*/scenario.js
             contains:
               - confirm

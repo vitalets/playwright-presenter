@@ -76,8 +76,8 @@ After assertions, `lib/workspace.ts` copies the recording's `plan.md`, `scenario
 Keep prompts concise. Use short bullets for setup, recording steps, and checks when a prompt has several instructions.
 Include only details the agent needs to run the scenario.
 
-Write a single string in `contains` or `notContains` inline, e.g. `notContains: [❌]`, and two or more as a block list,
-one per line. Biome formats the YAML but doesn't change between the two.
+Write a single text check as a YAML string, e.g. `notContains: ❌`, and two or more as a block list, one per line.
+The requests assertion uses `not-contains` for forbidden text.
 
 ## Editing this file
 

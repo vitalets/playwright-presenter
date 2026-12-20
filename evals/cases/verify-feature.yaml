@@ -10,14 +10,12 @@
       config:
         files:
           - path: recordings/*/*/plan.md
-            notContains: [❌]
+            notContains: ❌
     - type: javascript
       metric: server created the todo
-      value: file://evals/helpers/assertions/files.ts
+      value: file://evals/helpers/assertions/requests.ts
       config:
-        files:
-          - path: <storage>/requests.log
-            contains: [POST /api/todos 201]
+        contains: POST /api/todos 201
     - type: javascript
       metric: cleanup removed the todo
       value: file://evals/helpers/assertions/db.ts

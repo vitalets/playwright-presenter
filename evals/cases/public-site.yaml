@@ -11,5 +11,5 @@ assert:
     config:
       files:
         - path: recordings/*/*/plan.md
-          contains: [example.com]
+          contains: example.com
           ignoreCase: true

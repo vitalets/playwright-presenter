@@ -20,10 +20,10 @@
       config:
         files:
           - path: recordings/*/*/plan.md
-            contains: [✅]
-            notContains: [❌]
+            contains: ✅
+            notContains: ❌
           - path: recordings/*/*/scenario.js
-            notContains: ["style: 'error'"]
+            notContains: "style: 'error'"
 
 - description: verify-bug (empty list)
   vars:
@@ -42,7 +42,7 @@
       config:
         files:
           - path: recordings/*/*/plan.md
-            contains: [✅]
-            notContains: [❌]
+            contains: ✅
+            notContains: ❌
           - path: recordings/*/*/scenario.js
-            contains: ["style: 'error'"]
+            contains: "style: 'error'"

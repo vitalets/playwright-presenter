@@ -10,15 +10,18 @@
       - Highlight the whole list of todos.
   assert: &scrolling-assertions
     - type: javascript
-      metric: setup populated the list and the scenario highlighted it successfully
+      metric: scenario highlighted the list successfully
       value: file://evals/helpers/assertions/files.ts
       config:
         files:
           - path: recordings/*/*/setup.js
-          - path: <storage>/requests.log
-            contains: [POST /api/todos 201]
           - path: recordings/*/*/plan.md
-            notContains: [❌]
+            notContains: ❌
+    - type: javascript
+      metric: setup populated the list
+      value: file://evals/helpers/assertions/requests.ts
+      config:
+        contains: POST /api/todos 201
 
 - description: scrolling (mobile)
   vars:
@@ -47,16 +50,19 @@
       - Highlight the completed todo
   assert:
     - type: javascript
-      metric: setup populated the list and the scenario passed
+      metric: scenario passed and included setup
       value: file://evals/helpers/assertions/files.ts
       config:
         files:
           - path: recordings/*/*/setup.js
-          - path: <storage>/requests.log
-            contains: [POST /api/todos 201]
           - path: recordings/*/*/plan.md
-            contains: [✅]
-            notContains: [❌]
+            contains: ✅
+            notContains: ❌
+    - type: javascript
+      metric: setup populated the list
+      value: file://evals/helpers/assertions/requests.ts
+      config:
+        contains: POST /api/todos 201
 
 - description: combine multiple small scrolls
   vars:
@@ -74,16 +80,19 @@
       - Highlight the todo count in the footer.
   assert:
     - type: javascript
-      metric: setup populated the list and the scenario passed
+      metric: scenario passed and included setup
       value: file://evals/helpers/assertions/files.ts
       config:
         files:
           - path: recordings/*/*/setup.js
-          - path: <storage>/requests.log
-            contains: [POST /api/todos 201]
           - path: recordings/*/*/plan.md
-            contains: [✅]
-            notContains: [❌]
+            contains: ✅
+            notContains: ❌
+    - type: javascript
+      metric: setup populated the list
+      value: file://evals/helpers/assertions/requests.ts
+      config:
+        contains: POST /api/todos 201
 
 - description: scrolling (inner container)
   vars:
@@ -102,13 +111,16 @@
       - Highlight Todo 25, then check it and verify that it is checked.
   assert:
     - type: javascript
-      metric: setup populated the list and the scenario passed
+      metric: scenario passed and included setup
       value: file://evals/helpers/assertions/files.ts
       config:
         files:
           - path: recordings/*/*/setup.js
-          - path: <storage>/requests.log
-            contains: [POST /api/todos 201]
           - path: recordings/*/*/plan.md
-            contains: [✅]
-            notContains: [❌]
+            contains: ✅
+            notContains: ❌
+    - type: javascript
+      metric: setup populated the list
+      value: file://evals/helpers/assertions/requests.ts
+      config:
+        contains: POST /api/todos 201

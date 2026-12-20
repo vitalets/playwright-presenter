@@ -29,4 +29,4 @@ assert:
     config:
       files:
         - path: recordings/*/*/plan.md
-          notContains: [❌]
+          notContains: ❌
