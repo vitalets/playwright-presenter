@@ -13,13 +13,13 @@ vars:
     Keep the video short. Follow this plan:
     - Highlight the 3 pizza cards entirely.
     - Choose the large size of one pizza.
-    - Increase the quantity to 2.
+    - Increase the quantity to 2. Avoid captioning the quantity field.
     - Highlight only the price in the add button, not the whole button. Caption: "Price follows size and quantity".
-    - Add to the cart.
-    - Open the cart.
+    - Add to the cart. Avoid captioning this button.
+    - Open the cart. Avoid captioning this button.
     - Highlight the order line.
     - Highlight the total.
-    - Place the order.
+    - Place the order. Avoid captioning this button.
     - Highlight the order number on the confirmation.
     Don't add other steps.
 assert:
