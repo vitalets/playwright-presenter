@@ -226,40 +226,169 @@ and usage, and that subscription sign-in works with a private home.
 
 ## Design sketch
 
-- Node >= 22.18 (native TypeScript), one runtime dependency (`yaml`), no agent SDKs or test runner.
-- Config in code (`evals.config.ts`): skill path, cases glob, workspaces dir, `sandbox` (`temp-dir`), agents (launch
-  command, env, home, skill dir, model), the assertion registry (name → function), defaults, declared `artifacts` globs,
-  hooks `beforeAll`, `beforeAgent` (after the copy, before the agent), `afterAgent` (before cleanup, also on errors).
-- Assertions: plain functions `(ctx, config)` that throw to fail, so any assertion library works. `ctx` has the final
-  message, workspace dir, normalised `trace` (tool calls, tokens, duration), `changes()` against the post-setup baseline,
-  case, agent and vars. An optional `validate(config)` runs at load time. Shipped through the same registry:
-  `output-contains`, `files`, `unchanged`, `tool-called`, `skill-loaded`, `max-tokens`.
-- Cases in YAML: `name`, `prompt` (with `{{skill}}` rendered per agent as `/name` or `$name`), `workspace`, `files`,
-  `patch`, `env`, `vars`, `timeout`, `defaults: false`, `assert`. An assertion entry is an optional `name` plus one key
-  that is a registered assertion name, its value the config.
-- Validation before any agent starts: unknown keys, duplicate names, unknown workspace, unregistered assertion name,
-  `validate` errors, a filter matching zero cases. A `check` command runs only this step (pre-commit).
-- Per case: temp root with `workspace/` copy and `home/`; apply `files` and `patch`; copy the skill into the agent's
-  skills dir in the copy; baseline snapshot; `beforeAgent`; the agent's CLI spawned by its adapter with its private home and the
-  abort signal; trace normalised; assertions; `afterAgent`; artifacts collected; temp root removed unless `--keep`.
-- CLI: `run [--case <regex>] [--agent <name|all>] [--skill <dir>] [--no-skill] [--repeat <n>] [--concurrency <n>]
-  [--prompt <text>] [--keep] [--reporter <name>]` and `check`. Default agent: flag, then `EVALS_AGENT`, then the first
-  configured.
-- Results: `results/run-<N>/summary.json` and one folder per case with `result.json`, `output.md`, `transcript.jsonl`
-  and the artifacts.
+Decisions up to 2026-12-20. playwright-presenter is the first consumer; the framework is built inside this repo and
+tested with `node:test`.
+
+### Stack
+
+Node >= 22.18 (native TypeScript), one runtime dependency (`yaml`), no agent SDKs, no test runner, `sandbox: temp-dir`.
+
+### Layout
+
+```
+evals/
+  evals.config.ts     # agents, projects, assertion registry, hooks, paths
+  defaults.yaml       # workspace, vars, assert for every case
+  cases/**/*.yaml     # found by glob; one case or a list of cases per file
+  workspaces/<name>/  # fixture apps
+  assertions/*.ts     # custom assertions, registered in the config
+  results/            # gitignored
+```
+
+### Config in TypeScript
+
+Code lives in the config, where `import`, helpers and logic computed at run time are available: agents, projects, the
+assertion registry, hooks. Cases and defaults stay in YAML, so assertions are written the same way everywhere.
+
+```ts
+export default defineConfig({
+  skills: ['../skills-dev/*'],
+  cases: 'cases/**/*.yaml',
+  workspaces: 'workspaces',
+  defaults: 'defaults.yaml', // or an inline object of the same shape
+  agents: { copilot: copilot({ model: 'claude-sonnet-5.5' }), codex: codex({ model: 'gpt-6-luna' }) },
+  assertions: { 'video-size': videoSize },
+  artifacts: ['recordings/**'],
+  hooks: { beforeAgent, afterAgent },
+  projects: [
+    { name: 'presenter', cases: 'cases/!(public-site).yaml' },
+    { name: 'public-site', cases: 'cases/public-site.yaml', defaults: 'public-site.defaults.yaml' },
+    { name: 'released', skills: ['../skills/*'] },
+  ],
+});
+```
+
+- `skills`: dirs or globs. Each is copied into the workspace copy, in the dir the current agent reads skills from
+  (`.agents/skills/` for Copilot and Codex, `.claude/skills/` for Claude Code). Set at the top level, per project or per
+  case; `skills: []` is the no-skill baseline.
+- Projects as in Playwright: the top level is the base, a project overrides any of it. Agents are not a project setting
+  but their own dimension (in Playwright, browsers inside projects multiply the project list): a run is selected
+  projects × selected agents × selected cases.
+- Hooks: `beforeAll`, `beforeAgent` (after the copy, before the agent), `afterAgent` (before cleanup, also on errors).
+  `artifacts` are collected after `afterAgent`, also when the agent failed.
+- Splitting files: none inside YAML. Cases are found by glob, shared code is imported in the config, and what cases share
+  goes in a defaults file or YAML anchors (`&name`, `*name`) within one file.
+
+### Cases in YAML
+
+```yaml
+# cases/approve-plan.yaml: a file with one case; the name defaults to the file name
+workspace: todo-app
+turns:
+  - user: "{{skill}} adding a todo. Show me the plan for approval before making the video."
+    assert:
+      - reply-contains: plan.md
+      - file-exists: recordings/*/*/plan.md
+      - file-not-exists: recordings/*/*/video.mp4
+  - user: Approved, record it.
+assert: # after the last turn, together with the defaults
+  - file-exists: recordings/*/*/video.mp4
+  - name: app untouched apart from the recordings
+    unchanged: { ignore: [recordings] }
+```
+
+```yaml
+# cases/scrolling.yaml: a list of cases; each needs a name
+- name: scrolling (desktop)
+  default: true
+  vars: { videoWidth: 1280, videoHeight: 720 }
+  user: |-
+    {{skill}}
+    - Record on desktop.
+    - Seed 30 todos via the API.
+  assert: &scrolling
+    - file-contains: { path: <storage>/requests.log, contains: POST /api/todos 201 }
+- name: scrolling (mobile)
+  vars: { videoWidth: 390, videoHeight: 694 }
+  user: …
+  assert: *scrolling
+```
+
+- Multi-turn is the model: `turns` is a list of `{ user, assert }`, the agent's session resumed between turns. `user` and
+  `assert` at the top level are a single turn; both forms in one case is an error. A user answer the agent waits for is
+  the next turn.
+- Case keys: `name`, `default`, `workspace`, `skills`, `vars`, `env`, `files`, `patch`, `timeout`, `defaults: false`
+  (drops the defaults' assertions), `user` or `turns`, `assert`.
+- `{{skill}}` renders the invocation per agent (`/name` or `$name`); `{{skill:<name>}}` when several skills are loaded.
+- Names are any string, unique across the suite.
+- Settings: the most specific wins (top level → project → defaults file → case → turn). Assertions add up: defaults +
+  case + turn.
+- `defaults.yaml` has the shape of a case without `name`, `user` and `turns`.
+
+### Assertions
+
+- An entry is an object with one key, a registered assertion name, whose value (scalar, list or object) is its config.
+  An optional `name` labels it where the default label (key and value) isn't clear; `name` is reserved.
+- Built-ins are granular: `reply-contains`, `file-exists`, `file-not-exists`, `file-contains`, `file-not-contains`,
+  `unchanged`, `tool-called`, `skill-loaded`, `max-tokens`. Grouped shapes (e.g. `files: { exists, not-exists }`) are
+  custom assertions of a project.
+- A custom assertion is a plain function `(ctx, config)` with an optional `validate(config)` that runs at load time.
+  `ctx` has the turn's final message, workspace dir, normalised `trace` (tool calls, tokens, duration), `changes()`
+  against the post-setup baseline, case, agent and vars.
+
+### Selection: one thing by default
+
+The opposite of Playwright, which runs everything: an eval run is slow and paid, so a plain `evals run` runs one case,
+on one agent, in one project.
+
+- For agents, projects and cases alike: those marked `default: true` run; if none is marked, the first one does (first
+  in the config, or first case found by the glob in the project).
+- `--agent`, `--project`, `--case` select explicitly; each is repeatable, matches a plain case-insensitive substring of
+  the name, and `*` selects all. `EVALS_AGENT` sets the agent for a developer.
+- The full suite is asked for: `--project '*' --case '*' --agent '*'`.
+- Files as positional arguments narrow the cases: `evals run cases/scrolling.yaml --case mobile`.
+
+### Run
+
+- Validation before any agent starts: unknown keys, duplicate names, unknown workspace or skill, unregistered assertion,
+  `validate` errors, a selection matching nothing. `evals check` runs only this step (pre-commit).
+- Per case × agent: temp root with `workspace/` copy and `home/`; apply `files` and `patch`; copy the skills; baseline
+  snapshot; `beforeAgent`; each turn spawns the agent's CLI through its adapter, with the private home and the abort
+  signal, then runs the turn's assertions; final assertions; `afterAgent`; artifacts collected; temp root removed unless
+  `--keep`.
+- CLI: `run [files…] [--project] [--case] [--agent] [--skills <dir>] [--repeat <n>] [--concurrency <n>]
+  [--prompt <text>] [--keep] [--reporter <name>]` and `check`.
+- Results: `results/run-<N>/summary.json` and one folder per case × agent with `result.json`, `output.md`,
+  `transcript.jsonl` and the artifacts.
 - Out of scope for now: an own HTML UI centred on evals, with reruns from it. The results format should serve it.
 
-Phases: (0) the spike above, one paid run per agent; (1) core against a fake script agent, no paid runs; (2) the
-Copilot, Codex and Claude Code adapters; (3) port the 3 assertions and 19 cases, compare one case on both
-stacks, remove `promptfoo` and `@openai/codex-sdk`; (4) optional: repeat statistics, the HTML UI, dev vs released vs
-no-skill comparison, LLM judge, extraction to a package.
+### Phases
 
-The framework is built inside this repo with playwright-presenter as its first consumer, and tested with `node:test`.
+(0) a spike, one paid run per agent, to confirm the JSONL events for tool calls and usage, session resume, and
+subscription sign-in with a private home; (1) core against a fake script agent, no paid runs; (2) the Copilot, Codex and
+Claude Code adapters; (3) port the assertions and 19 cases, compare one case on both stacks, remove `promptfoo` and
+`@openai/codex-sdk`; (4) optional: repeat statistics, the HTML UI, dev vs released vs no-skill comparison, LLM judge,
+extraction to a package.
 
-Open decisions: location (self-contained folder here, extracted later, vs own repo); YAML assertion syntax (`name`
-plus one assertion key vs `type` and `config`); assertion contract (throw vs `{ pass, reason }`).
+Open decisions: location (self-contained folder here, extracted later, vs own repo); assertion contract (throw vs
+`{ pass, reason }`).
 
 Not addressed by any option: Chromium under `srt` on macOS, subagent runs, and the agent restarting its own dev server.
+
+## Splitting YAML across files: conventions
+
+Checked 2026-12-19; the chosen approach is discovery by glob (above). YAML itself has no include; anchors and the merge
+key work within one file.
+
+| Convention                      | Used in                                        | Behaviour                                           | Drawback                                           |
+| ------------------------------- | ---------------------------------------------- | --------------------------------------------------- | -------------------------------------------------- |
+| Custom tag `!include file.yaml` | Home Assistant (`!include_dir_list` …), PyYAML | value replaced by the file                          | custom parser schema; editors flag the unknown tag |
+| `$ref: file.yaml#/pointer`      | JSON Schema, OpenAPI                           | object replaced by the referenced one               | sibling keys ignored (OpenAPI 3.0), no override    |
+| Top-level `include:` list       | Docker Compose 2.20+, GitLab CI, Taskfile      | whole files merged into the root                    | top level only; conflict rules differ per tool     |
+| `extends:`                      | tsconfig, ESLint (legacy), Compose, GitLab CI  | inherit a base, override keys                       | for reuse, not splitting                           |
+| File reference in a string      | promptfoo `file://`, Serverless `${file(...)}` | string replaced by the file content                 | meaning depends on the field                       |
+| `$import` key                   | skillgrade                                     | file, dir or glob merged in place, sibling keys win | own syntax                                         |
+| Discovery by glob               | Playwright `testDir`, `kubectl apply -f dir/`  | the tool finds the files                            | none for cases                                     |
 
 ## Draft issues for skillgrade
 
