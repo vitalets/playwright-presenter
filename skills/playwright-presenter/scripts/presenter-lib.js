@@ -1,4 +1,4 @@
-/** playwright-presenter 7e62a56 (MIT). */
+/** playwright-presenter f4e25bd (MIT). */
 async (page) => {
 if (typeof page.screencast?.showOverlay !== 'function') {
   throw new Error('playwright-presenter requires page.screencast.showOverlay (Playwright 1.59 or newer). ' +
@@ -184,7 +184,8 @@ var __presenter = (() => {
     );
     const id = presenterPage.nextId("fade");
     const html = captionHtml(caption, spot, colors, font, `${id}-rise`);
-    const overlay = await presenterPage.show(fadedHtml(id, html, ms, presenterPage.options.fadeMs));
+    const fadeMs = presenterPage.ms(presenterPage.options.fadeMs);
+    const overlay = await presenterPage.show(fadedHtml(id, html, presenterPage.ms(ms), fadeMs));
     presenterPage.removeAfter(overlay, ms);
   }
 
@@ -330,10 +331,28 @@ var __presenter = (() => {
       { ...args, endGap: END_GAP }
     );
   }
+  var SCROLL_MS = 700;
+  var AFTER_SCROLL_MS = 200;
   async function smoothScrollBy(presenterPage, scroller, delta) {
     const before = (await scrollBounds(scroller)).scrollY;
-    await scroller.evaluate((el, d) => el?.scrollBy({ top: d, behavior: "smooth" }), delta);
-    await presenterPage.wait(900);
+    await scroller.evaluate(
+      (el, { delta: delta2, ms }) => new Promise((resolve) => {
+        if (!el) return resolve();
+        const from = el.scrollTop;
+        const to = Math.min(Math.max(0, from + delta2), el.scrollHeight - el.clientHeight);
+        const start = performance.now();
+        const frame = (now) => {
+          const t = ms > 0 ? Math.max(0, Math.min(1, (now - start) / ms)) : 1;
+          const eased = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+          el.scrollTo({ top: from + (to - from) * eased, behavior: "instant" });
+          if (t < 1) requestAnimationFrame(frame);
+          else resolve();
+        };
+        requestAnimationFrame(frame);
+      }),
+      { delta, ms: presenterPage.ms(SCROLL_MS) }
+    );
+    await presenterPage.wait(AFTER_SCROLL_MS);
     return (await scrollBounds(scroller)).scrollY - before;
   }
   async function isPositionFixed(locator) {
@@ -443,12 +462,16 @@ var __presenter = (() => {
     ripple: void 0,
     font: DEFAULT_FONT,
     cursorSize: 40,
+    speed: 1,
     moveMs: 800,
     fadeMs: 450,
     startPauseMs: 1500,
     enabled: "auto"
   };
   function resolveOptions(base, options) {
+    const { speed } = options;
+    if (speed !== void 0 && !(Number.isFinite(speed) && speed > 0))
+      throw new Error(`speed must be a finite number above 0, got ${speed}`);
     const defined = (o) => Object.fromEntries(Object.entries(o ?? {}).filter(([, v]) => v !== void 0));
     const { colors, ...rest } = options;
     return {
@@ -474,12 +497,12 @@ var __presenter = (() => {
     const hy = FINGERTIP[1] * size / 24;
     return `<div style="position:absolute; left:${x - hx}px; top:${y - hy}px; transform-origin:${hx}px ${hy}px; ${animation}">${handSvg(size)}</div>`;
   }
-  function clickHtml(id, x, y, size, color, elapsedMs = 0) {
+  function clickHtml(id, x, y, size, color, ms, elapsedMs = 0) {
     const down = (PRESS_DOWN_MS / PRESS_MS * 100).toFixed(1);
-    return `<style>@keyframes ${id}-press { ${down}% { transform: scale(.9); } }</style>` + cursorHtml(x, y, size, `animation: ${id}-press ${PRESS_MS}ms ease-in-out ${-elapsedMs}ms;`) + rippleHtml(`${id}-ripple`, x, y, color, PRESS_DOWN_MS - elapsedMs);
+    return `<style>@keyframes ${id}-press { ${down}% { transform: scale(.9); } }</style>` + cursorHtml(x, y, size, `animation: ${id}-press ${ms(PRESS_MS)}ms ease-in-out ${-elapsedMs}ms;`) + rippleHtml(`${id}-ripple`, x, y, color, ms(RIPPLE_MS), ms(PRESS_DOWN_MS) - elapsedMs);
   }
-  function rippleHtml(id, x, y, color, delayMs) {
-    return `<style>@keyframes ${id} { from { transform: scale(.2); opacity: .9; } to { transform: scale(1); opacity: 0; } }</style><div style="position:absolute; left:${x - 28}px; top:${y - 28}px; width:56px; height:56px; border-radius:50%; background:${color}; opacity:0; animation:${id} ${RIPPLE_MS}ms ease-out ${delayMs}ms forwards"></div>`;
+  function rippleHtml(id, x, y, color, durationMs, delayMs) {
+    return `<style>@keyframes ${id} { from { transform: scale(.2); opacity: .9; } to { transform: scale(1); opacity: 0; } }</style><div style="position:absolute; left:${x - 28}px; top:${y - 28}px; width:56px; height:56px; border-radius:50%; background:${color}; opacity:0; animation:${id} ${durationMs}ms ease-out ${delayMs}ms forwards"></div>`;
   }
   function moveHtml(id, from, to, size, ms) {
     return `<style>@keyframes ${id} { from { transform: translate(${from.x - to.x}px, ${from.y - to.y}px); } to { transform: none; } }</style>` + cursorHtml(to.x, to.y, size, `animation: ${id} ${ms}ms cubic-bezier(.5, 0, .3, 1) both;`);
@@ -532,12 +555,14 @@ var __presenter = (() => {
       const presenterPage = this.#presenterPage;
       const { cursorSize } = presenterPage.options;
       const click = this.#click;
+      const ms = (value) => presenterPage.ms(value);
       const elapsed = click ? Date.now() - click.start : Number.POSITIVE_INFINITY;
-      if (!withClick || !click || elapsed >= PRESS_DOWN_MS + RIPPLE_MS) return cursorHtml(x, y, cursorSize);
+      if (!withClick || !click || elapsed >= ms(PRESS_DOWN_MS + RIPPLE_MS)) return cursorHtml(x, y, cursorSize);
       const id = presenterPage.nextId("continued-click");
       const color = this.#rippleColor();
-      if (click.x === x && click.y === y) return clickHtml(id, x, y, cursorSize, color, elapsed);
-      return cursorHtml(x, y, cursorSize) + rippleHtml(`${id}-ripple`, click.x, click.y, color, PRESS_DOWN_MS - elapsed);
+      if (click.x === x && click.y === y) return clickHtml(id, x, y, cursorSize, color, ms, elapsed);
+      const ripple = rippleHtml(`${id}-ripple`, click.x, click.y, color, ms(RIPPLE_MS), ms(PRESS_DOWN_MS) - elapsed);
+      return cursorHtml(x, y, cursorSize) + ripple;
     }
     #rippleColor() {
       const { options } = this.#presenterPage;
@@ -549,7 +574,7 @@ var __presenter = (() => {
       await this.show();
       const from = { x: this.#x, y: this.#y };
       const moving = await presenterPage.show(
-        moveHtml(presenterPage.nextId("move"), from, { x, y }, options.cursorSize, options.moveMs)
+        moveHtml(presenterPage.nextId("move"), from, { x, y }, options.cursorSize, presenterPage.ms(options.moveMs))
       );
       await disposeOverlay(this.#overlay);
       this.#click = null;
@@ -592,7 +617,14 @@ var __presenter = (() => {
       const { options } = presenterPage;
       const previous = this.#overlay;
       this.#overlay = await presenterPage.show(
-        clickHtml(presenterPage.nextId("click"), this.#x, this.#y, options.cursorSize, this.#rippleColor())
+        clickHtml(
+          presenterPage.nextId("click"),
+          this.#x,
+          this.#y,
+          options.cursorSize,
+          this.#rippleColor(),
+          (value) => presenterPage.ms(value)
+        )
       );
       this.#click = { x: this.#x, y: this.#y, start: Date.now() };
       await disposeOverlay(previous);
@@ -610,7 +642,7 @@ var __presenter = (() => {
     async fill(visible, text, caption) {
       await this.click(visible, caption);
       await visible.fill("");
-      await visible.pressSequentially(text, { delay: 100 });
+      await visible.pressSequentially(text, { delay: this.#presenterPage.ms(100) });
       await this.#presenterPage.wait(900);
       return "Filled.";
     }
@@ -731,9 +763,9 @@ var __presenter = (() => {
       return `@keyframes ${id}-backdrop { from { opacity: 0; } }@keyframes ${id}-card { from { opacity: 0; transform: translateY(12px) scale(.96); } }`;
     return `@keyframes ${id}-backdrop { to { opacity: 0; } }@keyframes ${id}-card { to { opacity: 0; transform: translateY(6px) scale(.97); } }`;
   }
-  function panelHtml(id, boxes, content, font, direction, extra = "") {
+  function panelHtml(id, ms, boxes, content, font, direction, extra = "") {
     const { panel, message, field, list, rows, buttons } = boxes;
-    const timing = direction === "in" ? `${SHOW_MS}ms cubic-bezier(.2, .8, .2, 1) both` : `${HIDE_MS}ms cubic-bezier(.4, 0, .2, 1) both`;
+    const timing = direction === "in" ? `${ms}ms cubic-bezier(.2, .8, .2, 1) both` : `${ms}ms cubic-bezier(.4, 0, .2, 1) both`;
     const kind = (i) => i < buttons.length - 1 ? "secondary" : content.primaryDisabled ? "disabled" : "primary";
     return `<style>${motionCss(id, direction)}</style><div style="position:absolute; inset:0; ${textStyle(font)}"><div style="position:absolute; inset:0; background:rgba(0,0,0,.4); animation:${id}-backdrop ${timing}"></div><div style="position:absolute; inset:0; transform-origin:${panel.x + panel.width / 2}px ${panel.y + panel.height / 2}px; animation:${id}-card ${timing}"><div style="${position(panel)} background:#fff; border:1px solid rgba(0,0,0,.18); border-radius:20px; box-shadow:0 8px 28px rgba(0,0,0,.3)"></div><div style="position:absolute; left:${panel.x + PADDING}px; top:${panel.y + PADDING}px; width:${panel.width - 2 * PADDING}px; font-size:26px; line-height:32px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">${escapeHtml(content.title)}</div>` + (message ? `<div style="${position(message)} white-space:pre-wrap; overflow-wrap:anywhere; overflow:hidden">${escapeHtml(content.message ?? "")}</div>` : "") + (field ? fieldHtml(field, "", false, font) : "") + (list ? `<div style="${position(list)} border:1px solid #c4c7c5; border-radius:8px"></div>` : "") + rows.map((box, i) => rowHtml(box, content.rows?.[i] ?? "")).join("") + buttons.map((box, i) => buttonHtml(box, content.buttons[i] ?? "", kind(i))).join("") + extra + `</div></div>`;
   }
@@ -781,7 +813,9 @@ var __presenter = (() => {
     let base = null;
     let closing = null;
     try {
-      base = await presenterPage.show(panelHtml(presenterPage.nextId("dialog"), boxes, content, font, "in"));
+      base = await presenterPage.show(
+        panelHtml(presenterPage.nextId("dialog"), presenterPage.ms(SHOW_MS), boxes, content, font, "in")
+      );
       const at = cursor.position;
       if (at) await cursor.drawAt(at.x, at.y);
       await presenterPage.wait(1500);
@@ -790,7 +824,9 @@ var __presenter = (() => {
       const pointer = end ? cursor.html() : "";
       const settled = [...layers.values()].join("");
       const id = presenterPage.nextId("dialog");
-      closing = await presenterPage.show(panelHtml(id, boxes, content, font, "out", settled) + pointer);
+      closing = await presenterPage.show(
+        panelHtml(id, presenterPage.ms(HIDE_MS), boxes, content, font, "out", settled) + pointer
+      );
       await Promise.all([base, ...layers.keys()].map(disposeOverlay));
       base = null;
       layers.clear();
@@ -808,7 +844,7 @@ var __presenter = (() => {
     if (pressed) {
       const id = presenterPage.nextId("pressed");
       await panel.show(
-        `<style>@keyframes ${id} { to { visibility: visible; } }</style><div style="visibility:hidden; animation:${id} 0s ${PRESS_DOWN_MS}ms forwards">${pressed}</div>`,
+        `<style>@keyframes ${id} { to { visibility: visible; } }</style><div style="visibility:hidden; animation:${id} 0s ${presenterPage.ms(PRESS_DOWN_MS)}ms forwards">${pressed}</div>`,
         pressed
       );
     }
@@ -1209,20 +1245,23 @@ var __presenter = (() => {
     const scroll0 = bounds.scrollY;
     const maxScroll = Math.max(scroll0, bounds.maxScroll);
     assertInView(area, bounds, "highlight: the selection", maxScroll - scroll0, DRAG_GAP + 1);
-    const ms = dragDuration(area);
+    const dragMs = dragDuration(area);
+    const ms = presenterPage.ms(dragMs);
     const context = { area, scroll0, maxScroll, bottom: bounds.bottom, top: bounds.top };
     const steps = Array.from({ length: 61 }, (_, i) => [i / 60, dragState(i / 60, context)]);
     const end = dragState(1, context);
-    const fadeDelay = ms + Math.max(0, fadeOutAfter - options.fadeMs);
+    const fadeDelay = dragMs + Math.max(0, fadeOutAfter - options.fadeMs);
+    const id = presenterPage.nextId("drag");
+    const fadeMs = presenterPage.ms(options.fadeMs);
     const drag = presenterPage.show(
-      dragHtml(presenterPage.nextId("drag"), area, steps, ms, fadeDelay, options.fadeMs, colors, options.cursorSize)
+      dragHtml(id, area, steps, ms, presenterPage.ms(fadeDelay), fadeMs, colors, options.cursorSize)
     );
-    const scrolling = end.scroll > scroll0 ? scrollAlong(scroller, { scroll0, maxScroll, ms, area, bottom: bounds.bottom }) : presenterPage.wait(ms);
+    const scrolling = end.scroll > scroll0 ? scrollAlong(scroller, { scroll0, maxScroll, ms, area, bottom: bounds.bottom }) : presenterPage.wait(dragMs);
     const overlay = await drag;
     await cursor.hide();
     await scrolling;
     await cursor.drawAt(end.x, end.y);
-    presenterPage.removeAfter(overlay, fadeDelay - ms + options.fadeMs + 50);
+    presenterPage.removeAfter(overlay, fadeDelay - dragMs + options.fadeMs + 50);
     return { x: area.x, y: end.top, width: area.width, height: end.y - end.top };
   }
   async function selectBoxes(presenterPage, scroller, selection, caption, colors) {
@@ -1393,16 +1432,21 @@ var __presenter = (() => {
     show(html) {
       return this.page.screencast.showOverlay(html);
     }
-    /** Removes the overlay after `ms`; `dispose()` removes it right away. */
-    removeAfter(overlay, ms) {
+    /** Removes the overlay after `value` ms at the current `speed` (see `ms`); `dispose()` removes it right away. */
+    removeAfter(overlay, value) {
       const timer = setTimeout(() => {
         this.#pending.delete(timer);
         void disposeOverlay(overlay);
-      }, ms);
+      }, this.ms(value));
       this.#pending.set(timer, overlay);
     }
-    wait(ms) {
-      return this.page.waitForTimeout(ms);
+    /** A presenter duration at the current `speed`: `value` is the duration at speed 1, ms. */
+    ms(value) {
+      return value / this.options.speed;
+    }
+    /** Waits for a presenter duration at the current `speed` (see `ms`). The app's own timing isn't paced this way. */
+    wait(value) {
+      return this.page.waitForTimeout(this.ms(value));
     }
     viewport() {
       return this.page.evaluate(() => ({ width: innerWidth, height: innerHeight }));

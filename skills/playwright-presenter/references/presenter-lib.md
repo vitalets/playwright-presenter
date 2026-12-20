@@ -5,7 +5,7 @@ to each target, a drag-selection with a caption, and a ripple on clicks. They're
 overlays (`page.screencast.showOverlay`, Playwright 1.59+), so they show in the video but not in the page DOM,
 snapshots or screenshots.
 
-In a Playwright script, create the presenter with `new Presenter(context)`. With playwright-cli or Playwright MCP,
+In a Playwright script, create the presenter with `new Presenter(context)`. With playwright-cli,
 the skill's `scripts/presenter-lib.js` creates it and attaches it to every page of the context as `page.presenter`.
 The methods below are the same, e.g. `await page.presenter.highlight(locator, 'New todo added')`.
 
@@ -16,7 +16,7 @@ new tab), and shows a pointer on each. Helpers act on the page of their locator.
 the pointer starts where it was on that page.
 
 ```ts
-const presenter = new Presenter(context, { moveMs: 600 });
+const presenter = new Presenter(context, { cursorSize: 48 });
 ```
 
 ## `highlightPageHeading(caption?, page?)`
@@ -130,7 +130,7 @@ Changes [options](#options) after creation. With playwright-cli, it's the only w
 creates the presenter, and `run-code --filename` can't pass it arguments.
 
 ```js
-page.presenter.setOptions({ moveMs: 600, cursorSize: 48, colors: { ripple: '#38bdf8' } });
+page.presenter.setOptions({ cursorSize: 48, colors: { ripple: '#38bdf8' } });
 ```
 
 ## `getOptions()`
@@ -162,6 +162,7 @@ the page around it as needed.
 | `colors`       | yellow highlight, red error | `{ highlight?: { caption, fill }, error?: { caption, fill }, ripple? }`                                                                                          |
 | `font`         | system sans-serif           | Fallback caption font, used after the page's own font.                                                                                                           |
 | `cursorSize`   | `40`                        | Hand pointer size, px.                                                                                                                                           |
+| `speed`        | `1`                         | Pace of every animation and pause, captions included: 2 is twice as fast, 0.5 twice as slow. The `*Ms` options are durations at speed 1.                         |
 | `moveMs`       | `800`                       | Pointer move duration.                                                                                                                                           |
 | `fadeMs`       | `450`                       | Fade in/out duration.                                                                                                                                            |
 | `startPauseMs` | `1500`                      | Pause before the first helper on a page, so viewers see the page first.                                                                                          |

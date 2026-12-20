@@ -1,9 +1,9 @@
 ---
 
 name: playwright-presenter
-description: Records a video presentation of a web app feature or user flow with the Playwright CLI (or Playwright MCP), in the real browser, with a hand pointer, drag-selection highlights with captions and click ripples that show what happens and prove it works. Use when asked to record, demo, present or verify a feature on video, to reproduce a reported bug, or to highlight, point at or caption elements in a Playwright recording.
+description: Records a video presentation of a web app feature or user flow with the Playwright CLI, in the real browser, with a hand pointer, drag-selection highlights with captions and click ripples that show what happens and prove it works. Use when asked to record, demo, present or verify a feature on video, to reproduce a reported bug, or to highlight, point at or caption elements in a Playwright recording.
 metadata:
-  version: "2026-12-18"
+  version: "2026-12-20"
 ---
 
 # Playwright presenter
@@ -36,46 +36,59 @@ the report (step 6, "Report").
 
 Throughout, leave the app's data as you found it (see "Cleanup").
 
-### Rehearse consecutive scrolls
+### Parts of a recording
 
-Before recording, rehearse at the final viewport size, including a fixed size. Use `getActions()` to find
-consecutive small incidental scrolls in the same direction. If the targets stay in place and fit together in
-the same scroller with room for the cursor and captions, add one smooth scroll to the group's final position
-before the first affected action. Let it settle. Rehearse again from the initial state and verify that the
-targets and overlays are visible, the checks pass, and the affected actions report zero scroll.
+- **Environment**: `playwright-cli` commands (`open`, `resize`, `state-load`, `goto`) set the browser, viewport
+  size, auth and URL. Their values come from the inputs and may change from machine to machine, so no file holds them.
+- **Setup** (`setup.js`, optional): adds the data the plan needs through the app's UI or API, before the video
+  starts.
+- **Scenario** (`scenario.js`): everything the video depends on, presenter options (`setOptions`) included, so
+  rerunning the environment, setup and scenario gives the same video.
+- **Cleanup** (`cleanup.js`, optional): undoes what the run changed.
 
 ## Inputs
 
 The caller may pass any of these explicitly; infer the rest. Explicit inputs always win.
 
-| Input        | When not given                                                                                                                                                                                                                                                                                                                                                         |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| What to show | The user's request.                                                                                                                                                                                                                                                                                                                                                    |
-| App URL      | Infer from the project: a running dev server, the Playwright config's `baseURL` or `webServer`, the dev script in `package.json`. When nothing responds there, start the app (see "Make sure the app is running").                                                                                                                                                     |
-| Auth         | Given as a storage state file (load it with `state-load`), test user credentials, as _preloaded_ (the browser already starts signed in), or as the user's signed-in browser (see "Reuse the user's signed-in browser" in [auth.md](references/auth.md)). Otherwise, if the app needs sign-in, see [auth.md](references/auth.md). When it has no sign-in, just open it. |
-| Output dir   | `recordings/<YYYY-MM-DD>/recording-<N>/` in the current working directory, with today's date and `<N>` the lowest number from 1 that no folder there uses yet. A folder, never a file path.                                                                                                                                                                            |
-| Viewport     | Desktop. Accepts `mobile`, `tablet`, `desktop`, a width (e.g. `width 420`), a height (e.g. `height 900`), an aspect ratio (e.g. `16:9`, `9:16`), or exact width×height (e.g. `390×844`). Given dimensions and ratios are kept exact; see [viewport.md](references/viewport.md) for the rest.                                                                           |
-| Frame rate   | 25 fps, the Playwright CLI default. Given in frames per second, e.g. `fps 30`, passed as `--fps 30` in step 4 ("Record the video").                                                                                                                                                                                                                                    |
-| High density | Off. When the user asks for it (high density, HiDPI, 2×, retina), record at twice the viewport dimensions, sharp on HiDPI screens (see "High density").                                                                                                                                                                                                                |
-| Size limit   | None. Given as MB, passed to the trim script (step 5, "Trim the video and convert it").                                                                                                                                                                                                                                                                                |
-| Video format | MP4, which plays nearly everywhere (e.g. Jira previews it, not WebM). Given as `mp4` or `webm`, passed to the trim script (step 5, "Trim the video and convert it").                                                                                                                                                                                                   |
-| Attempts     | 3: how many times step 4 ("Record video") may record the scenario, the first time included.                                                                                                                                                                                                                                                                            |
-| Cursor size  | 40 (px), the presenter's default. Given as px, `scenario.js` sets it before its steps: `async (page) => { page.presenter.setOptions({ cursorSize: 48 }); return page.presenter.scenario(…); }`.                                                                                                                                                                        |
-| Files        | None: only the caller gives them, as absolute paths or where to take them. See "File uploads and dialogs".                                                                                                                                                                                                                                                             |
+- **What to show.** Default: the user's request.
+- **App URL.** Default: inferred from the project: a running dev server, the Playwright config's `baseURL` or
+  `webServer`, the dev script in `package.json`. When nothing responds there, start the app (see "Make sure the app
+  is running").
+- **Auth.** Given as a storage state file (load it with `state-load`), test user credentials, as _preloaded_ (the
+  browser already starts signed in), or as the user's signed-in browser (see "Reuse the user's signed-in browser" in
+  [auth.md](references/auth.md)). Default: if the app needs sign-in, see [auth.md](references/auth.md); when it has
+  no sign-in, just open it.
+- **Output dir.** A folder, never a file path. Default: `recordings/<YYYY-MM-DD>/recording-<N>/` in the current
+  working directory, with today's date and `<N>` the lowest number from 1 that no folder there uses yet.
+- **Viewport.** `mobile`, `tablet`, `desktop`, a width (e.g. `width 420`), a height (e.g. `height 900`), an aspect
+  ratio (e.g. `16:9`, `9:16`), or exact width×height (e.g. `390×844`). Given dimensions and ratios are kept exact;
+  see "Viewport" in step 3 ("Explore") for the rest. Default: desktop.
+- **Frame rate.** In frames per second, e.g. `fps 30`, passed as `--fps 30` in step 4 ("Record video"). Default:
+  25 fps, the Playwright CLI default.
+- **High density.** When the user asks for it (high density, HiDPI, 2×, retina), record at twice the viewport
+  dimensions, sharp on HiDPI screens (see "High density"). Default: off.
+- **Size limit.** In MB, passed to the trim script (step 5, "Trim the video and convert it"). Default: none.
+- **Video format.** `mp4` or `webm`, passed to the trim script (step 5, "Trim the video and convert it"). Default:
+  MP4, which plays nearly everywhere (e.g. Jira previews it, not WebM).
+- **Attempts.** How many times step 4 ("Record video") may record the scenario, the first time included. Default: 3.
+- **Cursor size.** In px; `scenario.js` sets it before its steps:
+  `async (page) => { page.presenter.setOptions({ cursorSize: 48 }); return page.presenter.scenario(…); }`.
+  Default: 40, the presenter's default.
+- **Speed.** A multiplier for the pace of the whole video, e.g. `speed 2` (twice as fast); `scenario.js` sets it once,
+  before its steps, with `setOptions({ speed: 2 })`. Every step keeps that pace: never change `speed` or the
+  durations (`moveMs`, `fadeMs`) mid-scenario. When the caller gave none and the app's timing needs it (e.g. a toast
+  that disappears), you may pick another scenario-wide speed; when no speed fits, or the caller's doesn't, report
+  that the step can't be shown. Default: 1.
+- **Files.** Only the caller gives them, as absolute paths or where to take them (see "File uploads and dialogs").
+  Default: none.
 
 Never create or edit `.gitignore` yourself. When you use the default `recordings/` and it didn't exist before this
 run, check whether it's inside a Git repository (`git rev-parse --show-toplevel`); if it is and Git doesn't
 ignore it already (`git check-ignore -q recordings`), suggest in the report adding it to `.gitignore`.
 
-Step 1 ("Collect context") creates the output dir. Put the plan (`plan.md`), scenario (`scenario.js`), optional data
-setup (`setup.js`) and cleanup (`cleanup.js`), and recorded video (`video.webm`) there. Step 5 ("Trim the video and
-convert it") converts the video to the requested format.
-
-### Viewport
-
-Start at the desktop preset (1280×720) unless the caller gives a viewport. Keep every dimension and aspect ratio the
-caller gives exact, and choose the rest from the actions after exploring, so the video has no incidental scrolls:
-see [viewport.md](references/viewport.md).
+Step 1 ("Collect context") creates the output dir. Put the plan (`plan.md`), the files of the recording's parts (see
+"Parts of a recording") and the recorded video (`video.webm`) there. Step 5 ("Trim the video and convert it")
+converts the video to the requested format.
 
 ### Browser visibility
 
@@ -99,20 +112,6 @@ display: on a 1× display the page fills only the top-left quarter of the video 
 attempt, check a frame of the video (e.g. with `ffmpeg`); if the page fills only a quarter, record again without high
 density and say so in the report. Mention the config file in the report, next to the other files.
 
-### Make sure the app is running
-
-Before opening the browser, check that the app's URL responds (e.g. `curl -sf -o /dev/null <url>`). If it doesn't,
-start it yourself; don't ask the user to:
-
-1. Check the project's README, docs, `package.json` scripts (`dev`, `start`, `preview`), `Makefile`,
-   `docker-compose.yml`, or the equivalent for its language. Use the documented command and port to start the app.
-2. If dependencies are missing (e.g. there is no `node_modules` directory), install them with the project's package manager.
-3. Start it in the background and wait until the URL responds, up to a minute or two. If it fails, read its output
-   and fix how you start it (e.g. the wrong port or command), or report it. The server may move to another port when
-   the default one is busy: use the URL it prints.
-4. Stop the app, with any processes it spawned, before you write the report, whether the recording passed or failed.
-   Leave it running only when it was already running before you started.
-
 ## Asking the user
 
 Some things only the user can give or allow: a file to upload, a way to sign in, installing the CLI. When the run
@@ -122,101 +121,6 @@ needs one:
   not to ask: ask, and wait for the answer.
 - Otherwise: don't wait for an answer that can't come. Stop, and report what's missing and how to provide it, so the
   caller can run again with it.
-
-## Running the CLI
-
-The CLI keeps its files in a `.playwright-cli/` directory. Like `recordings/` (see "Inputs"), never add it to
-`.gitignore` yourself: when it didn't exist before this run and is inside a Git repository that doesn't ignore it
-already (`git check-ignore -q .playwright-cli`), suggest in the report adding `.playwright-cli/` to `.gitignore`.
-
-The presenter requires Playwright's `page.screencast.showOverlay` API (introduced in Playwright 1.59) for the
-pointer, highlights, captions, and click ripples. Try `playwright-cli` when it's on the PATH. For the project-local
-fallback, check `npx --no-install playwright --version` for 1.59 or newer and confirm the bundled CLI is available
-with `npx --no-install playwright cli --help`. The commands below use `playwright-cli`.
-
-Loading `scripts/presenter-lib.js` before recording checks the overlay API on the actual browser session, including
-when using the standalone CLI or Playwright MCP. If the standalone CLI fails this check, try the project-local
-CLI. If neither CLI is usable, don't install anything on your own: ask the user to approve
-installing it globally with `npm install -g @playwright/cli@latest` (see "Asking the user"), run that only after
-they approve, and stop and report when they decline. Run its commands one at a time, never in parallel: they all
-drive the same browser.
-`playwright-cli --help` and `playwright-cli <command> --help` list the rest.
-
-**Wait for the content each step needs.** Pages keep loading after `goto` and clicks return: lists, counters, menus
-and other data appear seconds later, and until then the page may show an empty state (e.g. "No items found") or a
-spinner. So every step waits for what it needs before you decide it's missing: wait for the content your plan
-expects with a locator's `waitFor()`, then take the `snapshot`. Playwright actions and the presenter helpers wait for
-their elements the same way (see "Matching" in [presenter-lib.md](references/presenter-lib.md)), up to the page's
-default timeout (30 seconds). Keep that default. When one step takes longer (e.g. a report takes a minute to generate),
-give the wait in that step's check its own `{ timeout }` so the result is present when the next helper runs. Wait for visible matches,
-`.filter({ visible: true })`, rather than a bare `.first()`: the first match may be a hidden copy (see "Check every
-locator" in step 3, "Explore"), and the wait then runs into its timeout.
-
-**With Playwright MCP** instead of the CLI, the same steps apply: load the helpers by calling
-`browser_run_code_unsafe` with `{ "filename": "<skill-dir>/scripts/presenter-lib.js" }`, then call them with
-`browser_run_code_unsafe` and
-`{ "code": "async (page) => { await page.presenter.highlightPageHeading('Todos page'); }" }`, and run the scenario
-with `{ "filename": "<scenario path>" }`.
-
-## Presenter helpers
-
-`<skill-dir>/scripts/presenter-lib.js` adds the helpers to the page as `page.presenter`.
-
-```bash
-playwright-cli run-code --filename <skill-dir>/scripts/presenter-lib.js
-```
-
-- Load it after `goto` and before `video-start`. It prints `Installed page.presenter: …`.
-- Load it once, on the first page. It survives navigations and follows new tabs: a tab the app opens (a link with
-  `target="_blank"`, `window.open`) gets its own pointer, and the helpers act there when given its locators (see
-  "A page in a new tab"). Loading it twice is safe: the old pointers are removed.
-
-Call the helpers with `playwright-cli run-code "async page => { … }"` (one line), e.g.
-`await page.presenter.highlight(page.getByRole('listitem'), '3 todos, 1 done')`.
-
-**Read [presenter-lib.md](references/presenter-lib.md) before writing the first step**: it documents every helper
-(`highlightPageHeading`, `highlight`, `click`, `hover`, `fill`, `scenario`, `setOptions`), its options and its
-errors. `page.presenter` is the `presenter` there. On top of it:
-
-- Captions come only from the helpers: draw no overlays of your own.
-- Pass the tab to `highlightPageHeading` when it's a new tab.
-- When a helper finds only hidden matches, open the menu, tab or section that shows the element first, with a
-  helper so the viewer sees it. When nothing matches, fix the locator. When an action's locator matches several elements,
-  make it more specific (see "Check every locator" in step 3, "Explore").
-
-## File uploads and dialogs
-
-The CLI turns every file chooser and dialog into a "modal state": `run-code` returns early while its code keeps
-running, and every later command fails until it's handled. The helpers and `scenario` take them over while they run,
-so the scenario runs in one go. Declare each one on the click that opens it, with `click`'s `dialog` option (see
-[presenter-lib.md](references/presenter-lib.md)).
-
-- **Declare it on the click, including during exploration.** Never click the trigger directly, use
-  `waitForEvent('filechooser')` or `page.on('dialog')`, or the CLI's `upload` and `dialog-*` commands.
-- **Write down each dialog's type and exact message while exploring:** the click fails when the real one differs.
-- **Use only files the caller supplies** (see "Files" in "Inputs"), with absolute paths. Never create, pick, or
-  download a file yourself. Use only filenames in captions, `plan.md`, and the report.
-- **The upload's check waits for what the app shows for the files** (e.g. the attached image's preview, the imported
-  rows) and asserts their exact count, which also catches a duplicate. It may take seconds to show: never upload
-  again because it's late.
-- **If a modal state shows anyway** (`### Modal state` in the output, or commands failing with "does not handle the
-  modal state"), don't retry: run `playwright-cli close`, then `cleanup.js` in a new session.
-
-## Cleanup
-
-Leave the app's data as you found it: undo exactly what this run added or changed (while exploring, with `setup.js`
-and in the scenario), and leave everything else as it was.
-
-- Before step 3 ("Explore") changes any data, note what the app already has, so you can tell this run's data apart.
-- Write the cleanup to `cleanup.js` in the output dir: one function expression for `run-code` that undoes this run's
-  changes with whatever the app offers (its API, its UI) and is safe to run again.
-- Make it work from a fresh session: it finds this run's data itself (e.g. through the API, by the names this run
-  gave it), or you write the created ids into it (e.g. read from the URL after creating). Never rely on the session
-  that created the data: a stuck session has to be closed first.
-- **Run it right before every `playwright-cli close`**: after exploring, and after each attempt, once you've looked at
-  the page. Never in `scenario.js` or while the video records: the video shows the feature, not the cleanup.
-- When the run changes no data, skip `cleanup.js`. When the cleanup can't undo something, say in the report what's
-  left and why.
 
 ## 1. Collect context
 
@@ -233,6 +137,20 @@ When the app's source is available, read it before you open the browser:
   constant or layout) shows on every page built from it. Search for where the components, functions or constants
   are used and trace those uses to the pages that render them. Note their URLs and what they show.
 - **What they see.** The exact text, labels, and states to expect.
+
+### Make sure the app is running
+
+Before opening the browser, check that the app's URL responds (e.g. `curl -sf -o /dev/null <url>`). If it doesn't,
+start it yourself; don't ask the user to:
+
+1. Check the project's README, docs, `package.json` scripts (`dev`, `start`, `preview`), `Makefile`,
+   `docker-compose.yml`, or the equivalent for its language. Use the documented command and port to start the app.
+2. If dependencies are missing (e.g. there is no `node_modules` directory), install them with the project's package manager.
+3. Start it in the background and wait until the URL responds, up to a minute or two. If it fails, read its output
+   and fix how you start it (e.g. the wrong port or command), or report it. The server may move to another port when
+   the default one is busy: use the URL it prints.
+4. Stop the app, with any processes it spawned, before you write the report, whether the recording passed or failed.
+   Leave it running only when it was already running before you started.
 
 ## 2. Plan
 
@@ -311,96 +229,62 @@ step's **goal** stays as planned: when the page shows something other than the g
 an error, a missing element), the step fails, and the scenario ends there (see below). Update `plan.md` right away
 for every change.
 
-1. Run `playwright-cli open` using the requested browser visibility (see "Browser visibility"), then
-   `playwright-cli resize <width> <height>`, with the starting viewport from
-   [viewport.md](references/viewport.md). With a storage state file, run
-   `playwright-cli state-load <file>` before the first `goto`.
-2. Run `playwright-cli goto <URL of the first page>`, wait for its data and run `playwright-cli snapshot`. If it
-   lands on a sign-in page, fix the auth first. When the plan needs data the app doesn't start with (e.g. 20
-   todos to make the list scroll), add it now with one `run-code` call, the **setup**, and save its code as
-   `setup.js` in the output dir. Then load the helpers (see "Presenter helpers").
-3. Follow the plan step by step. Look around with `snapshot` and plain Playwright in
-   `playwright-cli run-code "async page => { … }"`, then write each step of the video with the helpers and run it
-   right away, with its check. Do every step, including the ones that change data: step 4 ("Record video") runs
-   them again in a new browser session.
-4. **Check every locator against the live page.** Count its total and visible matches. Pages
-   often render hidden copies of an element (e.g. a mobile and a desktop layout), and a locator that also matches
-   them makes the helpers wait for an invisible element.
-   A locator for an action (click, hover, fill) must match exactly the one visible element to act on; a locator
-   for a highlight must match exactly the visible elements that prove the point (e.g. the one counter, or all 3
-   todos). Narrow a locator that matches more, e.g. with `.filter({ visible: true })`, a container, an exact name
-   or `filter({ hasText })` on a row or list item. Prefer role, label and text locators over `aria-ref` refs, which
-   change after a reload.
-5. Write a **check** for each step that changes the page (opening it, clicking, or typing). Use plain Playwright
-   to wait for the expected text, value, or element count and throw an error if the result is wrong.
-   Playwright Test's `expect` isn't available in `run-code`, so wait with `waitFor()`, compare values yourself and
-   throw an `Error` saying what was expected and found, e.g. `expected 3 todos, got 2`. A check only reads
-   the page: no clicks, scrolling or navigation. Run each check right after its step and make sure it passes.
-6. **Choose the recording viewport.** After exploring, follow the steps in
-   [viewport.md](references/viewport.md) with `playwright-cli run-code "async page =>
-   page.presenter.getActions()"`, and rehearse the chosen size in point 9.
+### Running the CLI
 
-7. Write the **scenario** to `scenario.js` in the output dir: one function expression for `run-code` that passes
-   every step to `page.presenter.scenario()` as a `step(title, action, check?)` call, in order. `action` is the
-   helper call you ran in point 3, with your checked locators, and `check` the check from point 5, for the steps
-   that change the page. The titles say what each step does in plain words, like the steps of the plan. For what
-   the scenario returns and throws, see `scenario` in [presenter-lib.md](references/presenter-lib.md). Start the
-   file with a two-line comment that names, in order, the
-   `playwright-cli` commands expected to run before this file: `open`, `resize`, `state-load` when signing in,
-   `goto`, `run-code (setup.js)` when there is a setup, and `run-code (presenter helpers)`. Only the command names,
-   no values (sizes, URLs, file paths): they come from the inputs and the plan. Leave out the video commands (the
-   file may run without recording) and how to run the file itself:
+The CLI keeps its files in a `.playwright-cli/` directory. Like `recordings/` (see "Inputs"), never add it to
+`.gitignore` yourself: when it didn't exist before this run and is inside a Git repository that doesn't ignore it
+already (`git check-ignore -q .playwright-cli`), suggest in the report adding `.playwright-cli/` to `.gitignore`.
 
-   ```js
-   // Before the scenario, run the following playwright-cli commands:
-   // open, resize, state-load, goto, run-code (presenter helpers).
-   async (page) => page.presenter.scenario(async (step) => {
-     const counter = page.getByRole('status').filter({ visible: true });
+The presenter requires Playwright's `page.screencast.showOverlay` API (introduced in Playwright 1.59) for the
+pointer, highlights, captions, and click ripples. Try `playwright-cli` when it's on the PATH. For the project-local
+fallback, check `npx --no-install playwright --version` for 1.59 or newer and confirm the bundled CLI is available
+with `npx --no-install playwright cli --help`. The commands below use `playwright-cli`.
 
-     await step(
-       'Show the Todos page',
-       () => page.presenter.highlightPageHeading('Todos page'),
-       () => counter.getByText('3 items').waitFor(),
-     );
-     await step('Highlight the counter', () => page.presenter.highlight(counter, '3 todos, 1 done'));
-   })
-   ```
+Loading `scripts/presenter-lib.js` before recording checks the overlay API on the actual browser session, including
+when using the standalone CLI. If the standalone CLI fails this check, try the project-local
+CLI. If neither CLI is usable, don't install anything on your own: ask the user to approve
+installing it globally with `npm install -g @playwright/cli@latest` (see "Asking the user"), run that only after
+they approve, and stop and report when they decline. Run its commands one at a time, never in parallel: they all
+drive the same browser.
+`playwright-cli --help` and `playwright-cli <command> --help` list the rest.
 
-   Code outside the steps runs before the first one, so keep it to locators, which do nothing until used. End the
-   file at the closing `)`, with no `;` after it: `run-code` rejects that.
-8. When the run changed data, write `cleanup.js` and run it (see "Cleanup"), and check that the app shows the data
-   the setup expects again.
-9. **Verify any viewport adjustment before recording.**
-   - **Replay each candidate** from the recording's initial state with its cursor size. Check its new entries in
-     `getActions()` and restore state between rehearsals using setup and cleanup as needed.
-   - **Accept a candidate** if it removes incidental scrolling or cursor clipping (or, for a lower inferred height,
-     adds none), preserves the intended layout and scrolling, and passes the checks. Check that the adjusted
-     layout introduces neither clipping nor incidental scrolling.
-   - **Save the final size** in `plan.md` and use it for `resize`, `video-start`, and the high-density config.
-     Keep the initial size if no candidate qualifies or the scenario can't safely be replayed.
+**Wait for the content each step needs.** Pages keep loading after `goto` and clicks return: lists, counters, menus
+and other data appear seconds later, and until then the page may show an empty state (e.g. "No items found") or a
+spinner. So every step waits for what it needs before you decide it's missing: wait for the content your plan
+expects with a locator's `waitFor()`, then take the `snapshot`. Playwright actions and the presenter helpers wait for
+their elements the same way (see "Matching" in [presenter-lib.md](references/presenter-lib.md)), up to the page's
+default timeout (30 seconds). Keep that default. When one step takes longer (e.g. a report takes a minute to generate),
+give the wait in that step's check its own `{ timeout }` so the result is present when the next helper runs. Wait for visible matches,
+`.filter({ visible: true })`, rather than a bare `.first()`: the first match may be a hidden copy (see "Check every
+locator" in step 3, "Explore"), and the wait then runs into its timeout.
 
-### A page in a new tab
+### Presenter helpers
 
-When a step opens a new tab, its action starts waiting for the tab (the page's `popup` event) before the click, and
-returns the tab. `step` returns it too: keep it in a variable for the steps that follow.
+`<skill-dir>/scripts/presenter-lib.js` adds the helpers to the page as `page.presenter`.
 
-- Keep everything in one scenario file. Call the helpers through `page.presenter`, with locators from the new tab,
-  and pass the tab to `highlightPageHeading`.
-- While exploring, `tab-list` and `tab-select <n>` switch the tab that `run-code` and `snapshot` see: after
-  `tab-select 1`, `page` in `run-code` is the new tab, and `page.presenter` works there too.
-- Once the video moves to a new tab, it stays there: don't close the tab or go back to an earlier one. Each tab
-  records its own video, and step 5 ("Trim the video and convert it") joins them in the order the tabs opened. If
-  the plan needs to go back, open that page again in the new tab with `goto`.
+```bash
+playwright-cli run-code --filename <skill-dir>/scripts/presenter-lib.js
+```
 
-When a step fails (the page doesn't reach its goal after waiting: an expected element is missing, a value is
-wrong, or an unexpected error shows), end the scenario at that step. The last step highlights in red what the page
-shows instead (a wrong value, an error) or, for a missing element, the container it should be in (see "Highlight
-what's wrong in red"). For a missing element, leave out the failing check: the video ends on the page without it,
-and the report says what's missing.
+- Load it after `goto` and before `video-start`. It prints `Installed page.presenter: …`.
+- Load it once, on the first page. It survives navigations and follows new tabs: a tab the app opens (a link with
+  `target="_blank"`, `window.open`) gets its own pointer, and the helpers act there when given its locators (see
+  "A page in a new tab"). Loading it twice is safe: the old pointers are removed.
 
-## 4. Record video
+Call the helpers with `playwright-cli run-code "async page => { … }"` (one line), e.g.
+`await page.presenter.highlight(page.getByRole('listitem'), '3 todos, 1 done')`.
 
-Write the scenario in step 3 ("Explore") by the rules for the video below, then record it here.
+**Read [presenter-lib.md](references/presenter-lib.md) before writing the first step**: it documents every helper
+(`highlightPageHeading`, `highlight`, `click`, `hover`, `fill`, `scenario`, `setOptions`), its options and its
+errors. `page.presenter` is the `presenter` there. On top of it:
+
+- Captions come only from the helpers: draw no overlays of your own.
+- Pass the tab to `highlightPageHeading` when it's a new tab.
+- When a helper finds only hidden matches, open the menu, tab or section that shows the element first, with a
+  helper so the viewer sees it. When nothing matches, fix the locator. When an action's locator matches several elements,
+  make it more specific (see "Check every locator" in step 3, "Explore").
+
+### Rules for the video
 
 Use the helpers for interactions they support. Don't use the CLI's `click`, `fill`, `hover` and `upload` commands
 while recording: viewers wouldn't see the pointer.
@@ -423,9 +307,15 @@ Once the target exists, let the helper bring it into view and highlight it.
   this step. A counter showing "2 active items" after a todo was checked off gets "One less after checking it off",
   not "2 active items"; a newly added todo "Buy milk" gets "New, not done yet", not "Buy milk". When the selection
   covers several items, give their count and state ("5 todos, 2 done"), not a list of their names.
-- **Caption the actions that move the scenario forward** with what the step does or why ("Mark the todo as done",
-  "Keep only active todos"). Don't caption routine actions, like focusing a field before typing, or an action
-  whose result you highlight right after with a caption that already explains it.
+- **Caption the actions that move the scenario forward when the caption tells viewers something the screen
+  doesn't**: why this step, why this control, or what it changes. Judge each action by that, not by its type:
+  - "Add to cart" on an Add to cart button repeats the label: leave it out, or say why ("Add a second pizza for the
+    group order").
+  - Typing a username and password in a sign-in form is self-explanatory: no caption.
+  - Filling one field of a long form can be the point of the step: say why that field ("Delivery date decides the
+    price").
+  - "Keep only active todos" on an "Active" filter says what the click changes.
+  - Skip a caption that the next highlight's caption already covers.
 - **Highlight what the caption names, as viewers see it.** A check and a highlight may use different locators:
   the check proves the point with whatever is easiest to find and read (e.g. the title of each item in a list),
   while the highlight shows the things the caption talks about as a whole (for "2 left to do", the todos, not
@@ -455,6 +345,210 @@ Once the target exists, let the helper bring it into view and highlight it.
   second pointer.
 - Captions use the page's body font, then a system sans-serif. If they come out serif on a bare Linux machine,
   install `fonts-liberation`.
+
+### Walk through the plan
+
+1. Run `playwright-cli open` using the requested browser visibility (see "Browser visibility"), then
+   `playwright-cli resize <width> <height>`, with the starting viewport from
+   "Viewport" below. With a storage state file, run
+   `playwright-cli state-load <file>` before the first `goto`.
+2. Run `playwright-cli goto <URL of the first page>`, wait for its data and run `playwright-cli snapshot`. If it
+   lands on a sign-in page, fix the auth first. When the plan needs data the app doesn't start with (e.g. 20
+   todos to make the list scroll), add it now with one `run-code` call, the **setup**, and save its code as
+   `setup.js` in the output dir. It builds URLs from `page.url()`, not a fixed origin, since the port may change.
+   Then load the helpers (see "Presenter helpers").
+3. Follow the plan step by step. Look around with `snapshot` and plain Playwright in
+   `playwright-cli run-code "async page => { … }"`, then write each step of the video with the helpers and run it
+   right away, with its check. Do every step, including the ones that change data: step 4 ("Record video") runs
+   them again in a new browser session.
+4. **Check every locator against the live page.** Count its total and visible matches. Pages
+   often render hidden copies of an element (e.g. a mobile and a desktop layout), and a locator that also matches
+   them makes the helpers wait for an invisible element.
+   A locator for an action (click, hover, fill) must match exactly the one visible element to act on; a locator
+   for a highlight must match exactly the visible elements that prove the point (e.g. the one counter, or all 3
+   todos). Narrow a locator that matches more, e.g. with `.filter({ visible: true })`, a container, an exact name
+   or `filter({ hasText })` on a row or list item. Prefer role, label and text locators over `aria-ref` refs, which
+   change after a reload.
+5. Write a **check** for each step that changes the page (opening it, clicking, or typing). Use plain Playwright
+   to wait for the expected text, value, or element count and throw an error if the result is wrong.
+   Playwright Test's `expect` isn't available in `run-code`, so wait with `waitFor()`, compare values yourself and
+   throw an `Error` saying what was expected and found, e.g. `expected 3 todos, got 2`. A check only reads
+   the page: no clicks, scrolling or navigation. Run each check right after its step and make sure it passes.
+6. **Choose the recording viewport.** After exploring, follow "Choosing the size" in
+   "Viewport" below with `playwright-cli run-code "async page =>
+   page.presenter.getActions()"`, and rehearse the chosen size in point 9.
+
+7. Write the **scenario** to `scenario.js` in the output dir: one function expression for `run-code` that passes
+   every step to `page.presenter.scenario()` as a `step(title, action, check?)` call, in order. `action` is the
+   helper call you ran in point 3, with your checked locators, and `check` the check from point 5, for the steps
+   that change the page. The titles say what each step does in plain words, like the steps of the plan. For what
+   the scenario returns and throws, see `scenario` in [presenter-lib.md](references/presenter-lib.md). Start the
+   file with a two-line comment that names, in order, the
+   `playwright-cli` commands expected to run before this file: `open`, `resize`, `state-load` when signing in,
+   `goto`, `run-code (setup.js)` when there is a setup, and `run-code (presenter helpers)`. Only the command names,
+   no values (sizes, URLs, file paths): they come from the inputs and the plan. Leave out the video commands (the
+   file may run without recording) and how to run the file itself:
+
+   ```js
+   // Before the scenario, run the following playwright-cli commands:
+   // open, resize, state-load, goto, run-code (presenter helpers).
+   async (page) => page.presenter.scenario(async (step) => {
+     const counter = page.getByRole('status').filter({ visible: true });
+
+     await step(
+       'Show the Todos page',
+       () => page.presenter.highlightPageHeading('Todos page'),
+       () => counter.getByText('3 items').waitFor(),
+     );
+     await step('Highlight the counter', () => page.presenter.highlight(counter, '3 todos, 1 done'));
+   })
+   ```
+
+   Code outside the steps runs before the first one, so keep it to locators, which do nothing until used, and
+   `setOptions`. End the file at the closing `)`, with no `;` after it: `run-code` rejects that.
+8. When the run changed data, write `cleanup.js` and run it (see "Cleanup"), and check that the app shows the data
+   the setup expects again.
+9. **Verify any viewport adjustment before recording.**
+   - **Replay each candidate** from the recording's initial state with its cursor size. Check its new entries in
+     `getActions()` and restore state between rehearsals using setup and cleanup as needed.
+   - **Accept a candidate** if it removes incidental scrolling or cursor clipping (or, for a lower inferred height,
+     adds none), preserves the intended layout and scrolling, and passes the checks. Check that the adjusted
+     layout introduces neither clipping nor incidental scrolling.
+   - **Save the final size** in `plan.md` and use it for `resize`, `video-start`, and the high-density config.
+     Keep the initial size if no candidate qualifies or the scenario can't safely be replayed.
+
+### When a step fails
+
+When a step fails (the page doesn't reach its goal after waiting: an expected element is missing, a value is
+wrong, or an unexpected error shows), end the scenario at that step. The last step highlights in red what the page
+shows instead (a wrong value, an error) or, for a missing element, the container it should be in (see "Highlight
+what's wrong in red"). For a missing element, leave out the failing check: the video ends on the page without it,
+and the report says what's missing.
+
+### Viewport
+
+Start at the desktop preset (1280×720) unless the caller gives a viewport. Keep every dimension and aspect ratio the
+caller gives exact, and choose the rest from the actions after exploring.
+
+The goal: a video without incidental scrolls, i.e. scrolls the plan doesn't ask for, often a few pixels to bring a
+target or the cursor fully into view. Pick the size that avoids them, and among sizes that do, prefer a standard
+aspect ratio and the smallest size, so the video has neither odd proportions nor empty space.
+
+#### Classes
+
+| Class   | Preset (CSS px) | Widths    | Aspect ratios (width:height) |
+| ------- | --------------- | --------- | ---------------------------- |
+| Mobile  | 390×694         | below 600 | 9:16, 9:19.5, 2:3            |
+| Tablet  | 768×1024        | 600–1023  | 3:4, 1:1, 4:3                |
+| Desktop | 1280×720        | 1024 up   | 16:9, 16:10, 3:2, 4:3        |
+
+A width's class gives its standard heights: the width divided by each of the class's ratios, rounded up to an even
+number. For width 1280: 720, 800, 854, 960.
+
+#### Fixed and free dimensions
+
+What the caller gives is fixed: never change it. The rest is free, and the action history decides it.
+
+| Caller gives                                         | Starting viewport                                                                                  | Free                     |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------ |
+| Nothing                                              | Desktop preset                                                                                     | Both                     |
+| `mobile`, `tablet` or `desktop`                      | That preset                                                                                        | Both                     |
+| Aspect ratio only (e.g. `16:9`, `9:16`)              | Wide ratio: desktop width; 3:4 to 1:1: tablet width; narrower: mobile width. Height from the ratio | Width, keeping the ratio |
+| Width only                                           | That width; the first standard height of its class                                                 | Height                   |
+| Height only                                          | The preset with the closest height, at the given height                                            | Width                    |
+| Width and height, or one of them and an aspect ratio | Exactly that                                                                                       | None                     |
+
+#### Choosing the size
+
+1. Work out the fixed dimensions and the starting viewport from the table, and explore at that size.
+2. After exploring, read `page.presenter.getActions()` and keep only the actions of the final scenario. `maxY` and
+   `maxX` are the height and width each action needs; `scrollY` and `scrollX` show which actions scrolled.
+3. Sort out the scrolls: intentional ones (the plan scrolls, or a target far down the page, e.g. at 2400 px in a
+   720 px viewport) stay. The others are incidental: the needed height is the largest `maxY` among them and the
+   actions that didn't scroll.
+4. When the height is free, choose it in this order:
+   - The smallest standard height of the width's class that fits the needed height, even when it's lower than the
+     starting height.
+   - When none fits, or the one that fits leaves much empty space (over about 15% above the needed height), the
+     needed height rounded up to an even number.
+   - When the needed height is far beyond the class (e.g. a 390 px wide page that needs 1600 px), the scrolling is
+     part of the page: keep the starting height.
+5. When the width is free and `maxX` shows clipping, or a wider layout reflows into fewer scrolls, increase it by up
+   to 10%, starting at 5%. Then choose the height again for the new width. Keep the class's ratios even when the
+   new width crosses into another class.
+6. With only an aspect ratio given, scale both dimensions up together when the actions need more room, keeping the
+   ratio (within even rounding).
+7. Rehearse the chosen size (point 9 in "Walk through the plan").
+
+#### Examples
+
+- No viewport given, actions need 650 px: 1280×720 (16:9) stays, the smallest desktop height.
+- No viewport given, actions need 780 px: 1280×800 (16:10).
+- No viewport given, actions need 724 px: 1280×800 leaves 10% empty space, so 1280×800. Needing 860 px: 960 leaves
+  12%, so 1280×960 (4:3).
+- Width 960, actions need 700 px: 960×720 (4:3), lower than the starting 960×1280.
+- Width 960, actions need 1000 px: 1280 leaves 28% empty space, so 960×1000.
+- `mobile`, actions need 650 px: 390×694 (9:16) stays. Needing 800 px: 390×846 (9:19.5).
+- `9:16`, no width: 390×694. Actions need 900 px: 506×900, still about 9:16.
+- Desktop, a target at 2400 px and the rest within 700 px: 1280×720, the target scrolls into view.
+
+### Rehearse consecutive scrolls
+
+Before recording, rehearse at the final viewport size, including a fixed size. Use `getActions()` to find
+consecutive small incidental scrolls in the same direction. If the targets stay in place and fit together in
+the same scroller with room for the cursor and captions, add one smooth scroll to the group's final position
+before the first affected action. Let it settle. Rehearse again from the initial state and verify that the
+targets and overlays are visible, the checks pass, and the affected actions report zero scroll.
+
+### File uploads and dialogs
+
+The CLI turns every file chooser and dialog into a "modal state": `run-code` returns early while its code keeps
+running, and every later command fails until it's handled. The helpers and `scenario` take them over while they run,
+so the scenario runs in one go. Declare each one on the click that opens it, with `click`'s `dialog` option (see
+[presenter-lib.md](references/presenter-lib.md)).
+
+- **Declare it on the click, including during exploration.** Never click the trigger directly, use
+  `waitForEvent('filechooser')` or `page.on('dialog')`, or the CLI's `upload` and `dialog-*` commands.
+- **Write down each dialog's type and exact message while exploring:** the click fails when the real one differs.
+- **Use only files the caller supplies** (see "Files" in "Inputs"), with absolute paths. Never create, pick, or
+  download a file yourself. Use only filenames in captions, `plan.md`, and the report.
+- **The upload's check waits for what the app shows for the files** (e.g. the attached image's preview, the imported
+  rows) and asserts their exact count, which also catches a duplicate. It may take seconds to show: never upload
+  again because it's late.
+- **If a modal state shows anyway** (`### Modal state` in the output, or commands failing with "does not handle the
+  modal state"), don't retry: run `playwright-cli close`, then `cleanup.js` in a new session.
+
+### A page in a new tab
+
+When a step opens a new tab, its action starts waiting for the tab (the page's `popup` event) before the click, and
+returns the tab. `step` returns it too: keep it in a variable for the steps that follow.
+
+- Keep everything in one scenario file. Call the helpers through `page.presenter`, with locators from the new tab,
+  and pass the tab to `highlightPageHeading`.
+- While exploring, `tab-list` and `tab-select <n>` switch the tab that `run-code` and `snapshot` see: after
+  `tab-select 1`, `page` in `run-code` is the new tab, and `page.presenter` works there too.
+- Once the video moves to a new tab, it stays there: don't close the tab or go back to an earlier one. Each tab
+  records its own video, and step 5 ("Trim the video and convert it") joins them in the order the tabs opened. If
+  the plan needs to go back, open that page again in the new tab with `goto`.
+
+### Cleanup
+
+Leave the app's data as you found it: undo exactly what this run added or changed (while exploring, with `setup.js`
+and in the scenario), and leave everything else as it was.
+
+- Before step 3 ("Explore") changes any data, note what the app already has, so you can tell this run's data apart.
+- Write the cleanup to `cleanup.js` in the output dir: one function expression for `run-code` that undoes this run's
+  changes with whatever the app offers (its API, its UI) and is safe to run again. Like the setup, it builds URLs
+  from `page.url()`, not a fixed origin.
+- Make it work from a fresh session: it finds this run's data itself (e.g. through the API, by the names this run
+  gave it), or you write the created ids into it (e.g. read from the URL after creating). Never rely on the session
+  that created the data: a stuck session has to be closed first.
+- **Run it right before every `playwright-cli close`**: after exploring, and after each attempt, once you've looked at
+  the page. Never in `scenario.js` or while the video records: the video shows the feature, not the cleanup.
+- When the run changes no data, skip `cleanup.js`. When the cleanup can't undo something, say in the report what's
+  left and why.
+
+## 4. Record video
 
 Each recording is an **attempt**; make at most as many as the attempts input says. Finish all rehearsals before
 opening the recording session. Run `scenario.js` in the recording session only after `video-start`. If it runs
