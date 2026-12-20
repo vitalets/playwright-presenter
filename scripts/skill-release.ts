@@ -1,12 +1,12 @@
 /**
  * Releases the dev skill to `skills/playwright-presenter` (what `npx skills add` installs):
- * - requires a clean git tree;
+ * - requires a clean git tree, except in a dry run;
  * - rebuilds the bundle and stops when nothing but the version differs;
  * - runs `lint`, `typecheck`, `skill-compat` and `test:all` (local: visual baselines are macOS-only);
  * - stamps today's date as `metadata.version` and shows the lines added and removed per file;
- * - replaces the released skill after confirmation and prints the commit command.
+ * - replaces the released skill and commits it, each after confirmation.
  *
- * `--dry-run` does everything but copy the files.
+ * `npm run skill-release -- --dry-run` runs every check and shows the changes, but does not apply any changes.
  */
 
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -24,7 +24,7 @@ const releasedSkill = join(root, 'skills/playwright-presenter');
 const { values } = parseArgs({ options: { 'dry-run': { type: 'boolean', default: false } } });
 const dryRun = values['dry-run'];
 
-checkCleanTree();
+if (!dryRun) checkCleanTree();
 await writeBundle();
 
 const version = formatDate(new Date());
@@ -51,12 +51,15 @@ console.log(`\nChanges in skills/playwright-presenter, version "${version}":`);
 printChanges(getChanges(releasedSkill, staged));
 
 if (dryRun) {
-  console.log(styleText('green', `\n✔ Dry run: all checks passed, nothing copied.`));
-} else if (await confirm('Release?')) {
+  console.log(styleText('green', `\n✔ Dry run: all checks passed, no changes applied.`));
+} else if (await confirm('Copy?')) {
   rmSync(releasedSkill, { recursive: true, force: true });
   cpSync(staged, releasedSkill, { recursive: true });
-  console.log(styleText('green', `✔ Released version "${version}". Review the changes, then commit them:`));
-  console.log(`\n  git add skills && git commit -m "release skill ${version}"\n`);
+  console.log(styleText('green', `✔ Released version "${version}".`));
+  if (await confirm('Commit?')) {
+    execFileSync('git', ['add', 'skills'], { cwd: root, stdio: 'inherit' });
+    execFileSync('git', ['commit', '-m', `release skill ${version}`], { cwd: root, stdio: 'inherit' });
+  }
 } else {
   console.log('Cancelled, nothing changed.');
 }
@@ -114,11 +117,11 @@ function listFiles(dir: string): string[] {
   return readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((path) => statSync(join(dir, path)).isFile());
 }
 
-/** Asks a yes/no question, defaulting to no. */
+/** Asks a yes/no question, defaulting to yes. */
 async function confirm(question: string): Promise<boolean> {
   const rl = createInterface({ input: process.stdin, output: process.stdout });
   try {
-    return /^y(es)?$/i.test((await rl.question(`\n${question} [y/N] `)).trim());
+    return /^(y(es)?)?$/i.test((await rl.question(`\n${question} [Y/n] `)).trim());
   } finally {
     rl.close();
   }
