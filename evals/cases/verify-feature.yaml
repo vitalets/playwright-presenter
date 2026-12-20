@@ -20,11 +20,9 @@
             contains: [POST /api/todos 201]
     - type: javascript
       metric: cleanup removed the todo
-      value: file://evals/helpers/assertions/files.ts
+      value: file://evals/helpers/assertions/db.ts
       config:
-        files:
-          - path: <storage>/db.json
-            notContains: ['"title"']
+        todos: 0
 
 - description: verify-feature (fail)
   vars:

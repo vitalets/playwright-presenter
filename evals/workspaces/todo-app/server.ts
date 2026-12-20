@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { Plugin } from 'vite';
 
 type Todo = { id: number; title: string; done: boolean };
+type StoredTodo = Todo & { deletedAt?: string };
 
 /**
  * Backend for the evals. With `APP_STORAGE_DIR` set, it keeps todos in `db.json` there, so they survive a dev server
@@ -48,7 +49,15 @@ export function todosApi(): Plugin {
         const url = req.originalUrl ?? req.url;
         res.on('finish', () => logger.log(`${req.method} ${url} ${res.statusCode}`));
         if (req.method === 'GET') return getTodos(res);
-        if (req.method === 'POST') return postTodo(req, res);
+        if (req.method === 'POST' && req.url === '/restore') {
+          const body = await readJson(req).catch(() => undefined);
+          const id = body?.id;
+          if (!Number.isSafeInteger(id) || id < 1) return send(res, 400, { error: 'A valid todo ID is required' });
+          const todo = db.restore(id);
+          if (!todo) return send(res, 404);
+          return send(res, 200, todo);
+        }
+        if (req.method === 'POST' && req.url === '/') return postTodo(req, res);
         if (req.method === 'DELETE') return deleteTodo(req.url?.slice(1) ?? '', res);
         send(res, 405, { error: 'Method not allowed' });
       });
@@ -62,7 +71,7 @@ export function todosApi(): Plugin {
  */
 class TodosDb {
   private readonly file: string | undefined;
-  private readonly data: { lastId: number; todos: Todo[] };
+  private readonly data: { lastId: number; todos: StoredTodo[] };
 
   constructor(file: string | undefined) {
     this.file = file;
@@ -70,7 +79,7 @@ class TodosDb {
   }
 
   list(): readonly Todo[] {
-    return this.data.todos;
+    return this.data.todos.filter((todo) => todo.deletedAt === undefined);
   }
 
   insert(fields: Omit<Todo, 'id'>): Todo {
@@ -82,20 +91,29 @@ class TodosDb {
 
   /** Returns the updated todo, or nothing when there is none with this ID. */
   update(id: number, fields: Partial<Omit<Todo, 'id'>>): Todo | undefined {
-    const todo = this.data.todos.find((item) => item.id === id);
+    const todo = this.list().find((item) => item.id === id);
     if (!todo) return;
     Object.assign(todo, fields);
     this.save();
     return todo;
   }
 
-  /** Returns whether there was a todo with this ID. */
+  /** Marks an active todo as deleted and returns whether it was found. */
   delete(id: number): boolean {
-    const index = this.data.todos.findIndex((todo) => todo.id === id);
-    if (index === -1) return false;
-    this.data.todos.splice(index, 1);
+    const todo = this.data.todos.find((item) => item.id === id && item.deletedAt === undefined);
+    if (!todo) return false;
+    todo.deletedAt = new Date().toISOString();
     this.save();
     return true;
+  }
+
+  /** Restores the deleted record with its original ID. */
+  restore(id: number): Todo | undefined {
+    const todo = this.data.todos.find((item) => item.id === id && item.deletedAt !== undefined);
+    if (!todo) return;
+    delete todo.deletedAt;
+    this.save();
+    return todo;
   }
 
   private save() {

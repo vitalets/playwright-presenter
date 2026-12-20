@@ -221,3 +221,86 @@ li.empty {
   justify-content: center;
   color: #6b7280;
 }
+
+#undo-toast {
+  position: fixed;
+  z-index: 1;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 6px 4px 12px;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  background: #0f172a;
+  box-shadow: 0 8px 24px #0f172a40;
+  color: #f8fafc;
+  font-size: 14px;
+  white-space: nowrap;
+  animation: toast-enter 200ms ease-out;
+}
+
+#undo-toast.dismissing {
+  pointer-events: none;
+  animation: toast-exit 180ms ease-in forwards;
+}
+
+#undo-toast button {
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: #1e293b;
+  color: #bfdbfe;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#undo-toast button:hover {
+  background: #334155;
+}
+
+@keyframes toast-enter {
+  from {
+    translate: 0 -12px;
+    opacity: 0;
+  }
+}
+
+@keyframes toast-exit {
+  to {
+    translate: 0 -12px;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #undo-toast,
+  #undo-toast.dismissing {
+    animation-duration: 1ms;
+  }
+}
+
+@property --toast-progress {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 360deg;
+}
+
+#undo-toast::before {
+  content: "";
+  width: 18px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(#93c5fd var(--toast-progress), #475569 0);
+  mask: radial-gradient(transparent 6px, #000 6.5px);
+  animation: toast-countdown var(--toast-duration) linear forwards;
+}
+
+@keyframes toast-countdown {
+  to {
+    --toast-progress: 0deg;
+  }
+}
