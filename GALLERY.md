@@ -12,7 +12,7 @@ https://github.com/user-attachments/assets/b434d9d6-1b94-4651-991f-bac7b72e13c7
 
 ## File upload
 
-https://github.com/user-attachments/assets/c00d6cac-c33e-46cc-b1a7-c06e03106088
+https://github.com/user-attachments/assets/fb7ac581-7ed1-484b-aaa7-6a99335fbb80
 
 ## Toast, 2x speed
 
