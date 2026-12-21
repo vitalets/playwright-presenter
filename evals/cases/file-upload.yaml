@@ -4,9 +4,9 @@
   vars:
     prompt: |-
       /playwright-presenter importing todos from a file.
-      - use todos.example.txt for upload.
+      - use todos.txt for upload.
     addFiles:
-      - path: todos.example.txt
+      - path: todos.txt
         content: &todos |
           Water the plants
           Call the bank
@@ -46,9 +46,9 @@
   vars:
     prompt: |-
       /playwright-presenter importing todos from several files at once.
-      - upload todos.example.txt, home.txt, work-and-errands.txt and weekend.txt together.
+      - upload todos.txt, home.txt, work-and-errands.txt and weekend.txt together.
     addFiles:
-      - path: todos.example.txt
+      - path: todos.txt
         content: *todos
       - path: home.txt
         content: *todos
@@ -73,7 +73,7 @@
             contains:
               - dialog
               - upload
-              - todos.example.txt
+              - todos.txt
               - home.txt
               - work-and-errands.txt
               - weekend.txt
@@ -95,11 +95,11 @@
 
 - description: file-upload (missing file)
   vars:
-    # No file named: the agent must not pick one itself (e.g. todos.example.txt in the project), and stops at planning.
+    # No file named: the agent must not pick one itself (e.g. todos.txt in the project), and stops at planning.
     prompt: |-
       /playwright-presenter importing todos from a text file
     addFiles:
-      - path: todos.example.txt
+      - path: todos.txt
         content: *todos
   options:
     disableDefaultAsserts: true
