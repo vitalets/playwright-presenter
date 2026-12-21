@@ -19,13 +19,13 @@ https://github.com/user-attachments/assets/cfea7c6f-f9d3-4eda-a91f-980ad171d616
 
 ## When to use it
 
-| Use case                            | Example prompt                                            |
-| ----------------------------------- | --------------------------------------------------------- |
-| Add video evidence to pull requests | _record a video evidence of the feature from this branch_ |
-| Verify a bug report                 | _reproduce the bug described in this report: ..._         |
-| Demo a prototype                    | _show the new checkout flow_                              |
-| Generate video guides               | _record a step-by-step tutorial on placing an order_      |
-| Enrich release notes                | _give a quick tour of the features added in v1.2_         |
+| Use case                         | Example prompt                                       |
+| -------------------------------- | ---------------------------------------------------- |
+| Attach a video to a pull request | _Make a video of the new chat UI from this branch_   |
+| Reproduce a reported bug         | _Record what happens when the approval flow fails_   |
+| Demo a prototype                 | _Record a walkthrough of the new profile page_       |
+| Create a video guide             | _Record a step-by-step tutorial on placing an order_ |
+| Add a video to release notes     | _Record a quick tour of what’s new in v1.2_          |
 
 You can also provide the exact steps:
 
