@@ -2,8 +2,10 @@
 # The files are written into the workspace copy by the `addFiles` var, all with the same todos: the app skips duplicates.
 - description: file-upload (success)
   vars:
+    videoWidth: 640
     prompt: |-
       /playwright-presenter importing todos from a file.
+      - Record at 640 px wide.
       - use todos.txt for upload.
     addFiles:
       - path: todos.txt
