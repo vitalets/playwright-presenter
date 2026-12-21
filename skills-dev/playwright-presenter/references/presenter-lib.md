@@ -9,6 +9,62 @@ In a Playwright script, create the presenter with `new Presenter(context)`. With
 the skill's `scripts/presenter-lib.js` creates it and attaches it to every page of the context as `page.presenter`.
 The methods below are the same, e.g. `await page.presenter.highlight(locator, 'New todo added')`.
 
+- [Scenario files and checks](#scenariobody), [measurements with getActions](#getactions)
+- [Page headings](#highlightpageheadingcaption-page), [highlights](#highlightlocator-caption-options)
+- [Clicks and dialogs](#clicklocator-caption--dialog-), [hover](#hoverlocator-caption), [fill](#filllocator-text-caption)
+- [Matching and waits](#matching), [options](#options), [setOptions](#setoptionsoptions), getOptions and dispose
+
+## `getActions()`
+
+Returns a snapshot of measured actions across all pages since the presenter was installed. Calls inside and
+outside a scenario appear in the same history, which survives navigation and separate `run-code` calls.
+
+Each entry has `method`, an optional caller-supplied `caption`, and four measurements in CSS pixels.
+`maxX` and `maxY` estimate the viewport width and height needed for the target and presenter cursor or selection
+clearance. `scrollX` and `scrollY` give the signed net scroll of the target’s window or container during the action.
+Actions that replace the document or change its URL report zero scroll. Skipped actions and actions without measurable targets
+are omitted. Reinstallation clears the history.
+
+## `scenario(body)`
+
+Runs a scenario as numbered steps, so a failure says which step broke. `body` gets a `step(title, action, check?)`
+function that runs the action, then the check that waits for what the step should show. `step` passes what the
+action returned (e.g. a tab it opened) to the check, and returns it.
+
+Write `scenario.js` as a single function expression for `run-code --filename`. Give steps plain titles and
+use the same verified actions and checks as in exploration. Start with a two-line comment listing only
+the preceding CLI command names in order. Include `state-load` when used and `run-code (setup.js)` before
+the helpers when needed. Omit values, video commands and the scenario invocation.
+
+```js
+// Before the scenario, run the following playwright-cli commands:
+// open, resize, state-load, goto, run-code (presenter helpers).
+async (page) =>
+  page.presenter.scenario(async (step) => {
+    const counter = page.getByRole('status').filter({ visible: true });
+
+    await step(
+      'Show the Todos page',
+      () => page.presenter.highlightPageHeading('Todos page'),
+      () => counter.filter({ hasText: '3 items' }).waitFor(),
+    );
+    await step('Highlight the counter', () => page.presenter.highlight(counter, '3 todos, 1 done'));
+  });
+```
+
+Code outside the steps runs before the first one, so keep it to locators, which do nothing until used, and
+`setOptions`. End the file at the closing `)`, with no `;` after it: `run-code` rejects that.
+
+It returns the steps that passed, each with its action's message. A failed step throws an error with its number and
+title, whether its action or its check failed, and the steps that passed before it, e.g.
+`Step 2 (Keep only active todos), check: Timeout 30000ms exceeded.`
+
+Checks only read the page. Wait for expected content, compare exact values or counts and throw an `Error`
+with expected and actual results on mismatch. Playwright Test's `expect` is unavailable in `run-code`.
+Use `waitFor()` on visible matches before taking a snapshot or deciding content is missing. Avoid a bare
+`.first()` that might select a hidden copy. Keep the default 30 s timeout and extend only the specific wait
+in a slow step's check.
+
 ## `new Presenter(context, options?)`
 
 Creates a presenter for the pages of the browser context, including the ones opened later (e.g. a link that opens a
@@ -85,44 +141,6 @@ tooltip on screen.
 
 Clicks the field like `click`, clears it, then types the text key by key, so viewers watch it being typed. Without a
 recording, it's a plain instant `fill()`, so the test stays fast.
-
-## `scenario(body)`
-
-Runs a scenario as numbered steps, so a failure says which step broke. `body` gets a `step(title, action, check?)`
-function that runs the action, then the check that waits for what the step should show. `step` passes what the
-action returned (e.g. a tab it opened) to the check, and returns it.
-
-```ts
-const steps = await presenter.scenario(async (step) => {
-  await step('Show the Todos page', () => presenter.highlightPageHeading('Todos page'));
-  await step(
-    'Keep only active todos',
-    () => presenter.click(page.getByRole('button', { name: 'Active' })),
-    () => page.getByText('2 active items').waitFor(),
-  );
-});
-/*
- [
-   '1. Show the Todos page: Highlighted 1 element(s).',
-   '2. Keep only active todos: Clicked.'
- ]
-*/
-```
-
-It returns the steps that passed, each with its action's message. A failed step throws an error with its number and
-title, whether its action or its check failed, and the steps that passed before it, e.g.
-`Step 2 (Keep only active todos), check: Timeout 30000ms exceeded.`
-
-## `getActions()`
-
-Returns a snapshot of measured actions across all pages since the presenter was installed. Calls inside and
-outside a scenario appear in the same history, which survives navigation and separate `run-code` calls.
-
-Each entry has `method`, an optional caller-supplied `caption`, and four measurements in CSS pixels.
-`maxX` and `maxY` estimate the viewport width and height needed for the target and presenter cursor or selection
-clearance. `scrollX` and `scrollY` give the signed net window scroll during the action. Actions that replace
-the document or change its URL report zero scroll. Skipped actions and actions without measurable targets
-are omitted. The history stores captions and measurements only.
 
 ## `setOptions(options)`
 
