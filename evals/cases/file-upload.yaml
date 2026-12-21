@@ -3,6 +3,8 @@
 - description: file-upload (success)
   vars:
     videoWidth: 640
+    # The final highlight needs 527 px. Allow up to 15% extra height, rounded to even dimensions.
+    videoHeight: [528, 606]
     prompt: |-
       /playwright-presenter importing todos from a file.
       - Record at 640 px wide.
