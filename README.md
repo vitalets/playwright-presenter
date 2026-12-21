@@ -17,6 +17,8 @@ Agent skill and Playwright library for polished demo videos of web apps. [Instal
 
 https://github.com/user-attachments/assets/cfea7c6f-f9d3-4eda-a91f-980ad171d616
 
+[See more video examples](GALLERY.md).
+
 ## When to use it
 
 | Use case                         | Example prompt                                       |
