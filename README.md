@@ -32,11 +32,11 @@ You can also provide the exact steps:
 ```text
 Use playwright-presenter to make a video of ordering a pizza:
 
-1. Open the pizza menu. Caption "Pizza Planet".
-2. Highlight the available pizza cards.
-3. Select the first pizza.
-4. Increase the quantity to 2.
-5. Add the pizzas to the cart.
+1. Open the pizza menu. Caption "Pizza Planet"
+2. Highlight the available pizza cards
+3. Select the first pizza
+4. Increase the quantity to 2
+5. Add the pizzas to the cart
 ```
 
 ## When not to use it
@@ -72,7 +72,8 @@ This project builds on that API to produce a polished, ready-to-share video in o
 Just ask your agent:
 
 ```text
-Install the playwright-presenter skill from https://github.com/vitalets/playwright-presenter
+Install or update the playwright-presenter skill:
+https://github.com/vitalets/playwright-presenter
 ```
 
 Or use [skills.sh](https://www.skills.sh/):
@@ -85,12 +86,6 @@ We recommend installing globally, so it’s available in any project.
 
 The skill requires [Playwright CLI](https://playwright.dev/agent-cli/introduction) **1.59+**.
 If it's missing, the agent will suggest installing it on the first run.
-
-**Update the skill regularly** to get new features:
-
-```text
-Update the playwright-presenter skill from https://github.com/vitalets/playwright-presenter and summarize what's new.
-```
 
 ### 2. Ask your agent to make a video
 
@@ -110,11 +105,11 @@ Or invoke the skill explicitly using your agent's syntax:
 If something is wrong, ask for changes in a follow-up message:
 
 ```text
-Record one more time: highlight the total price before checkout.
+Record one more time: highlight the total price before checkout
 ```
 
 ```text
-Skip the sign-up step and start from the dashboard.
+Skip the sign-up step and start from the dashboard
 ```
 
 The agent reuses the plan and scenario from the previous run, to save your time and tokens.
@@ -159,6 +154,51 @@ recordings/2026-12-01/recording-1/
 └── video.mp4     # the final video
 ```
 
+<details>
+<summary>Example <code>plan.md</code></summary>
+
+```markdown
+# Add two pizzas to the cart
+
+## Setup
+
+- Start the app with `npm run dev`.
+- Open `http://localhost:<port>`.
+- Use a 1280×720 browser window and an empty cart.
+
+## Steps
+
+1. ✅ Show the pizza cards on `/menu`. Caption: "Pizza Planet".
+2. ✅ Pick "Margherita". Caption: "Choose a pizza".
+3. ✅ Set quantity to 2. Caption: "Make it two".
+4. ✅ Add to cart and open it. Check 2 Margheritas. Caption: "Two pizzas in the cart".
+
+## Cleanup
+
+- Remove the pizzas from the cart.
+```
+
+</details>
+
+<details>
+<summary>Example <code>scenario.js</code></summary>
+
+```js
+async (page) =>
+  page.presenter.scenario(async (step) => {
+    const margherita = page.getByRole('article', { name: 'Margherita' });
+
+    await step('Show the pizza cards', () => page.presenter.highlight(page.getByRole('article'), 'Pizza Planet'));
+    await step(
+      'Set the quantity to 2',
+      () => page.presenter.click(margherita.getByRole('button', { name: 'Increase quantity' })),
+      () => margherita.locator('.qty-value').filter({ hasText: /^2$/ }).waitFor(),
+    );
+  });
+```
+
+</details>
+
 ### Authentication
 
 If the app needs sign-in, the agent signs in before recording, so the video shows the app, not the sign-in page:
@@ -169,7 +209,7 @@ If the app needs sign-in, the agent signs in before recording, so the video show
 
   ```text
   playwright-presenter: ...
-  - Reuse the sign-in from my Chrome.
+  - Reuse the sign-in from my Chrome
   ```
 
   This needs Chrome 144+ with remote debugging switched on at `chrome://inspect/#remote-debugging`.
@@ -189,7 +229,7 @@ By default, Playwright records videos at standard pixel density.
 If you have a HiDPI (Retina) display, you can request **high density** for sharper text and UI details:
 
 ```text
-playwright-presenter: make a video of ordering a pizza.
+playwright-presenter: make a video of ordering a pizza
 - video width 960
 - high density
 - 30 fps
@@ -207,7 +247,7 @@ You can ask an agent to show the plan before recording:
 
 ```text
 playwright-presenter: ...
-- show me the plan for approval.
+- show me the plan for approval
 ```
 
 Choose when it stops:
@@ -284,8 +324,8 @@ The full API and options are in the library reference:
 If a video comes out wrong, ask your agent to investigate what went wrong, then [open an issue](https://github.com/vitalets/playwright-presenter/issues) and attach its findings together with the video. For example:
 
 ```text
-The video doesn't look right. 
-Investigate why and write a short report for the playwright-presenter maintainers.
+The video doesn't look right
+Investigate why and write a short report for the playwright-presenter maintainers
 
 <describe what's wrong>
 ```
