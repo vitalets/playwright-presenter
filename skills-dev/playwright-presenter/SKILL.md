@@ -32,6 +32,7 @@ Explicit inputs win. Infer the rest.
 | Auth                  | Storage state, test credentials, preloaded session or user's signed-in browser when needed                                  |
 | Output directory      | `recordings/<YYYY-MM-DD>/recording-<N>/` under the working directory, today and first unused number from 1. Always a folder |
 | Viewport              | Desktop by default. Accept mobile, tablet, desktop, width, height, ratio or exact dimensions                                |
+| Orientation           | Horizontal by default for desktop and tablet, vertical for mobile                                                           |
 | Visibility            | Headless throughout unless visible browser or high density requested                                                        |
 | High density          | Off. HiDPI, Retina or 2× requires headed recording at twice the CSS dimensions                                              |
 | Frame rate            | 25 fps                                                                                                                      |
@@ -53,6 +54,9 @@ and `.playwright-cli/` directories already exist. Never edit `.gitignore`.
 Inside the project, read the relevant source, diff and tests before opening the browser. Trace shared code
 to all affected pages and identify their URLs, labels and expected states. Outside the project, use the request.
 
+**Before opening the browser**, run `node <skill-dir>/scripts/viewport.mjs start` with the
+[caller's viewport preferences](references/viewport.md#starting-viewport). Use the returned CSS size for the plan and exploration.
+
 When sign-in is needed, read [auth.md](references/auth.md). Use supplied auth first, otherwise use the project's
 method or, outside the project, reuse the user's signed-in session as described there. Verify sign-in before recording.
 
@@ -68,9 +72,6 @@ Track every affected page as shown or follow-up. Reserve follow-ups for the repo
 
 Give each step a goal. A step passes when the app reaches that goal. For bug reproduction, title the plan
 after the bug and expect the reported error or wrong state. Reproducing it counts as success.
-
-**Before opening the browser**, read [viewport.md](references/viewport.md) and determine the starting viewport.
-Keep supplied dimensions and ratios. For width alone, use the first ratio of that width's class.
 
 Before choosing highlights and captions, read [visuals.md](references/visuals.md). Introduce each page.
 Highlight both the value that proves the result (a counter, label or total) and the elements it applies to.
@@ -152,18 +153,16 @@ successfully, mark the original goal as failed in both the plan and the report.
 ### Choose and verify the recording viewport
 
 If replay is unsafe or a genuine app failure prevents valid sizing, keep the starting viewport,
-skip unsafe rehearsals and report the limitation. Otherwise rehearse the complete `scenario.js`
-from the scenario starting state with the recording options.
-To choose any free dimension, wait for **all planned actions and checks to succeed**, then use only that
-rehearsal's `page.presenter.getActions()` entries to [choose the size](references/viewport.md#choose-the-size).
-Discard partial and exploratory measurements. After a script failure, fix it, restore the original data
-and repeat the full rehearsal before measuring.
+skip unsafe rehearsals and report the limitation. Otherwise [rehearse the complete scenario](references/viewport.md#choose-the-size)
+from its starting state with the recording options. After a script failure, fix it, restore the original data
+and repeat the full rehearsal.
 
-When safe, [verify the final viewport](references/viewport.md#verify-the-candidate), including fixed sizes. A successful
-rehearsal of the same script and options at that size counts. Inspect fresh `getActions()` entries for
-[consecutive scrolls](references/viewport.md#rehearse-consecutive-scrolls) and check layout and intended scrolling.
+After **all planned actions and checks succeed**, run `viewport.mjs recommend` if any dimension is free.
+Pass the original preferences and only that rehearsal's `page.presenter.getActions()` entries.
 
-Save the selected size in `plan.md`.
+When safe, [verify the candidate](references/viewport.md#verify-the-candidate), including fixed sizes.
+Check layout, clipping and intentional scrolling. Inspect fresh measurements for
+[consecutive scrolls](references/viewport.md#rehearse-consecutive-scrolls) and save the final CSS size in `plan.md`.
 
 ## 4. Record
 
