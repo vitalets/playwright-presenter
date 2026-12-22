@@ -39,10 +39,10 @@
 - description: omit-tiny-scroll
   vars:
     scrollCount: 0
-    # At 1280×720 the click needs 745 px and the highlight 812 px (the selection keeps 72 px below the last todo), a
-    # 92 px scroll. The smallest desktop height that fits is 854 px.
+    # The selection ends at 740 px. The 40 px hand and its clearance need another 48 px, so 720 px
+    # requires a 68 px scroll. The smallest standard desktop height that fits is 800 px (16:10).
     videoWidth: 1280
-    videoHeight: [812, 854]
+    videoHeight: [788, 800]
     prompt: |-
       /playwright-presenter
       - Record on desktop.

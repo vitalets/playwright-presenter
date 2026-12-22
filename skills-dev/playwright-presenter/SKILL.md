@@ -166,16 +166,18 @@ to clear previous measurements. [Run the complete scenario once](references/view
 After a script failure, fix it, restore the original data and repeat the full rehearsal.
 
 After every successful rehearsal, **inspect `page.presenter.getActions()` even at a fixed size**.
-Only if a dimension is free, run `viewport.mjs recommend` with the original preferences and pipe
-`page.presenter.getActions()` directly to the helper.
+**Before planning scrolls, run `viewport.mjs recommend` whenever a dimension is free.** A preset alone
+leaves both dimensions free. Only two explicit dimensions or one dimension plus a ratio fix the size.
+Pipe `page.presenter.getActions()` directly to the helper with the caller's original preferences.
 
 When safe, [verify the candidate](references/viewport.md#verify-the-candidate), including fixed sizes.
-Check layout, clipping and intentional scrolling. Save the final CSS size in `plan.md`.
+Check layout, clipping and intentional scrolling. Save the final CSS size in `plan.md` before planning scrolls.
 
 ## 4. Record
 
 **Before recording, run [scroll.mjs](references/viewport.md#rehearse-consecutive-scrolls) on the complete
-final-size rehearsal**, including at fixed sizes. Apply its combined scrolls in `scenario.js` and rehearse
+final-size rehearsal**, including at fixed sizes. An empty plan means no scrolls can be combined.
+Apply its combined scrolls in `scenario.js` and rehearse
 again. Verify that the combined actions stay still and the script returns an empty scroll plan. Preserve
 intentional scrolling. Document any unsafe replay or infeasible combination in `plan.md`.
 
