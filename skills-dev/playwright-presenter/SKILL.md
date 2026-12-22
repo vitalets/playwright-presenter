@@ -165,14 +165,19 @@ recording options. **Reinstall the presenter helpers immediately before every re
 to clear previous measurements. [Run the complete scenario once](references/viewport.md#choose-the-size).
 After a script failure, fix it, restore the original data and repeat the full rehearsal.
 
-After **all planned actions and checks succeed**, run `viewport.mjs recommend` if any dimension is free.
-Pass the original preferences and pipe `page.presenter.getActions()` directly to the helper.
+After every successful rehearsal, **inspect `page.presenter.getActions()` even at a fixed size**.
+Only if a dimension is free, run `viewport.mjs recommend` with the original preferences and pipe
+`page.presenter.getActions()` directly to the helper.
 
 When safe, [verify the candidate](references/viewport.md#verify-the-candidate), including fixed sizes.
-Check layout, clipping and intentional scrolling. Inspect fresh measurements for
-[consecutive scrolls](references/viewport.md#rehearse-consecutive-scrolls) and save the final CSS size in `plan.md`.
+Check layout, clipping and intentional scrolling. Save the final CSS size in `plan.md`.
 
 ## 4. Record
+
+**Before recording, resolve every pair of consecutive actions with nonzero `scrollY` of the same sign**
+in the final rehearsal. [Combine eligible pre-scrolls](references/viewport.md#rehearse-consecutive-scrolls)
+and verify the result in rehearsal. For any pair that remains, explain in `plan.md` what prevents a single
+scroll. A fixed viewport alone doesn't explain why two movements are needed.
 
 Before recording, confirm the flow and size in `plan.md`, rehearsal results or limitations, and cleanup.
 If cleanup was incomplete, record the actual state and disclose it. Respect the attempt limit.

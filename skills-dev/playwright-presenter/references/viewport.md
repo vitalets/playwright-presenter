@@ -48,7 +48,7 @@ with the same preferences and measurements. Verify each candidate before accepti
 - **Incidental scroll** can be avoided by adjusting the viewport.
 - **Pre-scroll** brings a target or selection start into view before an action.
 - **Highlight scroll** follows the cursor during a highlight selection.
-- **Combined scroll** replaces several consecutive incidental scrolls with one smooth movement.
+- **Combined scroll** replaces several consecutive pre-scrolls with one smooth movement.
 
 ## Verify the candidate
 
@@ -63,11 +63,16 @@ candidate qualifies.
 
 ## Rehearse consecutive scrolls
 
-At the final size, inspect the completed rehearsal's `getActions()` entries for consecutive small incidental
-scrolls in the same direction. If replay is safe and the targets stay in place and fit together in the same
-scroller with room for the cursor and captions, add a combined scroll to the group's final position before
-the first affected action. Let it settle. Rehearse again from the scenario starting state and verify that
-the targets and overlays are visible, the checks pass, and the affected actions report zero scroll.
+For consecutive same-direction pre-scrolls in `getActions()`, check whether the first target would still
+be usable at the last action's scroll position. Include room for the cursor and captions. Preserve intentional
+scrolling and any scrolling that follows a highlight selection.
+
+When replay is safe and the targets stay in place and fit together in the same scroller, add one smooth
+scroll to `scenario.js` before the first affected action. For a stable scroller, the sum of the group's
+signed `scrollY` values gives the distance to move. Let the scroll settle before the action starts.
+
+Rehearse again from the scenario starting state. Verify that the targets and overlays are visible,
+the checks pass, and the affected actions now report zero scroll.
 
 ## High density
 
