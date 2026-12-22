@@ -118,12 +118,15 @@ async function scrollBoundsInFrame(scroller: Scroller, target?: Box): Promise<Sc
  * Scroll delta that brings the area into view: 0 when it's already visible and ends END_GAP above the bottom (the
  * caption then goes wherever there's room); for an area further down, just enough to show its bottom edge END_GAP
  * above the bottom, which leaves the room above it for the caption; for one above, just enough to show it with room
- * above for the caption. An area too tall for the screen goes right below the top, and the drag scrolls along to its
- * end.
+ * above for the caption. For a tall area, only bring the start into view if the pointer can't start there
+ * with END_GAP below it. The highlight scrolls along to the end.
  */
 export function scrollDeltaForArea(area: Box, { top, bottom }: Bounds, captionRoom: number): number {
   if (area.y >= top && area.y + area.height <= bottom - END_GAP) return 0;
-  if (area.height > bottom - top - captionRoom - END_GAP) return area.y - top - SCROLL_MARGIN;
+  if (area.height > bottom - top - captionRoom - END_GAP) {
+    if (area.y >= top && area.y <= bottom - END_GAP) return 0;
+    return area.y - top - SCROLL_MARGIN;
+  }
   if (area.y + area.height > bottom - END_GAP) return area.y + area.height - bottom + END_GAP;
   return area.y - top - captionRoom;
 }

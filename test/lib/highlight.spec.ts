@@ -28,6 +28,26 @@ test('fails when no element is visible, and counts the hidden matches', async ({
   await presenter.dispose();
 });
 
+test('a tall highlight with a visible start scrolls only during the selection', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 694 });
+  await page.setContent('<div style="margin-top: 240px; height: 1500px">Todos</div>');
+  const list = page.locator('div');
+  const initial = (await list.boundingBox())!;
+  const presenter = new Presenter(page.context(), { startPauseMs: 0, enabled: true });
+  const show = page.screencast.showOverlay.bind(page.screencast);
+  let topBeforeMove: number | undefined;
+  page.screencast.showOverlay = async (html, options) => {
+    if (html.includes('pw-presenter-move-')) topBeforeMove = (await list.boundingBox())?.y;
+    return show(html, options);
+  };
+
+  await presenter.highlight(list, undefined, { area: 'box' });
+  await presenter.dispose();
+  expect(topBeforeMove).toBe(initial.y);
+  const end = (await list.boundingBox())!;
+  expect(end.y + end.height).toBeLessThanOrEqual(694);
+});
+
 test.describe('looks', () => {
   skipVisualOnCI();
 
