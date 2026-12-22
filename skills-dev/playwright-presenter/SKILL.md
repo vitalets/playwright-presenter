@@ -128,7 +128,7 @@ changed. Report anything left changed and why.
 
 Add missing data through the app in one `run-code` call and save it as `setup.js` if needed.
 Before each rehearsal and recording attempt, use setup as needed to recreate the scenario starting state.
-After navigation and setup, install the helpers once on the first page with
+After navigation and setup, install the helpers on the first page with
 `playwright-cli run-code --filename <skill-dir>/scripts/presenter-lib.js`. They survive navigation.
 
 - Before writing or running the first presenter action, read [presenter-lib.md](references/presenter-lib.md)
@@ -160,12 +160,13 @@ successfully, mark the original goal as failed in both the plan and the report.
 ### Choose and verify the recording viewport
 
 If replay is unsafe or a genuine app failure prevents valid sizing, keep the starting viewport,
-skip unsafe rehearsals and report the limitation. Otherwise [rehearse the complete scenario](references/viewport.md#choose-the-size)
-from its starting state with the recording options. After a script failure, fix it, restore the original data
-and repeat the full rehearsal.
+skip unsafe rehearsals and report the limitation. Otherwise restore the scenario starting state and use the
+recording options. **Reinstall the presenter helpers immediately before every rehearsal**, including retries,
+to clear previous measurements. [Run the complete scenario once](references/viewport.md#choose-the-size).
+After a script failure, fix it, restore the original data and repeat the full rehearsal.
 
 After **all planned actions and checks succeed**, run `viewport.mjs recommend` if any dimension is free.
-Pass the original preferences and only that rehearsal's `page.presenter.getActions()` entries.
+Pass the original preferences and pipe `page.presenter.getActions()` directly to the helper.
 
 When safe, [verify the candidate](references/viewport.md#verify-the-candidate), including fixed sizes.
 Check layout, clipping and intentional scrolling. Inspect fresh measurements for

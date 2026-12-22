@@ -158,29 +158,26 @@ export function assertInView(box: Box, { top, bottom }: Bounds, what: string, re
   );
 }
 
-/**
- * Scrolls the scroller along with the drag overlay over `ms`, using the same formula as `dragState` in
- * `highlight.ts` (the function passed to `evaluate` can't import it).
- */
-export async function scrollAlong(
-  scroller: Scroller,
-  args: { scroll0: number; maxScroll: number; ms: number; area: Box; bottom: number },
-): Promise<void> {
+/** Interpolate the highlight's evenly spaced scroll positions with the same linear timing as its CSS keyframes. */
+export async function scrollAlong(scroller: Scroller, ms: number, positions: number[]): Promise<void> {
   await scroller.evaluate(
-    (el, { scroll0, maxScroll, ms, area, bottom, endGap }) =>
-      new Promise<void>((resolve) => {
+    (el, { ms, positions }) =>
+      new Promise<void>((resolve, reject) => {
         const start = performance.now();
+        const last = positions.length - 1;
         const frame = (now: number) => {
           const t = Math.max(0, Math.min(1, (now - start) / ms));
-          const yInPage = scroll0 + area.y + area.height * (1 - (1 - t) ** 3);
-          const scroll = Math.min(maxScroll, Math.max(scroll0, yInPage - bottom + endGap));
-          el?.scrollTo({ top: scroll, behavior: 'instant' });
+          const index = Math.min(Math.floor(t * last), last - 1);
+          const from = positions[index];
+          const to = positions[index + 1];
+          if (from === undefined || to === undefined) return reject(new Error('Missing highlight scroll position'));
+          el?.scrollTo({ top: from + (to - from) * (t * last - index), behavior: 'instant' });
           if (t < 1) requestAnimationFrame(frame);
           else resolve();
         };
         requestAnimationFrame(frame);
       }),
-    { ...args, endGap: END_GAP },
+    { ms, positions },
   );
 }
 

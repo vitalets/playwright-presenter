@@ -45,9 +45,22 @@ export function areaOf(boxes: readonly Box[], gap = DRAG_GAP): Box {
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
-/** Duration of a drag selection over the area: longer for larger areas, within bounds. */
-export function dragDuration(area: Box): number {
-  return Math.round(Math.min(1800, Math.max(700, 500 + Math.hypot(area.width, area.height))));
+/** Each 600 CSS pixels of highlight scrolling adds one second at speed 1. */
+const HIGHLIGHT_SCROLL_PX_PER_SECOND = 600;
+
+/** Cap the base selection time, then add time for the distance the scroller actually travels. */
+export function dragDuration(area: Box, scrollDistance: number): number {
+  const base = Math.min(1800, Math.max(700, 500 + Math.hypot(area.width, area.height)));
+  return Math.round(base + (scrollDistance * 1000) / HIGHLIGHT_SCROLL_PX_PER_SECOND);
+}
+
+/** Accelerate and decelerate over the first and last 15% of a scrolling highlight, cruising in between. */
+function scrollingProgress(t: number): number {
+  const ramp = 0.15;
+  const speed = 1 / (1 - ramp);
+  if (t < ramp) return (speed * t * t) / (2 * ramp);
+  if (t > 1 - ramp) return 1 - (speed * (1 - t) ** 2) / (2 * ramp);
+  return speed * (t - ramp / 2);
 }
 
 export type DragContext = {
@@ -74,18 +87,18 @@ export type DragState = {
 };
 
 /**
- * Position at time t (0..1) of a drag selection: the pointer eases out to the bottom right corner, and the scroller
- * scrolls just enough to keep it END_GAP above the bottom of its visible content. Content scrolled under the top hides the
- * selection there. `scrollAlong` in `scrolling.ts` repeats the formula for `scroll`, because functions passed to
- * `page.evaluate` can't reference this module.
+ * Position at a fraction of the selection's path (0..1). Scroll just enough to keep the pointer END_GAP
+ * above the bottom of the visible content and clip the selection at the top.
  */
-export function dragState(t: number, { area, scroll0, maxScroll, bottom, top: visibleTop }: DragContext): DragState {
-  const eased = 1 - (1 - t) ** 3;
-  const yInPage = scroll0 + area.y + area.height * eased;
+export function dragState(
+  progress: number,
+  { area, scroll0, maxScroll, bottom, top: visibleTop }: DragContext,
+): DragState {
+  const yInPage = scroll0 + area.y + area.height * progress;
   const scroll = Math.min(maxScroll, Math.max(scroll0, yInPage - bottom + END_GAP));
   const y = yInPage - scroll;
   const top = Math.max(area.y - (scroll - scroll0), visibleTop);
-  return { x: area.x + area.width * eased, y, top, scroll };
+  return { x: area.x + area.width * progress, y, top, scroll };
 }
 
 /**
@@ -178,8 +191,8 @@ async function boxesOf(visible: Locator, area: NonNullable<HighlightOptions['are
 }
 
 /**
- * Moves the pointer to the top left corner of the area and drags a selection to its bottom right corner, with ease-out
- * timing. When the area ends below the scroller's visible content, the scroller scrolls along as the pointer reaches
+ * Moves the pointer to the top left corner of the area and drags a selection to its bottom right corner.
+ * When the area ends below the scroller's visible content, the scroller scrolls along as the pointer reaches
  * the bottom, like a real drag selection. The selection stays until `fadeOutAfter` ms after the drag, then fades out.
  * Returns the visible part of the selection, in viewport coordinates.
  */
@@ -197,13 +210,17 @@ async function dragSelect(
   const scroll0 = bounds.scrollY;
   const maxScroll = Math.max(scroll0, bounds.maxScroll);
   assertInView(area, bounds, 'highlight: the selection', maxScroll - scroll0, DRAG_GAP + 1);
-  const dragMs = dragDuration(area);
-  const ms = presenterPage.ms(dragMs);
   const context = { area, scroll0, maxScroll, bottom: bounds.bottom, top: bounds.top };
-  // The overlay animation is precomputed from dragState (overlays are fixed on screen and can't follow the page),
-  // while the scroller scrolls with the same formula in its own animation loop, started at the same moment.
-  const steps = Array.from({ length: 61 }, (_, i) => [i / 60, dragState(i / 60, context)] as [number, DragState]);
   const end = dragState(1, context);
+  const scrollDistance = end.scroll - scroll0;
+  const dragMs = dragDuration(area, scrollDistance);
+  const ms = presenterPage.ms(dragMs);
+  // The fixed overlay and the page scroller interpolate the same keyframes.
+  const steps = Array.from({ length: 61 }, (_, i): [number, DragState] => {
+    const t = i / 60;
+    const progress = scrollDistance > 0 ? scrollingProgress(t) : 1 - (1 - t) ** 3;
+    return [t, dragState(progress, context)];
+  });
   const fadeDelay = dragMs + Math.max(0, fadeOutAfter - options.fadeMs);
   const id = presenterPage.nextId('drag');
   const fadeMs = presenterPage.ms(options.fadeMs);
@@ -211,8 +228,12 @@ async function dragSelect(
     dragHtml(id, area, steps, ms, presenterPage.ms(fadeDelay), fadeMs, colors, options.cursorSize),
   );
   const scrolling =
-    end.scroll > scroll0
-      ? scrollAlong(scroller, { scroll0, maxScroll, ms, area, bottom: bounds.bottom })
+    scrollDistance > 0
+      ? scrollAlong(
+          scroller,
+          ms,
+          steps.map(([, state]) => state.scroll),
+        )
       : presenterPage.wait(dragMs);
   const overlay = await drag;
   await cursor.hide();

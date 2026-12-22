@@ -24,17 +24,16 @@ node "$skill/scripts/viewport.mjs" start --width 640
 
 ## Choose the size
 
-Isolate each complete rehearsal. [Action history](presenter-lib.md#getactions) accumulates across tabs and
-`run-code` calls until presenter reinstallation. Capture its length immediately before the run.
-Check that every planned action and check succeeded before piping the new entries to `recommend`.
-The history alone cannot establish success. Include actions with zero scroll.
+Reinstall the helpers immediately before each rehearsal, including retries. This resets
+[action history](presenter-lib.md#getactions) across all tabs. Run the entire scenario once and confirm
+every planned action and check succeeded before passing the history to `recommend`.
 
 ```sh
-before=$(playwright-cli --raw run-code 'page => page.presenter.getActions().length')
+playwright-cli run-code --filename "$skill/scripts/presenter-lib.js"
 playwright-cli run-code --filename "$out/scenario.js"
 
-# Only after the full rehearsal succeeds, in the same shell and presenter session
-playwright-cli --raw run-code "page => page.presenter.getActions().slice($before)" |
+# Only after the full rehearsal succeeds, in the same presenter session
+playwright-cli --raw run-code 'page => page.presenter.getActions()' |
   node "$skill/scripts/viewport.mjs" recommend --width 640
 ```
 
