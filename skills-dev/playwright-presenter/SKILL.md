@@ -77,8 +77,8 @@ Give each step a goal. A step passes when the app reaches that goal. For bug rep
 after the bug and expect the reported error or wrong state. Reproducing it counts as success.
 
 Before choosing highlights and captions, read [visuals.md](references/visuals.md). Introduce each page.
-Highlight both the value that proves the result (a counter, label or total) and the elements it applies to.
-Verify each before highlighting it and caption what it proves. Open only the first URL directly, then use
+Verify evidence before highlighting it. Choose what to highlight based on what best proves the requested result.
+Open only the first URL directly, then use
 the app's links and menus except when [returning in a new tab](references/multi-tab.md).
 
 If an upload needs a file the caller hasn't identified, ask now. If unavailable, stop before exploring and

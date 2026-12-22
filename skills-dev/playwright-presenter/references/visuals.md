@@ -16,9 +16,7 @@ is just an ID). Choose whichever gives viewers more context.
   otherwise the parent that repeats once per item) and narrow it to the proven ones, e.g.
   `page.getByRole('listitem').filter({ has: <the check's locator> })`. Check while exploring that it matches as
   many elements as the check counted.
-- **Nothing moves while something is highlighted**, so viewers can focus on it: highlight one thing at a time
-  (e.g. first the counter, then the todos), and the smallest elements that prove the point (e.g. the counter,
-  not the whole footer).
+- Highlight the smallest elements that prove the point.
 - **A caption never comes before its evidence.** Highlight only what a check has already confirmed (e.g. the
   counter after the check waited for `3 items`), so the video never shows a claim before the page
   supports it, e.g. while a list is still loading.
@@ -56,9 +54,7 @@ Use `{ style: 'error' }` for red. Yellow is the default.
 
 ## Scroll intentionally
 
-The helpers scroll smoothly to off-screen elements, just far enough to show them. Show visible targets before
-scrolling to others. For example, highlight a long list before its footer count so the highlight scroll brings
-both into view in sequence.
+The helpers scroll smoothly to off-screen elements, just far enough to show them.
 
 When scrolling is part of the feature or must happen before the next target exists
 (such as in an infinite feed), add an explicit scenario step that scrolls the page or feed container a bounded
