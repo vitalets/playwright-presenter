@@ -47,8 +47,8 @@ test.describe('in an offset iframe', () => {
     const box = await status.boundingBox();
     expect(await presenter.highlight(status)).toBe('Highlighted 1 element(s).');
     expect(await scrollYOf(page)).toEqual([0, 0]);
-    // The selection ends 8px (DRAG_GAP) past the text's right edge, and the hand (40px) goes past it.
-    expect(presenter.getActions()[0]?.maxX).toBeCloseTo((box?.x ?? 0) + (box?.width ?? 0) + 8 + 40, 0);
+    // The selection extends 8px past the text. Only 14 of the hand's 24 SVG units lie right of the fingertip.
+    expect(presenter.getActions()[0]?.maxX).toBeCloseTo((box?.x ?? 0) + (box?.width ?? 0) + 8 + (40 * 14) / 24, 0);
   });
 
   test('scrolls the iframe, not the page, to a button below its fold, and logs it in page coordinates', async ({

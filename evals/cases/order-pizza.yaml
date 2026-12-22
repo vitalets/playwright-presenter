@@ -1,6 +1,7 @@
 # Ordering a pizza in a client-side shop (no server): a demo-friendly flow through menu, cart and checkout.
 description: order-pizza
 vars:
+  scrollCount: 0
   workspace: pizza-shop
   # 960×720 at high density: 4:3 is the smallest standard height that fits the app.
   videoWidth: 1920

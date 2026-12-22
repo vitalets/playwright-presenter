@@ -2,6 +2,7 @@
 # The files are written into the workspace copy by the `addFiles` var, all with the same todos: the app skips duplicates.
 - description: file-upload (success)
   vars:
+    scrollCount: 0
     videoWidth: 640
     # The final highlight needs 527 px. Allow up to 15% extra height, rounded to even dimensions.
     videoHeight: [528, 606]
@@ -48,6 +49,7 @@
 
 - description: file-upload (multiple)
   vars:
+    scrollCount: 0
     prompt: |-
       /playwright-presenter importing todos from several files at once.
       - upload todos.txt, home.txt, work-and-errands.txt and weekend.txt together.

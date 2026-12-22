@@ -32,6 +32,9 @@ assert:
     config:
       path: recordings/*/*/video.mp4
   - type: javascript
+    metric: recording matches the specified scroll count
+    value: file://evals/helpers/assertions/scrolls.ts
+  - type: javascript
     metric: app source is unchanged
     value: file://evals/helpers/assertions/diff.ts
     config:

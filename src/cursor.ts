@@ -10,6 +10,11 @@ import { disposeOverlay } from './utils.js';
 /** Fingertip of the hand in the SVG's 24×24 viewBox. */
 const FINGERTIP = [10, 2.5] as const;
 
+/** Offset of the fingertip from the top left of the rendered cursor, in CSS pixels. */
+export function fingertipOffset(size: number): Point {
+  return { x: (FINGERTIP[0] * size) / 24, y: (FINGERTIP[1] * size) / 24 };
+}
+
 /**
  * Time from the start of a click until the pressing hand is at its lowest, ms: the moment the ripple starts. This and
  * the other durations here are at speed 1: pass them through `PresenterPage.ms`.
@@ -42,8 +47,7 @@ function handSvg(size: number): string {
  * Transforms are centered on the fingertip, so a scaling animation keeps it in place.
  */
 export function cursorHtml(x: number, y: number, size: number, animation = ''): string {
-  const hx = (FINGERTIP[0] * size) / 24;
-  const hy = (FINGERTIP[1] * size) / 24;
+  const { x: hx, y: hy } = fingertipOffset(size);
   return `<div style="position:absolute; left:${x - hx}px; top:${y - hy}px; transform-origin:${hx}px ${hy}px; ${animation}">${handSvg(size)}</div>`;
 }
 

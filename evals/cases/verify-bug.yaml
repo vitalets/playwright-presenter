@@ -2,6 +2,7 @@
 # message the page shows in yellow, and a wrong state the page shows without one in red.
 - description: verify-bug (server error)
   vars:
+    scrollCount: 0
     # Adding a todo fails with a server error.
     patch:
       - file: server.ts
@@ -27,6 +28,7 @@
 
 - description: verify-bug (empty list)
   vars:
+    scrollCount: 0
     # The API answers as if it saved a new todo, but doesn't, so the todo shows until the page reloads.
     patch:
       - file: server.ts

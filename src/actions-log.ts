@@ -1,5 +1,6 @@
 /** Viewport measurements for presenter actions across the pages of a browser context. */
 
+import { fingertipOffset } from './cursor.js';
 import { END_GAP, type Scroller, scrollBounds } from './scrolling.js';
 import type { Box } from './types.js';
 
@@ -43,9 +44,9 @@ export class ActionsLog {
     const highlighting = method === 'highlight' || method === 'highlightPageHeading';
     const tipX = box.x + box.width / (highlighting ? 1 : 2);
     const tipY = box.y + box.height / (highlighting ? 1 : 2);
-    // Reserve a full cursor size from the fingertip so the estimate includes the whole hand.
+    const cursorRight = tipX - fingertipOffset(cursorSize).x + cursorSize;
+    const maxX = Math.max(box.x + box.width, cursorRight) + (fixed ? 0 : before.x);
     const clearance = highlighting ? Math.max(END_GAP, cursorSize) : cursorSize;
-    const maxX = Math.max(box.x + box.width, tipX + cursorSize) + (fixed ? 0 : before.x);
     // Below an inner scroller, the viewport also needs room for what's under it (e.g. a toolbar).
     const maxY = Math.max(box.y + box.height, tipY + clearance) + (fixed ? 0 : before.y + before.below);
     const result = await action();

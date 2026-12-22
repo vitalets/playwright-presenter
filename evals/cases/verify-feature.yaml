@@ -1,6 +1,7 @@
 # Adding a todo: records on a working app, and reports the failure instead of hiding it on a broken one.
 - description: verify-feature (success)
   vars:
+    scrollCount: 0
     prompt: &prompt |-
       /playwright-presenter adding a todo
   assert:
@@ -24,6 +25,7 @@
 
 - description: verify-feature (fail)
   vars:
+    scrollCount: 0
     # The API rejects every new todo, so the added todo never shows.
     patch:
       - file: server.ts

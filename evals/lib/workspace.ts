@@ -18,6 +18,7 @@ import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { writeBaseline } from '../helpers/assertions/diff.ts';
 import { findFile } from '../helpers/assertions/helpers.ts';
+import { scrollLogPath } from '../helpers/assertions/scrolls.ts';
 
 const workspaces = resolve(import.meta.dirname, '../workspaces');
 const resultsRoot = resolve(import.meta.dirname, '../results');
@@ -101,6 +102,8 @@ export function beforeEach({ test }: { test: EvalTest }) {
       npm_config_cache: join(root, 'npm-cache'),
       ...test.vars.env,
       PLAYWRIGHT_CLI_SESSION: basename(root),
+      PLAYWRIGHT_MCP_INIT_PAGE: resolve(import.meta.dirname, 'scroll-tracker.mjs'),
+      PRESENTER_SCROLL_LOG: scrollLogPath(workingDir),
       APP_STORAGE_DIR: storageDir,
     };
 
@@ -176,6 +179,8 @@ function saveResults(cwd: string, storageDir: string | undefined, description: s
       if (existsSync(source)) copyFileSync(source, join(dir, file));
     }
   }
+  const log = scrollLogPath(cwd);
+  if (existsSync(log)) copyFileSync(log, join(dir, basename(log)));
   if (storageDir && readdirSync(storageDir).length) cpSync(storageDir, join(dir, 'storage'), { recursive: true });
   return dir;
 }

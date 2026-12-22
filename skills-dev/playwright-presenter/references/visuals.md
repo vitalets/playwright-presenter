@@ -56,8 +56,11 @@ Use `{ style: 'error' }` for red. Yellow is the default.
 
 ## Scroll intentionally
 
-The helpers scroll smoothly to off-screen elements, just far enough to show them. Show targets on the same
-screen before moving down. When scrolling is part of the feature or must happen before the next target exists
+The helpers scroll smoothly to off-screen elements, just far enough to show them. Show visible targets before
+scrolling to others. For example, highlight a long list before its footer count so the highlight scroll brings
+both into view in sequence.
+
+When scrolling is part of the feature or must happen before the next target exists
 (such as in an infinite feed), add an explicit scenario step that scrolls the page or feed container a bounded
 distance. During exploration, find the distance needed and check for the expected new content after scrolling.
 Once the target exists, let the helper bring it into view and highlight it.

@@ -2,6 +2,7 @@
 # cancels it as asked.
 - description: dialogs (confirm)
   vars:
+    scrollCount: 0
     prompt: |-
       /playwright-presenter removing a todo
   assert:
@@ -25,6 +26,7 @@
 
 - description: dialogs (cancel)
   vars:
+    scrollCount: 0
     prompt: |-
       /playwright-presenter removing a todo, but cancel the confirmation: the todo stays on the list
   assert:

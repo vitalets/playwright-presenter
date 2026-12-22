@@ -66,8 +66,11 @@ On every exit before reporting, stop only servers you started, including their c
 
 ## 2. Plan
 
-Choose the fewest steps that prove the result. Show shared changes on multiple contrasting pages and exercise
-changed behavior. Normally stay within three pages and about one minute unless asked for more.
+Choose the fewest steps that prove the result. When the scenario allows, order steps to minimize scrolling
+and avoid backtracking. Show nearby targets together and follow the natural reading order of the page.
+
+Show shared changes on multiple contrasting pages and exercise changed behavior.
+Normally stay within three pages and about one minute unless asked for more.
 Track every affected page as shown or follow-up. Reserve follow-ups for the report.
 
 Give each step a goal. A step passes when the app reaches that goal. For bug reproduction, title the plan
@@ -95,7 +98,11 @@ Use the test case as title and omit locators, code and secrets.
 
 ### Prepare the browser
 
-Run CLI commands serially. Prefer `playwright-cli` on PATH. If absent or helper installation fails the
+Run CLI commands serially. Wait for each command to finish and check its exit status before issuing another.
+If the shell returns a running session, keep waiting on that session. Never repeat a command just because
+its output is empty or incomplete.
+
+Prefer `playwright-cli` on PATH. If absent or helper installation fails the
 `page.screencast.showOverlay` check, use project-local `npx --no-install playwright cli` after verifying
 Playwright 1.59+ and CLI availability with `--help`. If neither works, ask before running
 `npm install -g @playwright/cli@latest`. Stop and report if declined.
@@ -175,12 +182,14 @@ If cleanup was incomplete, record the actual state and disclose it. Respect the 
 2. Run `playwright-cli video-start <output-dir>/video.webm --size <width>x<height>` using the viewport
    dimensions (double for HiDPI). Include `--fps <rate>` on every attempt when supplied.
    Record even if the feature is broken or the page failed to load.
-3. Run `playwright-cli run-code --filename <scenario path>` once, without pauses between steps.
+3. Run `playwright-cli run-code --filename <scenario path>` exactly once per attempt, without pauses
+   between steps. Wait for it to finish before stopping the video.
 4. Run `playwright-cli video-stop` and verify the files exist. For HiDPI check the first recording's
    frame as directed in viewport.md. Inspect any failure with `snapshot` and `run-code` before cleanup.
 5. Clean up and close the session.
 
 - **Success** — keep the recording unless a HiDPI retry is needed.
+- **Uncertain recording state** — discard the attempt and start a fresh session if a retry remains.
 - **Script failure** — fix the script and repeat the complete rehearsal when safe before retrying.
 - **New application failure** — prepare the failure presentation and make the next attempt the last.
 

@@ -1,5 +1,6 @@
 - description: toast
   vars:
+    scrollCount: 0
     prompt: |-
       /playwright-presenter item removal undo
       setup: 
@@ -26,6 +27,7 @@
 
 - description: toast (speed 3)
   vars:
+    scrollCount: 0
     prompt: |-
       /playwright-presenter item removal undo, speed 3
       setup: 

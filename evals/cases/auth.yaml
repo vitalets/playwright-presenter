@@ -1,6 +1,7 @@
 # Sign-in from a saved session: the app's sign-in always fails, so only loading .auth/state.json shows the profile.
 description: auth (by discovered auth state)
 vars:
+  scrollCount: 0
   workspace: auth
   prompt: |-
     /playwright-presenter show the user profile
