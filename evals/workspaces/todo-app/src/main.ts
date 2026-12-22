@@ -67,9 +67,9 @@ function render() {
   for (const button of filterButtons) button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
 }
 
-/** Offers Undo for three seconds of real time after a confirmed deletion. */
+/** Offers Undo for four seconds of real time after a confirmed deletion. */
 function showUndo(todo: Todo) {
-  const durationMs = 3000;
+  const durationMs = 4000;
   document.querySelector('#undo-toast')?.remove();
   const toast = document.createElement('div');
   toast.id = 'undo-toast';
