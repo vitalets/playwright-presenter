@@ -27,6 +27,7 @@
 
 - description: toast (speed 3)
   vars:
+    speed: 3
     scrollCount: 0
     prompt: |-
       /playwright-presenter item removal undo, speed 3
@@ -45,11 +46,9 @@
           - POST /api/todos 201
           - POST /api/todos/restore 200
     - type: javascript
-      metric: plan.md has no failed step and scenario.js sets speed 3
+      metric: plan.md has no failed step
       value: file://evals/helpers/assertions/files.ts
       config:
         files:
           - path: recordings/*/*/plan.md
             notContains: ❌
-          - path: recordings/*/*/scenario.js
-            contains: "speed: 3"

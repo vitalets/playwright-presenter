@@ -27,6 +27,9 @@ assert:
         - path: recordings/*/*/*.webm
           exists: false
   - type: javascript
+    metric: scenario sets speed only as requested
+    value: file://evals/helpers/assertions/speed.ts
+  - type: javascript
     metric: video.mp4 exists and matches any specified dimensions
     value: file://evals/helpers/assertions/video.ts
     config:

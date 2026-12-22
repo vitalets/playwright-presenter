@@ -39,12 +39,13 @@ Explicit inputs win. Infer the rest.
 | Format and size limit | MP4 or requested WebM, unlimited unless given a limit in MB                                                                 |
 | Attempts              | 3 recordings including the first                                                                                            |
 | Cursor size           | 40 px                                                                                                                       |
-| Speed                 | 1×                                                                                                                          |
+| Speed                 | 1× unless the user explicitly requests a different speed                                                                    |
 | Files                 | Only files the caller supplies or identifies                                                                                |
 
-Set cursor size and speed once with `page.presenter.setOptions()` in `scenario.js` before its steps.
-Never vary speed, `moveMs` or `fadeMs` mid-scenario. If speed is unspecified, choose a scenario-wide speed
-when needed for transient UI. Report any step that cannot be shown at the required pace.
+Set cursor size once with `page.presenter.setOptions()` in `scenario.js` before its steps.
+Omit `speed` entirely unless the user explicitly requests a playback speed. If requested, set it in the same call.
+Keep the default pace even for transient UI or a request to keep the video short.
+Never vary speed, `moveMs` or `fadeMs` mid-scenario. Report any step that cannot be shown at the required pace.
 
 ## 1. Collect context
 
