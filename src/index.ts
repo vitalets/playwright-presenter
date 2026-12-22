@@ -138,6 +138,7 @@ export class Presenter {
   /** Removes the pointers and any pending overlays, and stops following new pages. */
   async dispose(): Promise<void> {
     this.#context.off('page', this.#onPage);
+    await this.#actions.dispose();
     await Promise.all([...this.#pages.values()].map((presenterPage) => presenterPage.dispose()));
   }
 

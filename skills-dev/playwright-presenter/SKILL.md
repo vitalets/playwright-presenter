@@ -174,10 +174,10 @@ Check layout, clipping and intentional scrolling. Save the final CSS size in `pl
 
 ## 4. Record
 
-**Before recording, resolve every pair of consecutive actions with nonzero `scrollY` of the same sign**
-in the final rehearsal. [Combine eligible pre-scrolls](references/viewport.md#rehearse-consecutive-scrolls)
-and verify the result in rehearsal. For any pair that remains, explain in `plan.md` what prevents a single
-scroll. A fixed viewport alone doesn't explain why two movements are needed.
+**Before recording, run [scroll.mjs](references/viewport.md#rehearse-consecutive-scrolls) on the complete
+final-size rehearsal**, including at fixed sizes. Apply its combined scrolls in `scenario.js` and rehearse
+again. Verify that the combined actions stay still and the script returns an empty scroll plan. Preserve
+intentional scrolling. Document any unsafe replay or infeasible combination in `plan.md`.
 
 Before recording, confirm the flow and size in `plan.md`, rehearsal results or limitations, and cleanup.
 If cleanup was incomplete, record the actual state and disclose it. Respect the attempt limit.

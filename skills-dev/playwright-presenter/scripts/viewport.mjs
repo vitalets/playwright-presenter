@@ -8,8 +8,8 @@
  * Use --widen 5 or --widen 10 to try reflow at a percentage above the original free width.
  */
 
-import { json } from 'node:stream/consumers';
 import { parseArgs } from 'node:util';
+import { readActions } from './actions.mjs';
 
 /** Presets in their default orientation, with width:height ratios in starting preference order. */
 const presets = {
@@ -108,16 +108,17 @@ function resolve(options) {
   };
 }
 
-/** Read the raw result of getActions(), including actions that didn't scroll. */
-async function readActions() {
-  if (process.stdin.isTTY) throw new Error('Pipe getActions() JSON into recommend');
-  const actions = await json(process.stdin);
-  if (!Array.isArray(actions) || !actions.length) throw new Error('Expected a nonempty array of measured actions');
-  for (const action of actions) {
-    if (!Number.isFinite(action?.maxX) || !Number.isFinite(action?.maxY))
-      throw new Error('Each action needs finite maxX and maxY measurements');
-  }
-  return actions;
+/** Keep the starting height for inner scrollers and account for the cursor extending beyond their right edge. */
+function viewportExtent({ container, area }, start) {
+  const x = container.x - container.insetLeft;
+  const y = container.y - container.insetTop;
+  const maxX = x + area.x + area.width;
+  const maxY = y + area.y + area.height;
+  if (container.kind === 'viewport' || container.kind === 'fixed') return { maxX, maxY };
+  return {
+    maxX: Math.max(container.x + container.width, maxX - container.scrollLeft),
+    maxY: Math.max(container.y + container.height, start.height),
+  };
 }
 
 /** Scale a ratio-only request up together, rounding the companion dimension to the nearest even pixel. */
@@ -189,7 +190,14 @@ async function main() {
   });
   if (operation === 'start' && values.widen !== undefined) throw new Error('--widen is only available for recommend');
   const settings = resolve(values);
-  const viewport = operation === 'start' ? settings.start : recommend(settings, await readActions(), values.widen);
+  const viewport =
+    operation === 'start'
+      ? settings.start
+      : recommend(
+          settings,
+          (await readActions()).map((action) => viewportExtent(action, settings.start)),
+          values.widen,
+        );
   dimension(String(viewport.width), 'width');
   dimension(String(viewport.height), 'height');
   console.log(JSON.stringify({ viewport }));

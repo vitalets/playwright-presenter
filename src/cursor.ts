@@ -15,6 +15,14 @@ export function fingertipOffset(size: number): Point {
   return { x: (FINGERTIP[0] * size) / 24, y: (FINGERTIP[1] * size) / 24 };
 }
 
+/** Minimum empty space below the hand at the end of a highlight, in CSS pixels. */
+const MIN_SPACE_BELOW_CURSOR = 12;
+
+/** Distance from the fingertip to the bottom edge needed to fit the hand and the space below it. */
+export function highlightBottomDistance(cursorSize: number): number {
+  return Math.ceil(cursorSize - fingertipOffset(cursorSize).y + MIN_SPACE_BELOW_CURSOR);
+}
+
 /**
  * Time from the start of a click until the pressing hand is at its lowest, ms: the moment the ripple starts. This and
  * the other durations here are at speed 1: pass them through `PresenterPage.ms`.

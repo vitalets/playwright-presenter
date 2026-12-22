@@ -48,7 +48,8 @@ test.describe('in an offset iframe', () => {
     expect(await presenter.highlight(status)).toBe('Highlighted 1 element(s).');
     expect(await scrollYOf(page)).toEqual([0, 0]);
     // The selection extends 8px past the text. Only 14 of the hand's 24 SVG units lie right of the fingertip.
-    expect(presenter.getActions()[0]?.maxX).toBeCloseTo((box?.x ?? 0) + (box?.width ?? 0) + 8 + (40 * 14) / 24, 0);
+    const { container, area } = presenter.getActions()[0]!;
+    expect(container.x + area.x + area.width).toBeCloseTo((box?.x ?? 0) + (box?.width ?? 0) + 8 + (40 * 14) / 24, 0);
   });
 
   test('scrolls the iframe, not the page, to a button below its fold, and logs it in page coordinates', async ({
@@ -68,8 +69,8 @@ test.describe('in an offset iframe', () => {
     expect((after?.y ?? 0) + (after?.height ?? 0)).toBeLessThanOrEqual((frameBox?.y ?? 0) + (frameBox?.height ?? 0));
     const [action] = presenter.getActions();
     expect(action?.scrollY).toBe(frameScroll);
-    // The viewport also needs the strip below the iframe (36px at 1280×720).
-    expect(action?.maxY).toBeGreaterThanOrEqual((before?.y ?? 0) + (before?.height ?? 0) + 36);
+    expect(action?.container).toMatchObject({ kind: 'frame', x: 64, y: 36, width: 1152, height: 648, scrollTop: 0 });
+    expect(action?.area.y).toBeCloseTo((before?.y ?? 0) - 36);
   });
 });
 

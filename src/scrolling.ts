@@ -6,11 +6,6 @@ import { frameOf, frameViewOf } from './frames.js';
 import type { PresenterPage } from './presenter-page.js';
 import type { Box } from './types.js';
 
-/**
- * Room kept between the end of a selection (where the pointer stops) and the bottom of the screen, so the drag
- * doesn't end at the very edge.
- */
-export const END_GAP = 72;
 /** Space kept between a tall area scrolled in right below the header and the header. */
 export const SCROLL_MARGIN = 16;
 /** The same for click and hover targets: the hand is drawn below the pointer's tip. */
@@ -32,8 +27,13 @@ export type ScrollBounds = {
   top: number;
   /** Bottom edge of the visible content: the scroller's bottom, at most the viewport's. */
   bottom: number;
-  /** Height of the viewport below `bottom` (e.g. a toolbar under a scrolling feed). */
-  below: number;
+  left: number;
+  right: number;
+  /** Origin of the scrollport before clipping by headers, the viewport or ancestor frames. */
+  originX: number;
+  originY: number;
+  scrollHeight: number;
+  kind: 'viewport' | 'element' | 'frame' | 'fixed';
   scrollX: number;
   scrollY: number;
   /** Largest possible `scrollY`. */
@@ -77,7 +77,16 @@ export async function scrollBounds(scroller: Scroller, target?: Box): Promise<Sc
   // In an iframe, the bounds are measured in its viewport: move them on screen, to the part of the iframe that shows.
   const top = Math.max(bounds.top + view.y, view.top);
   const bottom = Math.min(bounds.bottom + view.y, view.bottom);
-  return { ...bounds, top, bottom, below: view.screenHeight - bottom };
+  return {
+    ...bounds,
+    top,
+    bottom,
+    left: Math.max(bounds.left + view.x, view.left),
+    right: Math.min(bounds.right + view.x, view.right),
+    originX: bounds.originX + view.x,
+    originY: bounds.originY + view.y,
+    kind: bounds.kind === 'viewport' ? 'frame' : bounds.kind,
+  };
 }
 
 /** `scrollBounds` in the viewport coordinates of the scroller's own frame. */
@@ -85,10 +94,16 @@ async function scrollBoundsInFrame(scroller: Scroller, target?: Box): Promise<Sc
   return await scroller.evaluate((el, target) => {
     let top = 0;
     let bottom = innerHeight;
+    let originX = 0;
+    let originY = 0;
+    let right = innerWidth;
     let x = innerWidth / 2;
     if (el && el !== document.scrollingElement) {
       const rect = el.getBoundingClientRect();
-      top = Math.max(0, rect.top + el.clientTop);
+      originX = rect.left + el.clientLeft;
+      originY = rect.top + el.clientTop;
+      right = Math.min(innerWidth, originX + el.clientWidth);
+      top = Math.max(0, originY);
       bottom = Math.min(innerHeight, rect.top + el.clientTop + el.clientHeight);
       x = rect.left + rect.width / 2;
     }
@@ -106,7 +121,12 @@ async function scrollBoundsInFrame(scroller: Scroller, target?: Box): Promise<Sc
     return {
       top: inset,
       bottom,
-      below: innerHeight - bottom,
+      left: Math.max(0, originX),
+      right,
+      originX,
+      originY,
+      kind: !el ? 'fixed' : el === document.scrollingElement ? 'viewport' : 'element',
+      scrollHeight: el?.scrollHeight ?? innerHeight,
       scrollX: el?.scrollLeft ?? 0,
       scrollY: el?.scrollTop ?? 0,
       maxScroll: el ? el.scrollHeight - el.clientHeight : 0,
@@ -115,19 +135,22 @@ async function scrollBoundsInFrame(scroller: Scroller, target?: Box): Promise<Sc
 }
 
 /**
- * Scroll delta that brings the area into view: 0 when it's already visible and ends END_GAP above the bottom (the
- * caption then goes wherever there's room); for an area further down, just enough to show its bottom edge END_GAP
- * above the bottom, which leaves the room above it for the caption; for one above, just enough to show it with room
- * above for the caption. For a tall area, only bring the start into view if the pointer can't start there
- * with END_GAP below it. The highlight scrolls along to the end.
+ * Scroll just enough to fit the selection and the hand below it. When scrolling up, leave room for the caption.
+ * For a tall selection, bring only its start into view and let the drag scroll along to the end.
  */
-export function scrollDeltaForArea(area: Box, { top, bottom }: Bounds, captionRoom: number): number {
-  if (area.y >= top && area.y + area.height <= bottom - END_GAP) return 0;
-  if (area.height > bottom - top - captionRoom - END_GAP) {
-    if (area.y >= top && area.y <= bottom - END_GAP) return 0;
+export function scrollDeltaForArea(
+  area: Box,
+  { top, bottom }: Bounds,
+  captionRoom: number,
+  bottomDistance: number,
+): number {
+  const lowestTip = bottom - bottomDistance;
+  if (area.y >= top && area.y + area.height <= lowestTip) return 0;
+  if (area.height > lowestTip - top - captionRoom) {
+    if (area.y >= top && area.y <= lowestTip) return 0;
     return area.y - top - SCROLL_MARGIN;
   }
-  if (area.y + area.height > bottom - END_GAP) return area.y + area.height - bottom + END_GAP;
+  if (area.y + area.height > lowestTip) return area.y + area.height - lowestTip;
   return area.y - top - captionRoom;
 }
 
@@ -215,22 +238,6 @@ async function smoothScrollBy(presenterPage: PresenterPage, scroller: Scroller, 
 }
 
 /**
- * Whether every match has `position: fixed` or sits inside an element that has it (e.g. a modal dialog). Scrolling the
- * window doesn't move them: scrolling for them would only move the page behind.
- */
-export async function isPositionFixed(locator: Locator): Promise<boolean> {
-  return await locator.evaluateAll(
-    (elements) =>
-      elements.length > 0 &&
-      elements.every((el) => {
-        for (let a: Element | null = el; a; a = a.parentElement)
-          if (getComputedStyle(a).position === 'fixed') return true;
-        return false;
-      }),
-  );
-}
-
-/**
  * Smoothly scrolls the element just into view within its scroller (see `Scroller`), unless it's already fully
  * visible, keeping `captionRoom` above it. In an iframe, the documents holding it scroll first. Throws when it still
  * isn't on screen.
@@ -266,8 +273,9 @@ export async function scrollToArea(
   scroller: Scroller,
   area: Box,
   captionRoom: number,
+  bottomDistance: number,
 ): Promise<Box> {
-  const deltaFor = (a: Box, bounds: Bounds) => scrollDeltaForArea(a, bounds, captionRoom);
+  const deltaFor = (a: Box, bounds: Bounds) => scrollDeltaForArea(a, bounds, captionRoom, bottomDistance);
   const shown = await scrollToFrame(presenterPage, await frameOf(scroller), area, deltaFor);
   const bounds = await scrollBounds(scroller, shown);
   const delta = deltaFor(shown, bounds);

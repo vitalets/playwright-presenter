@@ -63,16 +63,22 @@ candidate qualifies.
 
 ## Rehearse consecutive scrolls
 
-For consecutive same-direction pre-scrolls in `getActions()`, check whether the first target would still
-be usable at the last action's scroll position. Include room for the cursor and captions. Preserve intentional
-scrolling and any scrolling that follows a highlight selection.
+At the final size, pipe the complete rehearsal history to the scroll planner, even for a fixed viewport.
 
-When replay is safe and the targets stay in place and fit together in the same scroller, add one smooth
-scroll to `scenario.js` before the first affected action. For a stable scroller, the sum of the group's
-signed `scrollY` values gives the distance to move. Let the scroll settle before the action starts.
+```sh
+playwright-cli --raw run-code 'page => page.presenter.getActions()' |
+  node "$skill/scripts/scroll.mjs"
+```
 
-Rehearse again from the scenario starting state. Verify that the targets and overlays are visible,
-the checks pass, and the affected actions now report zero scroll.
+Each entry in `scrolls` replaces multiple pre-scrolls with one smooth scroll to an **absolute** `scrollTop`
+in the indicated container. Apply it in `scenario.js` and let it settle immediately before `beforeAction`.
+Action numbers count measured presenter calls from 1, including headings and calls within the same step.
+Use the target's actual scroller. The container ID identifies it within the log only.
+
+Preserve intentional scrolling and scrolling during a highlight. Rehearse from the original state with
+fresh helpers. Check that the targets and captions stay visible, all checks pass and each action from
+`beforeAction` through `throughAction` reports zero `scrollY`. Run the planner again to verify
+`{"scrolls":[]}`.
 
 ## High density
 

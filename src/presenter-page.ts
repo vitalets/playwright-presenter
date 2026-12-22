@@ -16,7 +16,7 @@ import { clickWithDialog, type Dialog, validateDialog } from './dialogs/index.js
 import { findPageHeading } from './find-page-heading.js';
 import { type HighlightOptions, highlight } from './highlight.js';
 import type { PresenterOptionsResolved } from './options.js';
-import { isPositionFixed, scrollerOf } from './scrolling.js';
+import { scrollerOf } from './scrolling.js';
 import type { Overlay, Point, Size } from './types.js';
 import { disposeOverlay, plural } from './utils.js';
 
@@ -113,13 +113,11 @@ export class PresenterPage {
     await this.#firstPointer;
     return await this.withDialogGuard(async () => {
       const visible = await this.#exactlyOne(method, locator);
-      const [box, fixed] = await Promise.all([visible.boundingBox(), isPositionFixed(visible)]).catch(
-        () => [null, false] as const,
-      );
+      const box = await visible.boundingBox().catch(() => null);
       const { cursorSize } = this.options;
       const scroller = await scrollerOf(visible);
       try {
-        return await this.actions.measure(scroller, { method, caption, box, fixed, cursorSize }, () => action(visible));
+        return await this.actions.measure(scroller, { method, caption, box, cursorSize }, () => action(visible));
       } finally {
         // The action may have navigated away, which already disposed of the handle.
         await scroller.dispose().catch(() => {});

@@ -9,12 +9,12 @@ import type { Frame, JSHandle, Locator } from 'playwright-core';
 export type FrameView = {
   x: number;
   y: number;
+  left: number;
+  right: number;
   /** Top edge of the part that shows. */
   top: number;
   /** Bottom edge of the part that shows; above `top` when none of it does. */
   bottom: number;
-  /** Height of the main frame's viewport. */
-  screenHeight: number;
 };
 
 /** The frame of the document that the locator's first match or the handle belongs to. */
@@ -44,6 +44,8 @@ export async function frameViewOf(frame: Frame | null): Promise<FrameView | unde
       return {
         x: rect.left + el.clientLeft + parseFloat(style.paddingLeft),
         y: rect.top + el.clientTop + paddingTop,
+        width: el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+        screenWidth: innerWidth,
         height: el.clientHeight - paddingTop - parseFloat(style.paddingBottom),
         screenHeight: innerHeight,
       };
@@ -54,9 +56,10 @@ export async function frameViewOf(frame: Frame | null): Promise<FrameView | unde
     return {
       x,
       y,
+      left: Math.max(x, outer?.left ?? 0),
+      right: Math.min(x + content.width, outer?.right ?? content.screenWidth),
       top: Math.max(y, outer?.top ?? 0),
       bottom: Math.min(y + content.height, outer?.bottom ?? content.screenHeight),
-      screenHeight: outer?.screenHeight ?? content.screenHeight,
     };
   } finally {
     await element.dispose();

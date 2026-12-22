@@ -2,19 +2,10 @@
 
 import type { Locator } from 'playwright-core';
 import { captionRoom, holdTime, measureCaption, showCaption } from './caption.js';
-import { cursorHtml } from './cursor.js';
+import { cursorHtml, highlightBottomDistance } from './cursor.js';
 import { frameOf, frameViewOf } from './frames.js';
 import type { PresenterPage } from './presenter-page.js';
-import {
-  assertInView,
-  END_GAP,
-  isPositionFixed,
-  type Scroller,
-  scrollAlong,
-  scrollBounds,
-  scrollerOf,
-  scrollToArea,
-} from './scrolling.js';
+import { assertInView, type Scroller, scrollAlong, scrollBounds, scrollerOf, scrollToArea } from './scrolling.js';
 import type { Box, Palette } from './types.js';
 
 export type HighlightOptions = {
@@ -70,8 +61,8 @@ export type DragContext = {
   scroll0: number;
   /** Largest possible scroll position. */
   maxScroll: number;
-  /** Bottom edge of the scroller's visible content, in viewport coordinates. */
-  bottom: number;
+  /** Lowest fingertip position that leaves room for the hand, in viewport coordinates. */
+  lowestTip: number;
   /** Top edge of the scroller's visible content, below fixed or sticky headers. */
   top: number;
 };
@@ -87,15 +78,15 @@ export type DragState = {
 };
 
 /**
- * Position at a fraction of the selection's path (0..1). Scroll just enough to keep the pointer END_GAP
- * above the bottom of the visible content and clip the selection at the top.
+ * Position at a fraction of the selection's path (0..1). Scroll just enough to keep the hand in view
+ * and clip the selection at the top.
  */
 export function dragState(
   progress: number,
-  { area, scroll0, maxScroll, bottom, top: visibleTop }: DragContext,
+  { area, scroll0, maxScroll, lowestTip, top: visibleTop }: DragContext,
 ): DragState {
   const yInPage = scroll0 + area.y + area.height * progress;
-  const scroll = Math.min(maxScroll, Math.max(scroll0, yInPage - bottom + END_GAP));
+  const scroll = Math.min(maxScroll, Math.max(scroll0, yInPage - lowestTip));
   const y = yInPage - scroll;
   const top = Math.max(area.y - (scroll - scroll0), visibleTop);
   return { x: area.x + area.width * progress, y, top, scroll };
@@ -200,6 +191,8 @@ async function dragSelect(
   presenterPage: PresenterPage,
   scroller: Scroller,
   area: Box,
+  bottomDistance: number,
+  onDragScroll: () => void,
   fadeOutAfter: number,
   colors: Palette,
 ): Promise<Box> {
@@ -210,9 +203,10 @@ async function dragSelect(
   const scroll0 = bounds.scrollY;
   const maxScroll = Math.max(scroll0, bounds.maxScroll);
   assertInView(area, bounds, 'highlight: the selection', maxScroll - scroll0, DRAG_GAP + 1);
-  const context = { area, scroll0, maxScroll, bottom: bounds.bottom, top: bounds.top };
+  const context = { area, scroll0, maxScroll, lowestTip: bounds.bottom - bottomDistance, top: bounds.top };
   const end = dragState(1, context);
   const scrollDistance = end.scroll - scroll0;
+  if (scrollDistance > 0) onDragScroll();
   const dragMs = dragDuration(area, scrollDistance);
   const ms = presenterPage.ms(dragMs);
   // The fixed overlay and the page scroller interpolate the same keyframes.
@@ -252,13 +246,15 @@ async function selectBoxes(
   presenterPage: PresenterPage,
   scroller: Scroller,
   selection: Box,
+  onDragScroll: () => void,
   caption: string | undefined,
   colors: Palette,
 ) {
   const measured = caption === undefined ? undefined : await measureCaption(presenterPage, caption);
-  const area = await scrollToArea(presenterPage, scroller, selection, captionRoom(measured?.size));
+  const bottomDistance = highlightBottomDistance(presenterPage.options.cursorSize);
+  const area = await scrollToArea(presenterPage, scroller, selection, captionRoom(measured?.size), bottomDistance);
   const holdMs = holdTime(caption);
-  const selected = await dragSelect(presenterPage, scroller, area, holdMs, colors);
+  const selected = await dragSelect(presenterPage, scroller, area, bottomDistance, onDragScroll, holdMs, colors);
   if (caption) await showCaption(presenterPage, caption, [selected], colors, holdMs, true, measured);
   return holdMs;
 }
@@ -278,13 +274,12 @@ export async function highlight(
   if (!boxes.length) throw new Error(`highlight: no visible element matches ${locator.toString()}`);
   const { options } = presenterPage;
   const colors = style === 'error' ? options.error : options.highlight;
-  const positionFixed = await isPositionFixed(visible);
   const selection = areaOf(boxes);
-  const target = { method, caption, box: selection, fixed: positionFixed, cursorSize: options.cursorSize };
+  const target = { method, caption, box: selection, cursorSize: options.cursorSize };
   const scroller = await scrollerOf(visible);
   try {
-    return await presenterPage.actions.measure(scroller, target, async () => {
-      const holdMs = await selectBoxes(presenterPage, scroller, selection, caption, colors);
+    return await presenterPage.actions.measure(scroller, target, async (onDragScroll) => {
+      const holdMs = await selectBoxes(presenterPage, scroller, selection, onDragScroll, caption, colors);
       await presenterPage.wait(holdMs + 500);
       return `Highlighted ${boxes.length} element(s).`;
     });

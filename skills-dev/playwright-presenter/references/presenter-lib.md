@@ -14,11 +14,18 @@ pointer, highlights, captions and click ripples in the video only. DOM snapshots
 Returns a snapshot of measured actions across all pages since the presenter was installed. Calls inside and
 outside a scenario appear in the same history, which survives navigation and separate `run-code` calls.
 
-Each entry has `method`, an optional caller-supplied `caption`, and four measurements in CSS pixels.
-`maxX` and `maxY` estimate the viewport width and height needed for the target and presenter cursor or selection
-clearance. `scrollX` and `scrollY` give the signed net scroll of the target’s window or container during the action.
-Actions that replace the document or change its URL report zero scroll. Skipped actions and actions without measurable targets
-are omitted. Reinstallation clears the history.
+Each entry has a `method`, optional `caption` and these measurements in CSS pixels:
+
+- `container` is the visible rectangle in browser viewport coordinates before the action. Its `id` identifies
+  the scroller in this rehearsal. Its `kind` is `viewport`, `element`, `frame` or `fixed`. It includes
+  `scrollLeft`, `scrollTop`, `scrollHeight`, `maxScrollTop` and the clipped or covered `insetLeft` and `insetTop`.
+- `area` covers the target and cursor in the container's unscrolled content coordinates. Both rectangles
+  use `x`, `y`, `width` and `height`. The presenter positions captions separately.
+- `scrollX` and `scrollY` give the signed net movement during the action. `scrollDuringHighlight` marks
+  scrolling that follows the drag and must stay in the highlight.
+
+Actions that replace the document or change its URL report zero scroll. Skipped actions and actions
+without measurable targets are omitted. Reinstallation clears the history.
 
 ## Scenario files and checks
 
