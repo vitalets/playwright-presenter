@@ -37,7 +37,7 @@ Use the recording cursor size. After all planned actions and checks succeed, rea
 History accumulates across pages, exploration and separate `run-code` calls until presenter reinstallation.
 Use only new entries for the final scenario, isolating them by the history length before the run or a fresh
 installation. Only completed measurable actions appear. A snapshot alone cannot establish success.
-After fixing a broken script, restore state and replay the whole flow before sizing.
+After fixing a broken script, restore the original data and replay the whole flow before sizing.
 
 `maxX` and `maxY` estimate the required width and height in CSS pixels, including presenter clearance.
 `scrollX` and `scrollY` show net movement of the target's scroller. Preserve intentional scrolling, including
@@ -46,32 +46,39 @@ including those that did not scroll. Aim to eliminate incidental scrolls and cli
 
 ## Choose the size
 
-1. When the height is free, choose it in this order:
-   - The smallest standard height of the width's class that fits the needed height, even when it's lower than the
-     starting height.
-   - When none fits, or the one that fits leaves much empty space (over about 15% above the needed height), the
-     needed height rounded up to an even number.
-   - When the needed height is far beyond the class (e.g. a 390 px wide page that needs 1600 px), the scrolling is
-     part of the page: keep the starting height.
-2. With free width and no fixed ratio, widen by 5% and up to 10% if `maxX` shows clipping or reflow
-   reduces scrolling. Recompute any free height using the original class's ratios even across class boundaries.
-3. With only an aspect ratio given, scale both dimensions up together when the actions need more room, keeping the
-   ratio (within even rounding).
+### Free height
+
+Calculate standard heights from the **current width** and the class's ratios. A preset height applies
+only at its preset width. Let H be the required height from the measured actions.
+
+- If H is far beyond the class's range (e.g. 1600 px at width 390), keep the starting height and allow
+  the intended scrolling.
+- Otherwise find the smallest standard height S that fits H, even if it's below the starting height.
+- Use S if it exists and `S ≤ 1.15 × H` (at most about 15% extra space).
+- Otherwise round H up to an even number.
+
+### Free width
+
+With free width and no fixed ratio, widen by 5% and up to 10% if `maxX` shows clipping or reflow
+reduces scrolling. Recompute any free height using the original class's ratios even across class boundaries.
+With only an aspect ratio given, scale both dimensions up together when the actions need more room,
+keeping the ratio within even rounding.
 
 ## Verify the candidate
 
-Replay each candidate from the initial state with the selected cursor size. Inspect the new measurements
-and restore state between runs. Accept a change only if it removes incidental scrolling or cursor clipping
+If replay is unsafe, keep the starting size and report the limitation. Otherwise rehearse each new
+candidate from the scenario starting state with the recording options. Inspect the new measurements
+and restore the original data between runs. Accept a change only if it removes incidental scrolling or cursor clipping
 (or adds neither when shrinking), preserves layout and intended scrolling, and passes the checks.
-Reject new clipping or incidental scrolling. Keep the starting size if no candidate qualifies or replay
-is unsafe. Save the final CSS size in `plan.md` and use it for `resize` and the recording configuration.
+Reject new clipping or incidental scrolling. Keep the starting size if no candidate qualifies.
+Save the final CSS size in `plan.md` and use it for `resize` and the recording configuration.
 
 ## Rehearse consecutive scrolls
 
-Before recording, rehearse at the final viewport size, including a fixed size. Use `getActions()` to find
-consecutive small incidental scrolls in the same direction. If the targets stay in place and fit together in
+At the final size, including a fixed size, use the completed rehearsal’s `getActions()` entries to find
+consecutive small incidental scrolls in the same direction. If replay is safe and the targets stay in place and fit together in
 the same scroller with room for the cursor and captions, add one smooth scroll to the group's final position
-before the first affected action. Let it settle. Rehearse again from the initial state and verify that the
+before the first affected action. Let it settle. Rehearse again from the scenario starting state and verify that the
 targets and overlays are visible, the checks pass, and the affected actions report zero scroll.
 
 ## High density
@@ -96,10 +103,7 @@ density. Respect the attempt limit and report the issue. Mention the config file
 - Width 640, actions need 527 px. Start at 640×480. The next standard height, 640, exceeds 527 by about 21%,
   so choose 640×528 and rehearse it.
 - No viewport given, actions need 650 px: 1280×720 (16:9) stays, the smallest desktop height.
-- No viewport given, actions need 780 px: 1280×800 (16:10).
-- No viewport given, actions need 724 px: 1280×800 leaves 10% empty space, so 1280×800. Needing 860 px: 960 leaves
-  12%, so 1280×960 (4:3).
-- Width 960, actions need 700 px: the starting 960×720 (4:3) fits.
+- No viewport given, actions need 724 px. Choose 1280×800 (16:10), about 10% extra height.
 - Width 960, actions need 1000 px: neither tablet ratio fits, so 960×1000.
 - `mobile`, actions need 650 px: 390×694 (9:16) stays. Needing 800 px: 390×846 (9:19.5).
 - `9:16`, no width: 390×694. Actions need 900 px: 506×900, still about 9:16.

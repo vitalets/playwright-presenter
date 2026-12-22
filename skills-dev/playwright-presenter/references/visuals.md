@@ -52,7 +52,7 @@ Use `{ style: 'error' }` for red. Yellow is the default.
 | Expected error message                        | Pass | Yellow, e.g. “Adding fails”                                                     |
 | Expected wrong state without an error message | Pass | Red, e.g. “Still empty after adding”                                            |
 | Unexpected value or error message             | Fail | Red, e.g. “2 todos, expected 3”                                                 |
-| Missing element                               | Fail | Its container in red, e.g. “New todo not added”. Omit if there is no container. |
+| Unexpectedly missing element                  | Fail | Its container in red, e.g. “New todo not added”. Omit if there is no container. |
 
 ## Scroll intentionally
 

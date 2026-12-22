@@ -1,14 +1,13 @@
 # File uploads and dialogs
 
-The CLI turns every file chooser and dialog into a "modal state": `run-code` returns early while its code keeps
-running, and every later command fails until it's handled. The helpers and `scenario` take them over while they run,
-so the scenario runs in one go. Declare each one on the click that opens it, with `click`'s `dialog` option (see
-[presenter-lib.md](presenter-lib.md)).
+Declare every file chooser and JavaScript dialog on its triggering presenter click, including during
+exploration. See [click options](presenter-lib.md#clicks-and-dialogs). An undeclared trigger can leave
+the CLI blocked in a modal state while `run-code` continues in the background.
 
 ## Before clicking
 
-- **Declare it on the click, including during exploration.** Never click the trigger directly, use
-  `waitForEvent('filechooser')` or `page.on('dialog')`, or the CLI's `upload` and `dialog-*` commands.
+- Never click the trigger directly, use `waitForEvent('filechooser')` or `page.on('dialog')`, or use
+  the CLI's `upload` and `dialog-*` commands.
 - **Write down each dialog's type and exact message while exploring:** the click fails when the real one differs.
   For `beforeunload` the browser supplies the message, so declare only its type and answer.
 

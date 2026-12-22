@@ -1,18 +1,13 @@
 # Presenter library API
 
-The `playwright-presenter` library draws presenter visuals in Playwright video recordings: a hand pointer that moves
-to each target, a drag-selection with a caption, and a ripple on clicks. They're drawn with Playwright's screencast
-overlays (`page.screencast.showOverlay`, Playwright 1.59+), so they show in the video but not in the page DOM,
-snapshots or screenshots.
+With playwright-cli, `scripts/presenter-lib.js` installs `page.presenter` on every page in the context.
+In standalone scripts use `new Presenter(context)`. Playwright's screencast overlays (1.59+) show the
+pointer, highlights, captions and click ripples in the video only. DOM snapshots and screenshots omit them.
 
-In a Playwright script, create the presenter with `new Presenter(context)`. With playwright-cli,
-the skill's `scripts/presenter-lib.js` creates it and attaches it to every page of the context as `page.presenter`.
-The methods below are the same, e.g. `await page.presenter.highlight(locator, 'New todo added')`.
-
-- [Scenario files and checks](#scenariobody), [measurements with getActions](#getactions)
-- [Page headings](#highlightpageheadingcaption-page), [highlights](#highlightlocator-caption-options)
-- [Clicks and dialogs](#clicklocator-caption--dialog-), [hover](#hoverlocator-caption), [fill](#filllocator-text-caption)
-- [Matching and waits](#matching), [options](#options), [setOptions](#setoptionsoptions), getOptions and dispose
+- [Scenario files and checks](#scenario-files-and-checks), [measurements with getActions](#getactions)
+- [Page headings](#page-headings), [highlights](#highlights)
+- [Clicks and dialogs](#clicks-and-dialogs), [hover](#hover), [fill](#fill)
+- [Matching](#matching), [options](#options), [setOptions](#setoptions), [getOptions](#getoptions), [dispose](#dispose)
 
 ## `getActions()`
 
@@ -25,7 +20,9 @@ clearance. `scrollX` and `scrollY` give the signed net scroll of the target’s 
 Actions that replace the document or change its URL report zero scroll. Skipped actions and actions without measurable targets
 are omitted. Reinstallation clears the history.
 
-## `scenario(body)`
+## Scenario files and checks
+
+### `scenario(body)`
 
 Runs a scenario as numbered steps, so a failure says which step broke. `body` gets a `step(title, action, check?)`
 function that runs the action, then the check that waits for what the step should show. `step` passes what the
@@ -36,6 +33,7 @@ use the same verified actions and checks as in exploration. Start with a two-lin
 the preceding CLI command names in order. Include `state-load` when used and `run-code (setup.js)` before
 the helpers when needed. Omit values, video commands and the scenario invocation.
 
+<!-- biome-ignore format: run-code requires a function expression without a trailing semicolon. -->
 ```js
 // Before the scenario, run the following playwright-cli commands:
 // open, resize, state-load, goto, run-code (presenter helpers).
@@ -46,10 +44,10 @@ async (page) =>
     await step(
       'Show the Todos page',
       () => page.presenter.highlightPageHeading('Todos page'),
-      () => counter.filter({ hasText: '3 items' }).waitFor(),
+      () => counter.filter({ hasText: /^3 items$/ }).waitFor(),
     );
-    await step('Highlight the counter', () => page.presenter.highlight(counter, '3 todos, 1 done'));
-  });
+    await step('Highlight the counter', () => page.presenter.highlight(counter, '3 todos in the list'));
+  })
 ```
 
 Code outside the steps runs before the first one, so keep it to locators, which do nothing until used, and
@@ -75,7 +73,9 @@ the pointer starts where it was on that page.
 const presenter = new Presenter(context, { cursorSize: 48 });
 ```
 
-## `highlightPageHeading(caption?, page?)`
+## Page headings
+
+### `highlightPageHeading(caption?, page?)`
 
 Highlights the page's main heading with a caption, e.g. `'Todos page'`, so viewers know which page they are on. A
 shortcut for the call made on every page: it finds the heading itself (the only visible `h1`, or else the only
@@ -84,7 +84,9 @@ headings, and deeper ones (`h3`–`h6`) label sections or cards, so then the pag
 active page: the one opened last or the one the last helper acted on, whichever came later. Returns
 `No heading found.` when the page has none.
 
-## `highlight(locator, caption?, options?)`
+## Highlights
+
+### `highlight(locator, caption?, options?)`
 
 Drags one selection over the area of every visible match, then shows the caption, and keeps the page still
 meanwhile: the way to point viewers at what a step checks. When the matches don't fit on screen, it scrolls along
@@ -98,7 +100,9 @@ otherwise outside it wherever there's room. Options:
   its text is, otherwise the whole element; several matches always whole. `'text'` selects only the text, even of an
   element with a border or background (e.g. a card). `'box'` selects the whole element, even one that draws no box.
 
-## `click(locator, caption?, { dialog? })`
+## Clicks and dialogs
+
+### `click(locator, caption?, { dialog? })`
 
 Moves the pointer to the element and clicks with a ripple, so viewers see where the click happens. With a caption,
 it rests the pointer on the element and shows the caption next to it, without a selection, then clicks.
@@ -132,17 +136,23 @@ While `scenario` or a helper runs, the presenter handles file choosers and dialo
 playwright-cli's `run-code` midway. One that no click declares fails its step: a dialog is dismissed, and the error
 shows the declaration to add.
 
-## `hover(locator, caption?)`
+## Hover
+
+### `hover(locator, caption?)`
 
 Moves the pointer to the element, shows the caption like `click`, if any, and hovers, e.g. to open a menu or a
 tooltip on screen.
 
-## `fill(locator, text, caption?)`
+## Fill
+
+### `fill(locator, text, caption?)`
 
 Clicks the field like `click`, clears it, then types the text key by key, so viewers watch it being typed. Without a
 recording, it's a plain instant `fill()`, so the test stays fast.
 
-## `setOptions(options)`
+## setOptions
+
+### `setOptions(options)`
 
 Changes [options](#options) after creation. With playwright-cli, it's the only way to set options: the bundle
 creates the presenter, and `run-code --filename` can't pass it arguments.
@@ -151,11 +161,15 @@ creates the presenter, and `run-code --filename` can't pass it arguments.
 page.presenter.setOptions({ cursorSize: 48, colors: { ripple: '#38bdf8' } });
 ```
 
-## `getOptions()`
+## getOptions
+
+### `getOptions()`
 
 Returns the current [options](#options) with defaults applied.
 
-## `dispose()`
+## dispose
+
+### `dispose()`
 
 Removes the pointers and overlays, and stops following new pages.
 

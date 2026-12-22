@@ -9,9 +9,9 @@ description: Records a video presentation of a web app feature or user flow with
 Record one short video of the main test case for someone new to the app. Show the real behavior and verify
 what the video claims. Leave additional cases for another request.
 
-**Keep the app unchanged** unless the caller explicitly authorizes changes for this scenario. Use the app's
-UI or API for necessary setup and interactions, then restore the data. Never alter code, configuration,
-storage or responses to make a step pass without explicit authorization. Fix your recording scripts. Record genuine application failures.
+Use the app's UI or API for necessary setup and interactions, then restore its data. Change code,
+configuration, storage or responses (including mocks) only with explicit authorization for this scenario.
+Fix recording scripts and record genuine application failures.
 
 Keep credentials, tokens and private browser details out of output, recordings and shared files.
 `<skill-dir>` is the directory containing this file.
@@ -72,9 +72,10 @@ after the bug and expect the reported error or wrong state. Reproducing it count
 **Before opening the browser**, read [viewport.md](references/viewport.md) and determine the starting viewport.
 Keep supplied dimensions and ratios. For width alone, use the first ratio of that width's class.
 
-Before choosing highlights and captions, read [visuals.md](references/visuals.md). Introduce each page,
-show the result and the elements it applies to, and caption what the evidence proves. Open only the first
-URL directly, then use the app's links and menus except for the new-tab return case below.
+Before choosing highlights and captions, read [visuals.md](references/visuals.md). Introduce each page.
+Highlight both the value that proves the result (a counter, label or total) and the elements it applies to.
+Verify each before highlighting it and caption what it proves. Open only the first URL directly, then use
+the app's links and menus except when [returning in a new tab](references/multi-tab.md).
 
 If an upload needs a file the caller hasn't identified, ask now. If unavailable, stop before exploring and
 report “Not recorded: needs a file to upload”, where it's needed and accepted types. Apply the same rule
@@ -84,7 +85,7 @@ Write `plan.md` before exploration in plain language following [plan.example.md]
 Use the test case as title and omit locators, code and secrets.
 
 - **Setup** lists the start command if needed, a separate “Open `<URL>`” item (exact for fixed URLs,
-  `<port>` placeholder for a variable local port), browser size, user, initial data and upload names.
+  `<port>` placeholder for a variable local port), browser size, user, scenario starting data and upload names.
 - **Steps** is one numbered list from opening the first page through navigation, actions, highlights,
   expected text and values, and captions. Leave steps unmarked until recording ends.
 - **Cleanup** describes what to undo or says “Nothing to clean up.”
@@ -104,24 +105,27 @@ content before `snapshot` and resolve sign-in redirects first.
 
 ### Restore data after each run
 
-**Before any changes**, identify existing data. If setup, exploration or the scenario changes data, write
+**Before any changes**, identify the original application data. If setup, exploration or the scenario changes data, write
 `cleanup.js` to undo exactly those changes through the app's API or UI. Leave existing records and storage
 files intact. Make it repeatable from a fresh session using created IDs or other distinguishing data.
 Write setup and cleanup as single `run-code` function expressions building URLs from `page.url()`.
 
 Run cleanup after exploration, between rehearsals and after every recording attempt, including failures.
-Inspect the page first, then clean up before `close` and verify the initial state. For a blocked CLI modal,
-close first and clean up in a fresh session. Never clean up inside the scenario or while recording.
-Skip the file when nothing changed. Report anything left changed and why.
+Inspect the page first, then clean up before `close`. Verify through the app that the original data is
+restored. Closing the browser alone cannot confirm this. For a blocked CLI modal, close first and clean up
+in a fresh session. Never clean up inside the scenario or while recording. Skip `cleanup.js` when nothing
+changed. Report anything left changed and why.
 
 ### Build the scenario without recording
 
 Add missing data through the app in one `run-code` call and save it as `setup.js` if needed.
+Before each rehearsal and recording attempt, use setup as needed to recreate the scenario starting state.
 After navigation and setup, install the helpers once on the first page with
 `playwright-cli run-code --filename <skill-dir>/scripts/presenter-lib.js`. They survive navigation.
 
-- Before the first action, read [presenter-lib.md](references/presenter-lib.md) for scenario format,
-  checks, matching and helper options. Use `page.presenter` for supported visible actions and all captions.
+- Before writing or running the first presenter action, read [presenter-lib.md](references/presenter-lib.md)
+  for scenario format, checks, matching and options.
+  Use `page.presenter` for supported visible actions and all captions.
   Call `highlightPageHeading` on the first page and after every navigation. Draw no other overlays.
 - Before a file chooser or JS dialog trigger, read [dialogs.md](references/dialogs.md). Declare it on
   the presenter click even during exploration. Verify the exact count of uploaded results.
@@ -136,27 +140,35 @@ After opening or changing the page, use a read-only check that waits for the exp
 on mismatch. Verify evidence before highlighting it. Save the verified steps in `scenario.js` using
 `page.presenter.scenario()`. Keep environment values in the inputs and plan, outside the scenario.
 
-Update `plan.md` immediately when navigation, captions or mechanics change. Preserve goals. Correct expected
-text only when source confirms a misreading. If the app genuinely misses a goal after waiting, end there.
-Show the actual outcome in red as described in [visuals.md](references/visuals.md). For a missing element,
-omit the failing check, highlight its container if present and report the absence.
+Keep `plan.md` in sync as the flow changes. Preserve step goals. Correct expected text only when source
+confirms a misreading.
+
+If the app genuinely misses a goal after waiting, end the scenario there. For the recording, verify
+the observed outcome and [highlight it in red](references/visuals.md#show-errors-and-reproduced-bugs)
+before any check can throw and prevent the highlight. For an unexpectedly missing element, omit the
+failing check and highlight its container if present. Even if the script demonstrates the failure
+successfully, mark the original goal as failed in both the plan and the report.
 
 ### Choose and verify the recording viewport
 
-When any dimension is free, run **all planned actions and checks successfully**, then read
-`page.presenter.getActions()` and [choose the size](references/viewport.md#choose-the-size) from that run.
-Exclude exploratory and partial histories. After a script failure, fix it, restore state and rehearse
-the complete flow again before measuring. If a genuine app failure prevents valid sizing or replay is
-unsafe, keep the initial size and record the actual state.
+If replay is unsafe or a genuine app failure prevents valid sizing, keep the starting viewport,
+skip unsafe rehearsals and report the limitation. Otherwise rehearse the complete `scenario.js`
+from the scenario starting state with the recording options.
+To choose any free dimension, wait for **all planned actions and checks to succeed**, then use only that
+rehearsal's `page.presenter.getActions()` entries to [choose the size](references/viewport.md#choose-the-size).
+Discard partial and exploratory measurements. After a script failure, fix it, restore the original data
+and repeat the full rehearsal before measuring.
 
-Rehearse the final viewport, including fixed sizes, with the selected cursor size. Inspect fresh
-`getActions()` entries for consecutive scrolls, verify layout, checks and intended scrolling, and
-[rehearse adjustments](references/viewport.md#verify-the-candidate). Save the final size in `plan.md`.
+When safe, [verify the final viewport](references/viewport.md#verify-the-candidate), including fixed sizes. A successful
+rehearsal of the same script and options at that size counts. Inspect fresh `getActions()` entries for
+[consecutive scrolls](references/viewport.md#rehearse-consecutive-scrolls) and check layout and intended scrolling.
+
+Save the selected size in `plan.md`.
 
 ## 4. Record
 
-Before recording, confirm the rehearsed flow or genuine failure, verified size in `plan.md` and restored
-data. If cleanup was incomplete, record the actual state and disclose it. Respect the attempt limit.
+Before recording, confirm the flow and size in `plan.md`, rehearsal results or limitations, and cleanup.
+If cleanup was incomplete, record the actual state and disclose it. Respect the attempt limit.
 
 1. Close the rehearsal session. For each attempt open a fresh session following the scenario header,
    using the final viewport, auth, first URL, optional setup and helpers. Wait for the starting state.
@@ -167,12 +179,18 @@ data. If cleanup was incomplete, record the actual state and disclose it. Respec
 3. Run `playwright-cli run-code --filename <scenario path>` once, without pauses between steps.
 4. Run `playwright-cli video-stop` and verify the files exist. For HiDPI check the first recording's
    frame as directed in viewport.md. Inspect any failure with `snapshot` and `run-code` before cleanup.
-5. Clean up and close. Keep a successful recording unless a HiDPI retry is needed. If the script failed, fix it before retrying.
-   If the app failed, end the scenario at that failure and make the next attempt the last.
-   Delete discarded attempts including all tab videos. When attempts run out, keep the last video and report failure.
+5. Clean up and close the session.
 
-Mark `plan.md` from the final video immediately after each step number. Use `1. ✅` for reached goals,
-including expected bugs, and `2. ❌` with the actual outcome for failures. Leave unexecuted steps unmarked.
+- **Success** — keep the recording unless a HiDPI retry is needed.
+- **Script failure** — fix the script and repeat the complete rehearsal when safe before retrying.
+- **New application failure** — prepare the failure presentation and make the next attempt the last.
+
+If no retry remains after a failure, keep the last video and report the failure. Delete all videos from discarded
+attempts, including recordings from additional tabs.
+
+Update `plan.md` to match the final recording and actual setup and cleanup, including what was restored
+and any remaining changes. Mark each step after its number using `1. ✅` for reached goals (including
+expected bugs) and `2. ❌` with the actual outcome for failures. Leave unexecuted steps unmarked.
 
 ## 5. Post-process
 
@@ -189,8 +207,9 @@ Omit video and scenario links. Otherwise report:
 
 - First disclose any authorized code, config, data changes beyond setup or mocks. Omit if none.
 - Name the test case, leading with whether a requested bug reproduced. Summarize steps and checks,
-  omitting sign-in. State whether checks passed. For failures give expected and observed results,
-  whether the app or script appears responsible or it's uncertain, and quote page errors verbatim.
+  omitting sign-in. State whether checks passed. For failures give expected and observed results and
+  whether the app or script appears responsible or it's uncertain. Quote every application error message
+  verbatim, including errors that confirm a reported bug.
 - Give the attempt count and script fixes between attempts. Link the final video, `plan.md`,
   `scenario.js` and any HiDPI config. Report any density fallback.
 - When applicable, describe cleanup and remaining changes, give follow-up requests for uncovered pages,
