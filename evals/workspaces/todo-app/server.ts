@@ -47,7 +47,7 @@ export function todosApi(): Plugin {
 
       server.middlewares.use('/api/todos', async (req, res) => {
         const url = req.originalUrl ?? req.url;
-        res.on('finish', () => logger.log(`${req.method} ${url} ${res.statusCode}`));
+        res.on('finish', () => logger.log(req.method, url, res.statusCode));
         if (req.method === 'GET') return getTodos(res);
         if (req.method === 'POST' && req.url === '/restore') {
           const body = await readJson(req).catch(() => undefined);
@@ -121,7 +121,7 @@ class TodosDb {
   }
 }
 
-/** Appends lines to a log file, kept across server restarts; logs nothing without a file. */
+/** Appends API requests and status codes to a log file kept across server restarts. */
 class Logger {
   private readonly file: string | undefined;
 
@@ -129,8 +129,10 @@ class Logger {
     this.file = file;
   }
 
-  log(message: string) {
-    if (this.file) appendFileSync(this.file, `${message}\n`);
+  log(method: string | undefined, url: string | undefined, status: number) {
+    if (!this.file) return;
+    const normalizedUrl = url?.replace(/^([^?]*?)\/+(?=\?|$)/, '$1');
+    appendFileSync(this.file, `${method} ${normalizedUrl} ${status}\n`);
   }
 }
 
