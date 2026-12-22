@@ -14,6 +14,7 @@ playwright-report/
 /test/test-snapshots/
 /evals/results/
 /evals/.promptfoo/
+/evals/workspaces/*/db.json
 /evals/workspaces/*/.agents/
 /evals/workspaces/*/.claude/
 /recordings/

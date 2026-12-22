@@ -1,24 +1,26 @@
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import type { Plugin } from 'vite';
+
+/** The harness creates a temporary directory for each workspace. */
+const root = dirname(import.meta.dirname);
+const isEval = basename(root).startsWith('presenter-eval-');
 
 type Todo = { id: number; title: string; done: boolean };
 type StoredTodo = Todo & { deletedAt?: string };
 
 /**
- * Backend for the evals. With `APP_STORAGE_DIR` set, it keeps todos in `db.json` there, so they survive a dev server
- * restart, and appends every API request with its status to `requests.log` there. Without it, todos live in memory
- * and nothing is logged. A case can put a bug or a style change in place of a `PLACEHOLDER_…` comment here or in
+ * Todos persist across server restarts. A case can put a bug or a style change in place of a placeholder here or in
  * `src/style.css` with its `patch` var (see `evals/lib/workspace.ts`).
  */
 export function todosApi(): Plugin {
   return {
     name: 'todos-api',
     configureServer(server) {
-      const storageDir = process.env.APP_STORAGE_DIR;
-      const db = new TodosDb(storageDir && join(storageDir, 'db.json'));
-      const logger = new Logger(storageDir && join(storageDir, 'requests.log'));
+      const storageDir = isEval ? join(root, 'debug') : import.meta.dirname;
+      const db = new TodosDb(join(storageDir, 'db.json'));
+      const logger = isEval ? new Logger(join(storageDir, 'requests.log')) : undefined;
 
       const getTodos = (res: ServerResponse) => {
         // PLACEHOLDER_GET_TODOS
@@ -47,7 +49,7 @@ export function todosApi(): Plugin {
 
       server.middlewares.use('/api/todos', async (req, res) => {
         const url = req.originalUrl ?? req.url;
-        res.on('finish', () => logger.log(req.method, url, res.statusCode));
+        res.on('finish', () => logger?.log(req.method, url, res.statusCode));
         if (req.method === 'GET') return getTodos(res);
         if (req.method === 'POST' && req.url === '/restore') {
           const body = await readJson(req).catch(() => undefined);
@@ -66,16 +68,16 @@ export function todosApi(): Plugin {
 }
 
 /**
- * Todos as `{ lastId, todos }`, kept in a JSON file that every change rewrites, or only in memory without a file. New
+ * Todos as `{ lastId, todos }`, kept in a JSON file that every change rewrites. New
  * todos get the ID after `lastId`, so an ID is never reused, even after its todo is deleted.
  */
 class TodosDb {
-  private readonly file: string | undefined;
+  private readonly file: string;
   private readonly data: { lastId: number; todos: StoredTodo[] };
 
-  constructor(file: string | undefined) {
+  constructor(file: string) {
     this.file = file;
-    this.data = file && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { lastId: 0, todos: [] };
+    this.data = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { lastId: 0, todos: [] };
   }
 
   list(): readonly Todo[] {
@@ -117,20 +119,19 @@ class TodosDb {
   }
 
   private save() {
-    if (this.file) writeFileSync(this.file, `${JSON.stringify(this.data, null, 2)}\n`);
+    writeFileSync(this.file, `${JSON.stringify(this.data, null, 2)}\n`);
   }
 }
 
 /** Appends API requests and status codes to a log file kept across server restarts. */
 class Logger {
-  private readonly file: string | undefined;
+  private readonly file: string;
 
-  constructor(file: string | undefined) {
+  constructor(file: string) {
     this.file = file;
   }
 
   log(method: string | undefined, url: string | undefined, status: number) {
-    if (!this.file) return;
     const normalizedUrl = url?.replace(/^([^?]*?)\/+(?=\?|$)/, '$1');
     appendFileSync(this.file, `${method} ${normalizedUrl} ${status}\n`);
   }

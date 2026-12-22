@@ -56,10 +56,12 @@ export function beforeEach({ test }: { test: EvalTest }) {
     const source = realpathSync(resolve(workspaces, test.vars.workspace));
     if (dirname(source) !== workspaces) throw new Error(`Invalid eval workspace: ${test.vars.workspace}`);
     const workingDir = join(root, 'workspace');
+    const localDb = join(workspaces, 'todo-app', 'db.json');
     cpSync(source, workingDir, {
       recursive: true,
       verbatimSymlinks: true,
       filter: (entry) => {
+        if (entry === localDb) return false;
         if (lstatSync(entry).isSymbolicLink()) {
           const target = relative(source, realpathSync(entry));
           if (isAbsolute(readlinkSync(entry)) || target === '..' || target.startsWith(`..${sep}`)) {
@@ -88,7 +90,7 @@ export function beforeEach({ test }: { test: EvalTest }) {
     }
     writeBaseline(workingDir);
 
-    // Keep app data and logs here, outside the workspace, so the agent can't reset or remove them.
+    // The fixture servers recognize presenter-eval-*/workspace and write to its sibling debug directory.
     const debugDir = join(root, 'debug');
     mkdirSync(debugDir);
 
@@ -104,7 +106,6 @@ export function beforeEach({ test }: { test: EvalTest }) {
       PLAYWRIGHT_CLI_SESSION: basename(root),
       PLAYWRIGHT_MCP_INIT_PAGE: resolve(import.meta.dirname, 'scroll-tracker.mjs'),
       PRESENTER_SCROLL_LOG: scrollLogPath(debugDir),
-      APP_STORAGE_DIR: debugDir,
     };
 
     return {

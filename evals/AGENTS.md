@@ -69,8 +69,9 @@ OVERWRITE_EVAL_PROMPT='/playwright-presenter …' npm run evals:run -- --filter-
 - Each copy gets its own `PLAYWRIGHT_CLI_SESSION` through the provider's process environment. The Copilot provider also
   uses a private `COPILOT_HOME`. The app's Vite server takes a free port when the default one is busy.
 - Each case has a `debug/` directory beside the workspace copy. The scroll tracker writes `scrolls.json` there.
-  Apps receive the same directory as `APP_STORAGE_DIR` for `db.json` and `requests.log`. The `files` assertion uses
-  paths like `<debug>/db.json`.
+  The todo and auth servers recognize `presenter-eval-*/workspace` and log requests to `../debug/requests.log`.
+  The todo app stores its database in `../debug/db.json` during evals and in its own directory otherwise.
+  The workspace copy excludes that local database.
 
 ## Results
 

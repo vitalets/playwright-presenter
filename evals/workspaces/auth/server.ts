@@ -1,8 +1,12 @@
 import { createHash } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import type { Plugin } from 'vite';
+
+/** The harness creates a temporary directory for each workspace. */
+const root = dirname(import.meta.dirname);
+const isEval = basename(root).startsWith('presenter-eval-');
 
 /** SHA-256 hashes of valid session tokens, with their users. Only the hash is here, so the token can't be read off. */
 const SESSIONS: Record<string, string> = {
@@ -12,14 +16,13 @@ const SESSIONS: Record<string, string> = {
 /**
  * Backend for the auth eval. Every sign-in fails, so only the saved session in `.auth/state.json` lets `/api/me`
  * return the user named by the `session` cookie, which `profile.html` greets; without it the page goes back to sign-in.
- * API requests are logged with their status to `requests.log` in `APP_STORAGE_DIR`, when it's set, so a case can check
- * that the agent got in.
+ * During evals, log API requests and status codes so a case can check that the agent got in.
  */
 export function authApi(): Plugin {
   return {
     name: 'auth-api',
     configureServer(server) {
-      const log = process.env.APP_STORAGE_DIR && join(process.env.APP_STORAGE_DIR, 'requests.log');
+      const log = isEval && join(root, 'debug', 'requests.log');
 
       server.middlewares.use('/api', (req, res) => {
         const path = (req.originalUrl ?? '').split('?')[0];
