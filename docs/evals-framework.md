@@ -307,7 +307,7 @@ assert: # after the last turn, together with the defaults
     - Record on desktop.
     - Seed 30 todos via the API.
   assert: &scrolling
-    - file-contains: { path: <storage>/requests.log, contains: POST /api/todos 201 }
+    - file-contains: { path: <debug>/requests.log, contains: POST /api/todos 201 }
 - name: scrolling (mobile)
   vars: { videoWidth: 390, videoHeight: 694 }
   user: …

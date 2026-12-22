@@ -12,16 +12,13 @@ type RequestChecks = {
   'not-contains'?: string | string[];
 };
 
-export default function requests(
-  output: string,
-  { config, vars }: AssertionContext<RequestChecks, { storageDir: string }>,
-) {
+export default function requests(output: string, { config, vars }: AssertionContext<RequestChecks>) {
   return files(output, {
     vars,
     config: {
       files: [
         {
-          path: '<storage>/requests.log',
+          path: '<debug>/requests.log',
           contains: config.contains,
           notContains: config['not-contains'],
           optional: config.contains === undefined || (Array.isArray(config.contains) && config.contains.length === 0),

@@ -1,11 +1,11 @@
 /** Check the last recording attempt's scroll count across all tabs and scrollers when vars.scrollCount is set. */
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { type AssertionContext, result } from './helpers.ts';
 
-/** Keep the tracker's log beside the agent workspace so it survives recording cleanup. */
-export function scrollLogPath(workingDir: string) {
-  return join(dirname(workingDir), 'scrolls.json');
+/** The tracker and the scroll assertion share this path in the eval debug directory. */
+export function scrollLogPath(debugDir: string) {
+  return join(debugDir, 'scrolls.json');
 }
 
 /** Expect an exact count or an inclusive range of nonnegative integers. */
@@ -22,7 +22,7 @@ export default function scrolls(_output: string, { vars }: AssertionContext<unkn
       'scrollCount must be a nonnegative integer or an inclusive [min, max] range of nonnegative integers',
     );
 
-  const path = scrollLogPath(vars.workingDir);
+  const path = scrollLogPath(vars.debugDir);
   if (!existsSync(path)) return result(false, 'Missing scrolls.json for the recording');
   let log: { complete?: boolean; scrolls?: unknown };
   try {

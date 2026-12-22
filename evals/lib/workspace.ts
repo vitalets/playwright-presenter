@@ -32,7 +32,7 @@ type EvalTest = {
     workspace: string;
     prompt: string;
     workingDir?: string;
-    storageDir?: string;
+    debugDir?: string;
     /** Extra environment variables for the agent's process. */
     env?: Record<string, string>;
     /** Files written into the workspace copy, e.g. the files a case uploads, so the app dir doesn't keep them. */
@@ -88,12 +88,12 @@ export function beforeEach({ test }: { test: EvalTest }) {
     }
     writeBaseline(workingDir);
 
-    // The app keeps its data and request log here, outside the workspace, so the agent can't reset or remove them.
-    const storageDir = join(root, 'storage');
-    mkdirSync(storageDir);
+    // Keep app data and logs here, outside the workspace, so the agent can't reset or remove them.
+    const debugDir = join(root, 'debug');
+    mkdirSync(debugDir);
 
     const playwrightDaemonDir = join(homedir(), 'Library', 'Caches', 'ms-playwright', 'daemon');
-    const additionalDirectories = [...(test.options?.additional_directories ?? []), storageDir];
+    const additionalDirectories = [...(test.options?.additional_directories ?? []), debugDir];
     if (process.platform === 'darwin' && existsSync(playwrightDaemonDir)) {
       additionalDirectories.push(playwrightDaemonDir);
     }
@@ -103,8 +103,8 @@ export function beforeEach({ test }: { test: EvalTest }) {
       ...test.vars.env,
       PLAYWRIGHT_CLI_SESSION: basename(root),
       PLAYWRIGHT_MCP_INIT_PAGE: resolve(import.meta.dirname, 'scroll-tracker.mjs'),
-      PRESENTER_SCROLL_LOG: scrollLogPath(workingDir),
-      APP_STORAGE_DIR: storageDir,
+      PRESENTER_SCROLL_LOG: scrollLogPath(debugDir),
+      APP_STORAGE_DIR: debugDir,
     };
 
     return {
@@ -113,7 +113,7 @@ export function beforeEach({ test }: { test: EvalTest }) {
         vars: {
           ...test.vars,
           workingDir,
-          storageDir,
+          debugDir,
           codexPrompt: test.vars.prompt.replace(/^\s*\/playwright-presenter(?=\s|$)/, '$playwright-presenter'),
         },
         options: {
@@ -138,7 +138,7 @@ export function afterEach({ test, result }: { test: EvalTest; result: EvalResult
   try {
     const resultsDir = saveResults(
       cwd,
-      test.vars.storageDir,
+      test.vars.debugDir,
       test.description ?? `test-${result.testIdx ?? 0}`,
       result.repeatIndex ?? 0,
     );
@@ -164,8 +164,8 @@ function cleanup(root: string) {
   temporaryDirs.delete(root);
 }
 
-/** Copies the files from the newest recording and the app's storage to the persistent case directory. */
-function saveResults(cwd: string, storageDir: string | undefined, description: string, repeat: number) {
+/** Copies the files from the newest recording and the debug directory to the persistent case directory. */
+function saveResults(cwd: string, debugDir: string | undefined, description: string, repeat: number) {
   runDir ??= createRunDir();
   const name = description.replace(/[^\w.-]+/g, '-').replace(/^[.-]+|[.-]+$/g, '') || 'case';
   const base = repeat ? `${name}-${repeat + 1}` : name;
@@ -179,9 +179,7 @@ function saveResults(cwd: string, storageDir: string | undefined, description: s
       if (existsSync(source)) copyFileSync(source, join(dir, file));
     }
   }
-  const log = scrollLogPath(cwd);
-  if (existsSync(log)) copyFileSync(log, join(dir, basename(log)));
-  if (storageDir && readdirSync(storageDir).length) cpSync(storageDir, join(dir, 'storage'), { recursive: true });
+  if (debugDir && readdirSync(debugDir).length) cpSync(debugDir, join(dir, 'debug'), { recursive: true });
   return dir;
 }
 

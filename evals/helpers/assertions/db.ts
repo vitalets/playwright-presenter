@@ -3,11 +3,8 @@
 import { readFileSync } from 'node:fs';
 import { type AssertionContext, findFile, result } from './helpers.ts';
 
-export default function db(
-  _output: string,
-  { config, vars }: AssertionContext<{ todos: number }, { storageDir: string }>,
-) {
-  const file = findFile(vars.storageDir, 'db.json');
+export default function db(_output: string, { config, vars }: AssertionContext<{ todos: number }>) {
+  const file = findFile(vars.debugDir, 'db.json');
   if (!file) return result(false, 'Missing the to-do database');
 
   const { todos } = JSON.parse(readFileSync(file, 'utf8')) as { todos: { deletedAt?: string }[] };

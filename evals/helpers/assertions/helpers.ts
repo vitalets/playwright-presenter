@@ -6,7 +6,7 @@ import { join } from 'node:path';
 /** What an assertion gets from promptfoo, and the part of it these assertions use. */
 export type AssertionContext<Config, Vars = Record<string, unknown>> = {
   config: Config;
-  vars: Vars & { workingDir: string };
+  vars: Vars & { workingDir: string; debugDir: string };
 };
 
 /** What an assertion returns. */

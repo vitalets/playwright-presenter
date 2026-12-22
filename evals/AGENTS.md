@@ -68,15 +68,16 @@ OVERWRITE_EVAL_PROMPT='/playwright-presenter …' npm run evals:run -- --filter-
   and `.claude/` (gitignored) before the run, and removes it afterwards.
 - Each copy gets its own `PLAYWRIGHT_CLI_SESSION` through the provider's process environment. The Copilot provider also
   uses a private `COPILOT_HOME`. The app's Vite server takes a free port when the default one is busy.
-- The apps keep their data (`db.json`) and request log (`requests.log`) in `APP_STORAGE_DIR`, a `storage/` folder next
-  to the workspace copy rather than in it, so the agent can't reset or remove them. Cases check them in the `files`
-  assertion with paths like `<storage>/db.json`.
+- Each case has a `debug/` directory beside the workspace copy. The scroll tracker writes `scrolls.json` there.
+  Apps receive the same directory as `APP_STORAGE_DIR` for `db.json` and `requests.log`. The `files` assertion uses
+  paths like `<debug>/db.json`.
 
 ## Results
 
 After assertions, `lib/workspace.ts` copies the recording's `plan.md`, `scenario.js`, `setup.js`, `cleanup.js`,
-`video.mp4` and the app's `storage/` folder to `evals/results/run-<N>/<case description>/` (gitignored), a new
-`N` per eval run. Never delete old results: the user clears them by hand.
+and `video.mp4` to `evals/results/run-<N>/<case description>/` (gitignored). It also copies the case's
+`debug/` directory when it contains files. Each eval run gets a new `N`. Never delete old results.
+The user clears them by hand.
 
 ## Writing cases
 
