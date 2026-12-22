@@ -4,8 +4,8 @@
   vars:
     scrollCount: 0
     videoWidth: 640
-    # The final highlight needs 527 px. Allow up to 15% extra height, rounded to even dimensions.
-    videoHeight: [528, 606]
+    # The final highlight fits at 504 px without scrolling. Allow 15% extra height, rounded to an even value.
+    videoHeight: [504, 580]
     prompt: |-
       /playwright-presenter importing todos from a file.
       - Record at 640 px wide.
