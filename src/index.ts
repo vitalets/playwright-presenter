@@ -5,7 +5,7 @@ import { DEFAULTS, type PresenterOptions, type PresenterOptionsResolved, resolve
 import type { ClickOptions } from './presenter-page.js';
 import { PresenterPage } from './presenter-page.js';
 import { runScenario, type StepFn } from './scenario.js';
-import type { Point } from './types.js';
+import type { Point, Size } from './types.js';
 
 export type { PresenterAction } from './actions-log.js';
 export type { Dialog } from './dialogs/index.js';
@@ -13,6 +13,13 @@ export type { HighlightOptions } from './highlight.js';
 export type { PresenterOptions } from './options.js';
 export type { ClickOptions } from './presenter-page.js';
 export type { StepFn } from './scenario.js';
+
+/** Measurements from one successful scenario. The viewport is null without an active page or configured size. */
+export type ScenarioResult = {
+  steps: string[];
+  viewport: Size | null;
+  actions: PresenterAction[];
+};
 
 /**
  * A presenter for the pages of the browser context: the open ones and those opened later (e.g. a link to a new tab).
@@ -29,9 +36,8 @@ export class Presenter {
    * or the one the last helper acted on, whichever came later; closing it makes the previous one active again.
    */
   #pages = new Map<Page, PresenterPage>();
-  #actions = new ActionsLog();
-  /** How many scenarios are running: their pages' file choosers and dialogs are taken over. */
-  #scenarios = 0;
+  /** Shared across tabs only while a scenario is running. */
+  #actions: ActionsLog | undefined;
   #onPage = (page: Page) => void this.#addPage(page);
 
   constructor(context: BrowserContext, options: PresenterOptions = {}) {
@@ -87,26 +93,26 @@ export class Presenter {
     return await this.#pageOf(locator.page()).fill(locator, text, caption);
   }
 
-  /** Returns a snapshot of measured actions across all pages since installation. */
-  getActions(): PresenterAction[] {
-    return this.#actions.snapshot();
-  }
-
   /**
    * Runs a scenario as numbered steps: `step(title, action, check?)` runs the action, then the check that waits for
-   * what the step should show, and returns what the action returned; the check gets it too. Returns the steps that
-   * passed, each with its action's message. A failed step throws an error with its number and title, whether its
-   * action or its check failed, and the steps that passed before it.
+   * what the step should show, and returns what the action returned; the check gets it too. After all checks pass, returns the
+   * steps, active viewport and measured actions. A failed step reports its number, title, failed action or check
+   * and the steps that passed before it. Only one scenario can run at a time on a presenter.
    *
    * File choosers and dialogs of all pages are taken over while it runs, so they don't stop playwright-cli's
    * `run-code` midway: one that no click declares (`click(locator, caption, { dialog })`) fails the step, and a
    * dialog is dismissed.
    */
-  async scenario(body: (step: StepFn) => Promise<void>): Promise<string[]> {
-    this.#scenarios++;
-    for (const presenterPage of this.#pages.values()) presenterPage.dialogGuard.enter();
+  async scenario(body: (step: StepFn) => Promise<void>): Promise<ScenarioResult> {
+    if (this.#actions) throw new Error('A scenario is already running on this presenter');
+    const actions = new ActionsLog();
+    this.#actions = actions;
+    for (const presenterPage of this.#pages.values()) {
+      presenterPage.actions = actions;
+      presenterPage.dialogGuard.enter();
+    }
     try {
-      return await runScenario(async (step) => {
+      const steps = await runScenario(async (step) => {
         await this.#throwOnModals(() =>
           body((title, action, check) =>
             step(
@@ -117,9 +123,15 @@ export class Presenter {
           ),
         );
       });
+      const viewport = [...this.#pages.keys()].at(-1)?.viewportSize() ?? null;
+      return { steps, viewport, actions: actions.entries };
     } finally {
-      this.#scenarios--;
-      for (const presenterPage of this.#pages.values()) presenterPage.dialogGuard.exit();
+      this.#actions = undefined;
+      for (const presenterPage of this.#pages.values()) {
+        presenterPage.actions = undefined;
+        presenterPage.dialogGuard.exit();
+      }
+      await actions.dispose();
     }
   }
 
@@ -140,14 +152,16 @@ export class Presenter {
   /** Removes the pointers and any pending overlays, and stops following new pages. */
   async dispose(): Promise<void> {
     this.#context.off('page', this.#onPage);
-    await this.#actions.dispose();
     await Promise.all([...this.#pages.values()].map((presenterPage) => presenterPage.dispose()));
   }
 
   #addPage(page: Page): PresenterPage {
-    const presenterPage = new PresenterPage(page, this.#options, this.#actions);
+    const presenterPage = new PresenterPage(page, this.#options);
     this.#pages.set(page, presenterPage);
-    for (let i = 0; i < this.#scenarios; i++) presenterPage.dialogGuard.enter();
+    if (this.#actions) {
+      presenterPage.actions = this.#actions;
+      presenterPage.dialogGuard.enter();
+    }
     page.once('close', () => {
       this.#pages.delete(page);
       void presenterPage.dispose();

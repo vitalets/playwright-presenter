@@ -42,13 +42,9 @@ type ActionTarget = {
 type Registry = { timeOrigin: number; url: string; ids: JSHandle<WeakMap<Element | Document, number>> };
 
 export class ActionsLog {
-  #actions: PresenterAction[] = [];
+  readonly entries: PresenterAction[] = [];
   #registries = new Map<Frame, Registry>();
   #nextId = 0;
-
-  snapshot(): PresenterAction[] {
-    return this.#actions.map((action) => ({ ...action, container: { ...action.container }, area: { ...action.area } }));
-  }
 
   async dispose(): Promise<void> {
     await Promise.all([...this.#registries.values()].map(({ ids }) => ids.dispose().catch(() => {})));
@@ -122,7 +118,7 @@ export class ActionsLog {
     const result = await run();
     const after = await scrollPosition(scroller).catch(() => undefined);
     const sameDocument = after?.timeOrigin === before.timeOrigin && after.url === before.url;
-    this.#actions.push({
+    this.entries.push({
       method,
       ...(caption === undefined ? {} : { caption }),
       container,

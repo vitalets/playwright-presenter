@@ -278,11 +278,12 @@ export async function highlight(
   const target = { method, caption, box: selection, cursorSize: options.cursorSize };
   const scroller = await scrollerOf(visible);
   try {
-    return await presenterPage.actions.measure(scroller, target, async (onDragScroll) => {
+    const run = async (onDragScroll: () => void) => {
       const holdMs = await selectBoxes(presenterPage, scroller, selection, onDragScroll, caption, colors);
       await presenterPage.wait(holdMs + 500);
       return `Highlighted ${boxes.length} element(s).`;
-    });
+    };
+    return await (presenterPage.actions ? presenterPage.actions.measure(scroller, target, run) : run(() => {}));
   } finally {
     await scroller.dispose().catch(() => {});
   }

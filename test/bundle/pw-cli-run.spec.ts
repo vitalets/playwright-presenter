@@ -28,24 +28,35 @@ test('runs the bundle with playwright cli run-code', { timeout: 60_000 }, async 
     const installed = await cli.runCode('--filename', file);
     assert.ok(typeof installed === 'string');
     assert.match(installed, /^Installed page\.presenter: /);
-    assert.match(installed, /getActions\(\)/);
-    assert.deepEqual(await cli.runCode('async (page) => page.presenter.getActions()'), []);
-    const count = await cli.runCode(`async (page) => {
+    assert.doesNotMatch(installed, /getActions/);
+    const methods = await cli.runCode(`async (page) => {
       const p = page.presenter;
       p.setOptions({ startPauseMs: 0, moveMs: 0, fadeMs: 0 });
-      await p.highlightPageHeading('Todos page');
-      await p.highlight(page.locator('.card'), 'Three todos');
-      await p.hover(page.getByRole('heading', { level: 1 }), 'Heading');
-      await p.click(page.getByRole('button', { name: 'Done' }), 'Mark as done');
-      return await page.locator('#count').textContent();
+      await p.hover(page.getByRole('heading', { level: 1 }));
+      const { actions } = await p.scenario(async () => {
+        await p.highlightPageHeading('Todos page');
+        await p.highlight(page.locator('.card'), 'Three todos');
+        await p.hover(page.getByRole('heading', { level: 1 }), 'Heading');
+        await p.click(page.getByRole('button', { name: 'Done' }), 'Mark as done');
+      });
+      return actions.map(({ method }) => method);
     }`);
-    assert.equal(count, '1');
+    assert.deepEqual(methods, ['highlightPageHeading', 'highlight', 'hover', 'click']);
+    assert.equal(await cli.runCode("page => page.locator('#count').textContent()"), '1');
 
     const hover = `() => page.presenter.hover(page.getByRole('heading', { level: 1 }))`;
-    const steps = await cli.runCode(`async (page) => page.presenter.scenario(async (step) => {
-      await step('Point at the heading', ${hover});
-    })`);
-    assert.deepEqual(steps, ['1. Point at the heading: Hovered.']);
+    const scenario = join(dir, 'scenario.js');
+    await writeFile(
+      scenario,
+      `async (page) => page.presenter.scenario(async (step) => {
+        await step('Point at the heading', ${hover});
+      })`,
+    );
+    const result = JSON.parse(await cli.run('--raw', 'run-code', '--filename', scenario));
+    assert.deepEqual(result.steps, ['1. Point at the heading: Hovered.']);
+    assert.deepEqual(result.viewport, await cli.runCode('page => page.viewportSize()'));
+    assert.equal(result.actions.length, 1);
+    assert.equal(result.actions[0].method, 'hover');
     await assert.rejects(
       cli.runCode(`async (page) => page.presenter.scenario(async (step) => {
         await step('Point at the heading', ${hover});
@@ -54,24 +65,13 @@ test('runs the bundle with playwright cli run-code', { timeout: 60_000 }, async 
       /Error: Step 2 \(Mark as done\), check: expected 2 done, got 1\nPassed steps:\n1\. Point at the heading: Hovered\./,
     );
 
-    const history = await cli.runCode(`async (page) => {
-      const actions = page.presenter.getActions();
-      const methods = actions.map(({ method }) => method);
-      actions[0].caption = 'Changed locally';
-      actions.pop();
-      return { methods, caption: page.presenter.getActions()[0].caption, length: page.presenter.getActions().length };
-    }`);
-    assert.deepEqual(history, {
-      methods: ['highlightPageHeading', 'highlight', 'hover', 'click', 'hover', 'hover'],
-      caption: 'Todos page',
-      length: 6,
-    });
+    const next = await cli.runCode('page => page.presenter.scenario(async () => {})');
+    assert.deepEqual(next, { steps: [], viewport: result.viewport, actions: [] });
 
     // Loading the file again replaces the presenter.
     await cli.runCode('async (page) => { page.previous = page.presenter; }');
     await cli.runCode('--filename', file);
     assert.equal(await cli.runCode('async (page) => page.presenter !== page.previous'), true);
-    assert.deepEqual(await cli.runCode('async (page) => page.presenter.getActions()'), []);
   } finally {
     await cli.run('close').catch(() => {});
   }

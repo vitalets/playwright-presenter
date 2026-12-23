@@ -147,8 +147,8 @@ role, label and text locators over snapshot refs. Reveal hidden controls through
 Target exactly one visible element for actions and exactly the proven visible set for highlights.
 
 After opening or changing the page, use a read-only check that waits for the expected result and throws
-on mismatch. Verify evidence before highlighting it. Save the verified steps in `scenario.js` using
-`page.presenter.scenario()`. Keep environment values in the inputs and plan, outside the scenario.
+on mismatch. Verify evidence before highlighting it. Save the verified steps in `scenario.js` and return
+the result of `page.presenter.scenario()`. Keep environment values in the inputs and plan, outside the scenario.
 
 Keep `plan.md` in sync as the flow changes. Preserve step goals. Correct expected text only when source
 confirms a misreading.
@@ -169,27 +169,22 @@ successfully, mark the original goal as failed in both the plan and the report.
 
 If replay is unsafe or a genuine app failure prevents valid sizing, keep the starting viewport,
 skip unsafe rehearsals and report the limitation. Otherwise restore the scenario starting state and use the
-recording options. **Reinstall the presenter helpers immediately before every rehearsal**, including retries,
-to clear previous measurements. [Run the complete scenario once](references/viewport.md#choose-the-size).
-After a script failure, fix it, restore the original data and repeat the full rehearsal.
+recording options. After a script failure, fix it, restore the original data and repeat the full rehearsal.
 
-After every successful rehearsal, **inspect `page.presenter.getActions()` even at a fixed size**.
-**Before planning scrolls, run `viewport.mjs recommend` whenever a dimension is free.** A preset alone
-leaves both dimensions free. Only two explicit dimensions or one dimension plus a ratio fix the size.
-Pipe `page.presenter.getActions()` directly to the helper with the caller's original preferences.
+**Pipe each complete rehearsal directly into [viewport.mjs optimize](references/viewport.md#choose-the-size)**,
+even at fixed sizes. Reuse the user's explicit preferences from `start`. Never pass calculated or measured
+dimensions as fixed constraints. Inspect the measurements and follow `nextAction`.
 
-When safe, [verify the candidate](references/viewport.md#verify-the-candidate), including fixed sizes.
-Check layout, clipping and intentional scrolling. Save the final CSS size in `plan.md` before planning scrolls.
+- `resize` — [verify the proposed viewport](references/viewport.md#verify-the-candidate) and optimize again.
+- `combine-scrolls` — [apply the combined scrolls](references/viewport.md#rehearse-consecutive-scrolls)
+  in `scenario.js`, rehearse and optimize again.
+- `record` — check layout, clipping and intentional scrolling before recording.
 
 ## 4. Record
 
-**Before recording, run [scroll.mjs](references/viewport.md#rehearse-consecutive-scrolls) on the complete
-final-size rehearsal**, including at fixed sizes. An empty plan means no scrolls can be combined.
-Apply its combined scrolls in `scenario.js` and rehearse
-again. Verify that the combined actions stay still and the script returns an empty scroll plan. Preserve
-intentional scrolling. Document any unsafe replay or infeasible combination in `plan.md`.
-
-Before recording, confirm the flow and size in `plan.md`, rehearsal results or limitations, and cleanup.
+Wait for `nextAction` to be `record`. If replay is unsafe, sizing is
+blocked by an app failure or a combination is infeasible, document the limitation in `plan.md`.
+Save the final CSS size in `plan.md` and confirm the flow and cleanup.
 If cleanup was incomplete, record the actual state and disclose it. Respect the attempt limit.
 
 1. Close the rehearsal session. For each attempt open a fresh session following the scenario header,

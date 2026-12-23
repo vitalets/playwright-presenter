@@ -4,15 +4,16 @@ With playwright-cli, `scripts/presenter-lib.js` installs `page.presenter` on eve
 In standalone scripts use `new Presenter(context)`. Playwright's screencast overlays (1.59+) show the
 pointer, highlights, captions and click ripples in the video only. DOM snapshots and screenshots omit them.
 
-- [Scenario files and checks](#scenario-files-and-checks), [measurements with getActions](#getactions)
+- [Scenario files and checks](#scenario-files-and-checks), [scenario measurements](#scenario-measurements)
 - [Page headings](#page-headings), [highlights](#highlights)
 - [Clicks and dialogs](#clicks-and-dialogs), [hover](#hover), [fill](#fill)
 - [Matching](#matching), [options](#options), [setOptions](#setoptions), [getOptions](#getoptions), [dispose](#dispose)
 
-## `getActions()`
+## Scenario measurements
 
-Returns a snapshot of measured actions across all pages since the presenter was installed. Calls inside and
-outside a scenario appear in the same history, which survives navigation and separate `run-code` calls.
+A successful scenario returns `{ steps, viewport, actions }`. `steps` lists the passed steps with their action
+messages. `viewport` is the active page's CSS size, or `null` without a configured viewport. `actions` contains
+only this scenario's measured presenter calls across all tabs. Run one scenario at a time per presenter.
 
 Each entry has a `method`, optional `caption` and these measurements in CSS pixels:
 
@@ -25,7 +26,7 @@ Each entry has a `method`, optional `caption` and these measurements in CSS pixe
   scrolling that follows the drag and must stay in the highlight.
 
 Actions that replace the document or change its URL report zero scroll. Skipped actions and actions
-without measurable targets are omitted. Reinstallation clears the history.
+without measurable targets are omitted.
 
 ## Scenario files and checks
 
@@ -35,7 +36,8 @@ Runs a scenario as numbered steps, so a failure says which step broke. `body` ge
 function that runs the action, then the check that waits for what the step should show. `step` passes what the
 action returned (e.g. a tab it opened) to the check, and returns it.
 
-Write `scenario.js` as a single function expression for `run-code --filename`. Give steps plain titles and
+Write `scenario.js` as a single function expression for `run-code --filename` that returns the scenario result.
+With a block body, use `return page.presenter.scenario(...)`. Give steps plain titles and
 use the same verified actions and checks as in exploration. Start with a two-line comment listing only
 the preceding CLI command names in order. Include `state-load` when used and `run-code (setup.js)` before
 the helpers when needed. Omit values, video commands and the scenario invocation.
@@ -58,10 +60,9 @@ async (page) =>
 ```
 
 Code outside the steps runs before the first one, so keep it to locators, which do nothing until used, and
-`setOptions`. End the file at the closing `)`, with no `;` after it: `run-code` rejects that.
+`setOptions`. Omit the trailing semicolon after the function expression because `run-code` rejects it.
 
-It returns the steps that passed, each with its action's message. A failed step throws an error with its number and
-title, whether its action or its check failed, and the steps that passed before it, e.g.
+A failed step reports its number and title, the failed action or check, and the steps that passed before it, e.g.
 `Step 2 (Keep only active todos), check: Timeout 30000ms exceeded.`
 
 Checks only read the page. Wait for expected content, compare exact values or counts and throw an `Error`

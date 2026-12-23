@@ -45,10 +45,12 @@ test.describe('in an offset iframe', () => {
   test('highlights text at its bottom edge in page coordinates, without scrolling', async ({ page, presenter }) => {
     const status = picker(page).getByText('3 files selected');
     const box = await status.boundingBox();
-    expect(await presenter.highlight(status, 'Three files ready')).toBe('Highlighted 1 element(s).');
+    const { actions } = await presenter.scenario(async () => {
+      expect(await presenter.highlight(status, 'Three files ready')).toBe('Highlighted 1 element(s).');
+    });
     expect(await scrollYOf(page)).toEqual([0, 0]);
     // The selection extends 8px past the text. Only 14 of the hand's 24 SVG units lie right of the fingertip.
-    const { container, area } = presenter.getActions()[0]!;
+    const { container, area } = actions[0]!;
     expect(container.x + area.x + area.width).toBeCloseTo((box?.x ?? 0) + (box?.width ?? 0) + 8 + (40 * 14) / 24, 0);
   });
 
@@ -58,7 +60,9 @@ test.describe('in an offset iframe', () => {
   }) => {
     const button = picker(page).getByRole('button', { name: 'Load more' });
     const before = await button.boundingBox();
-    await presenter.click(button);
+    const { actions } = await presenter.scenario(async () => {
+      await presenter.click(button);
+    });
     await expect(picker(page).locator('body')).toHaveAttribute('data-clicked', 'Load more');
     const [pageScroll, frameScroll] = await scrollYOf(page);
     expect(pageScroll).toBe(0);
@@ -67,7 +71,7 @@ test.describe('in an offset iframe', () => {
     const after = await button.boundingBox();
     expect(after?.y).toBeGreaterThanOrEqual(frameBox?.y ?? Number.NaN);
     expect((after?.y ?? 0) + (after?.height ?? 0)).toBeLessThanOrEqual((frameBox?.y ?? 0) + (frameBox?.height ?? 0));
-    const [action] = presenter.getActions();
+    const [action] = actions;
     expect(action?.scrollY).toBe(frameScroll);
     expect(action?.container).toMatchObject({ kind: 'frame', x: 64, y: 36, width: 1152, height: 648, scrollTop: 0 });
     expect(action?.area.y).toBeCloseTo((before?.y ?? 0) - 36);

@@ -27,7 +27,7 @@ export class PresenterPage {
   options: PresenterOptionsResolved;
   readonly cursor = new Cursor(this);
   readonly dialogGuard: DialogGuard;
-  readonly actions: ActionsLog;
+  actions: ActionsLog | undefined;
   disposed = false;
   #started = false;
   #counter = 0;
@@ -35,11 +35,10 @@ export class PresenterPage {
   /** The pointer being shown on a page that just opened: a helper waits for it, so it isn't shown twice. */
   #firstPointer: Promise<void> | undefined;
 
-  constructor(page: Page, options: PresenterOptionsResolved, actions: ActionsLog) {
+  constructor(page: Page, options: PresenterOptionsResolved) {
     this.page = page;
     this.options = options;
     this.dialogGuard = new DialogGuard(page);
-    this.actions = actions;
   }
 
   get enabled(): boolean {
@@ -113,11 +112,13 @@ export class PresenterPage {
     await this.#firstPointer;
     return await this.withDialogGuard(async () => {
       const visible = await this.#exactlyOne(method, locator);
+      const { actions } = this;
+      if (!actions) return action(visible);
       const box = await visible.boundingBox().catch(() => null);
       const { cursorSize } = this.options;
       const scroller = await scrollerOf(visible);
       try {
-        return await this.actions.measure(scroller, { method, caption, box, cursorSize }, () => action(visible));
+        return await actions.measure(scroller, { method, caption, box, cursorSize }, () => action(visible));
       } finally {
         // The action may have navigated away, which already disposed of the handle.
         await scroller.dispose().catch(() => {});

@@ -1,15 +1,48 @@
 /**
- * Calculate CSS viewport dimensions. Both commands print {"viewport":{"width":…,"height":…}}.
+ * Optimize viewport dimensions and combine consecutive scrolls based on rehearsal measurements.
  *
- *   node viewport.mjs start --width 640
- *   playwright-cli --raw run-code 'page => page.presenter.getActions()' | node viewport.mjs recommend --width 640
+ *   node viewport.mjs start --fixed-width 640
+ *   node viewport.mjs optimize --fixed-width 640 < rehearsal.json
  *
- * Pass the original preferences to both commands and only the completed rehearsal's actions to recommend.
- * Use --widen 5 or --widen 10 to try reflow at a percentage above the original free width.
+ * Pass the original preferences to both commands. See references/viewport.md for the rehearsal input.
+ * Use --increase-width 5% or --increase-width 10% to try reflow at a percentage above the original free width.
  */
 
+import { json } from 'node:stream/consumers';
 import { parseArgs } from 'node:util';
-import { readActions } from './actions.mjs';
+
+/**
+ * Read the CSS viewport and ordered actions from one completed rehearsal. Validate the target areas,
+ * container bounds and scroll measurements used by both viewport sizing and scroll planning.
+ */
+async function readRehearsal() {
+  if (process.stdin.isTTY) throw new Error('Pipe the rehearsal viewport and actions into the script');
+  const { viewport, actions } = await json(process.stdin);
+  if (![viewport?.width, viewport?.height].every((n) => Number.isSafeInteger(n) && n > 0))
+    throw new Error('Expected a positive CSS viewport from page.viewportSize()');
+  if (!Array.isArray(actions) || !actions.length) throw new Error('Expected a nonempty array of measured actions');
+  for (const { container, area, scrollY } of actions) {
+    for (const box of [container, area]) {
+      if (!box || ![box.x, box.y, box.width, box.height].every(Number.isFinite) || box.width < 0 || box.height < 0)
+        throw new Error('Each action needs container and area rectangles');
+    }
+    if (
+      !Number.isInteger(container.id) ||
+      !['viewport', 'element', 'frame', 'fixed'].includes(container.kind) ||
+      ![
+        container.scrollLeft,
+        container.scrollTop,
+        container.scrollHeight,
+        container.maxScrollTop,
+        container.insetTop,
+        container.insetLeft,
+        scrollY,
+      ].every(Number.isFinite)
+    )
+      throw new Error('Missing container identity or scroll measurements');
+  }
+  return { viewport, actions };
+}
 
 /** Presets in their default orientation, with width:height ratios in starting preference order. */
 const presets = {
@@ -42,7 +75,7 @@ function parseRatio(value) {
   const [w, h] = value.split(':').map(Number);
   const ratio = w / h;
   if (!/^\d+(\.\d+)?:\d+(\.\d+)?$/.test(value) || !Number.isFinite(ratio) || ratio <= 0)
-    throw new Error('Expected a positive --ratio W:H');
+    throw new Error('Expected a positive --fixed-ratio W:H');
   return ratio;
 }
 
@@ -72,13 +105,13 @@ function choosePreset(name, width, height, ratio, orientation) {
 
 /** Resolve constraints once so all candidates use the same starting size, growth limit and ratios. */
 function resolve(options) {
-  const w = dimension(options.width, 'width');
-  const h = dimension(options.height, 'height');
-  const ratio = parseRatio(options.ratio);
+  const w = dimension(options['fixed-width'], 'fixed-width');
+  const h = dimension(options['fixed-height'], 'fixed-height');
+  const ratio = parseRatio(options['fixed-ratio']);
   const orientation = options.orientation;
   if (orientation !== undefined && !['horizontal', 'vertical'].includes(orientation))
     throw new Error('Expected --orientation horizontal or vertical');
-  if (w && h && ratio && w / h !== ratio) throw new Error('Dimensions conflict with --ratio');
+  if (w && h && ratio && w / h !== ratio) throw new Error('Dimensions conflict with --fixed-ratio');
   const shape = ratio ?? (w && h ? w / h : undefined);
   if ((orientation === 'horizontal' && shape < 1) || (orientation === 'vertical' && shape > 1))
     throw new Error('Dimensions or ratio conflict with --orientation');
@@ -150,10 +183,10 @@ function fitHeight({ start, vertical, maxHeight, ratios }, actions, width) {
 }
 
 /** Prefer the smallest widening that clears the cursor. Explicit widening also allows testing layout reflow. */
-function recommend(settings, actions, widen) {
+function recommend(settings, actions, increaseWidth) {
   const { start, fixedWidth, fixedHeight, ratio, vertical, maxHeight } = settings;
-  if (widen !== undefined && (fixedWidth || ratio || !['5', '10'].includes(widen)))
-    throw new Error('--widen requires 5 or 10 and a free width without a fixed ratio');
+  if (increaseWidth !== undefined && (fixedWidth || ratio || !['5%', '10%'].includes(increaseWidth)))
+    throw new Error('--increase-width requires 5% or 10% and a free width without a fixed ratio');
   if (fixedHeight && fixedWidth) return start;
   if (ratio) return scale(settings, actions);
 
@@ -162,7 +195,7 @@ function recommend(settings, actions, widen) {
     const required = Math.max(...actions.map((a) => a.maxX));
     const limit = vertical ? (fixedHeight ? start.height : maxHeight) : Infinity;
     for (const percent of [5, 10]) {
-      if (widen ? percent !== Number(widen) : width >= required) continue;
+      if (increaseWidth ? increaseWidth !== `${percent}%` : width >= required) continue;
       const candidate = even((start.width * (100 + percent)) / 100);
       if (candidate <= limit) width = candidate;
     }
@@ -170,37 +203,123 @@ function recommend(settings, actions, widen) {
   return { width, height: fixedHeight ? start.height : fitHeight(settings, actions, width) };
 }
 
+/** Absolute scroll positions that show the whole area below any clipped or covered part of the scrollport. */
+function range({ container, area }) {
+  const top = area.y - container.insetTop;
+  return {
+    min: Math.max(0, Math.ceil(top + area.height - container.height)),
+    max: Math.min(container.maxScrollTop, Math.floor(top)),
+  };
+}
+
+/** A different scroller, a scrolling drag or a movement between actions breaks the sequence. */
+function continues(previous, next) {
+  const a = previous.container;
+  const b = next.container;
+  return (
+    a.id === b.id &&
+    !next.scrollDuringHighlight &&
+    b.scrollTop === a.scrollTop + previous.scrollY &&
+    a.maxScrollTop === b.maxScrollTop &&
+    a.height === b.height &&
+    a.width === b.width &&
+    a.insetTop === b.insetTop &&
+    a.scrollHeight === b.scrollHeight
+  );
+}
+
+/**
+ * Combine consecutive pre-scrolls at the final viewport. Intersect the scrollTop ranges of successive
+ * actions in the same container until no single position can show them all. If the run saves a scroll,
+ * choose the nearest position in the intersection and report the one-based action numbers.
+ * Leave single scrolls and scrolling during a highlight to the presenter.
+ */
+function planScrolls(actions) {
+  const scrolls = [];
+  for (let i = 0; i < actions.length; i++) {
+    const first = actions[i];
+    if (!first.scrollY || first.scrollDuringHighlight) continue;
+    let { min, max } = range(first);
+    const { kind, id, scrollTop } = first.container;
+    if (min > max || (scrollTop >= min && scrollTop <= max)) continue;
+    let end = i;
+    let moves = 1;
+    while (end + 1 < actions.length && continues(actions[end], actions[end + 1])) {
+      const next = actions[end + 1];
+      const limits = range(next);
+      if (Math.max(min, limits.min) > Math.min(max, limits.max)) break;
+      min = Math.max(min, limits.min);
+      max = Math.min(max, limits.max);
+      if (next.scrollY) moves++;
+      end++;
+    }
+    if (moves < 2) continue;
+    const position = Math.max(min, Math.min(max, scrollTop));
+    scrolls.push({
+      beforeAction: i + 1,
+      throughAction: end + 1,
+      method: first.method,
+      caption: first.caption,
+      container: { kind, id },
+      scrollTop: position,
+    });
+    i = end;
+  }
+  return scrolls;
+}
+
+/** Scroll positions are valid only at the size where the actions were measured. */
+async function optimize(settings, increaseWidth, keep) {
+  const { viewport: current, actions } = await readRehearsal();
+  if (
+    keep &&
+    ((settings.fixedWidth && current.width !== settings.start.width) ||
+      (settings.fixedHeight && current.height !== settings.start.height))
+  )
+    throw new Error('Cannot keep a viewport that conflicts with fixed dimensions');
+  const viewport = keep
+    ? current
+    : recommend(
+        settings,
+        actions.map((action) => viewportExtent(action, settings.start)),
+        increaseWidth,
+      );
+  if (viewport.width !== current.width || viewport.height !== current.height) return { nextAction: 'resize', viewport };
+  const scrolls = planScrolls(actions);
+  return scrolls.length ? { nextAction: 'combine-scrolls', viewport, scrolls } : { nextAction: 'record', viewport };
+}
+
 /** Run one operation, keeping stdout machine-readable. */
 async function main() {
   const [operation, ...args] = process.argv.slice(2);
-  if (operation !== 'start' && operation !== 'recommend')
+  if (operation !== 'start' && operation !== 'optimize')
     throw new Error(
-      'Usage: node viewport.mjs start|recommend [--preset name] [--width W] [--height H] [--ratio W:H] [--orientation horizontal|vertical]',
+      'Usage: node viewport.mjs start|optimize [--preset name] [--fixed-width W] [--fixed-height H] [--fixed-ratio W:H] [--orientation horizontal|vertical] [--increase-width 5%|10% | --keep-viewport]',
     );
   const { values } = parseArgs({
     args,
     options: {
       preset: { type: 'string' },
-      width: { type: 'string' },
-      height: { type: 'string' },
-      ratio: { type: 'string' },
+      'fixed-width': { type: 'string' },
+      'fixed-height': { type: 'string' },
+      'fixed-ratio': { type: 'string' },
       orientation: { type: 'string' },
-      widen: { type: 'string' },
+      'increase-width': { type: 'string' },
+      'keep-viewport': { type: 'boolean' },
     },
   });
-  if (operation === 'start' && values.widen !== undefined) throw new Error('--widen is only available for recommend');
+  const { 'increase-width': increaseWidth, 'keep-viewport': keep } = values;
+  if (operation === 'start' && (increaseWidth !== undefined || keep))
+    throw new Error('--increase-width and --keep-viewport are only available for optimize');
+  if (keep && increaseWidth !== undefined) throw new Error('Cannot combine --keep-viewport and --increase-width');
   const settings = resolve(values);
-  const viewport =
+  const result =
     operation === 'start'
-      ? settings.start
-      : recommend(
-          settings,
-          (await readActions()).map((action) => viewportExtent(action, settings.start)),
-          values.widen,
-        );
-  dimension(String(viewport.width), 'width');
-  dimension(String(viewport.height), 'height');
-  console.log(JSON.stringify({ viewport }));
+      ? { nextAction: 'explore', viewport: settings.start }
+      : await optimize(settings, increaseWidth, keep);
+  dimension(String(result.viewport.width), 'width');
+  dimension(String(result.viewport.height), 'height');
+  console.log(JSON.stringify(result));
 }
 
 try {
