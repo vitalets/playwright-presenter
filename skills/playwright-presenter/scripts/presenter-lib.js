@@ -1,4 +1,4 @@
-/** playwright-presenter f4e25bd (MIT). */
+/** playwright-presenter 1644aab (MIT). */
 async (page) => {
 if (typeof page.screencast?.showOverlay !== 'function') {
   throw new Error('playwright-presenter requires page.screencast.showOverlay (Playwright 1.59 or newer). ' +
@@ -211,6 +211,8 @@ var __presenter = (() => {
         return {
           x: rect.left + el.clientLeft + parseFloat(style.paddingLeft),
           y: rect.top + el.clientTop + paddingTop,
+          width: el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+          screenWidth: innerWidth,
           height: el.clientHeight - paddingTop - parseFloat(style.paddingBottom),
           screenHeight: innerHeight
         };
@@ -221,9 +223,10 @@ var __presenter = (() => {
       return {
         x,
         y,
+        left: Math.max(x, outer?.left ?? 0),
+        right: Math.min(x + content.width, outer?.right ?? content.screenWidth),
         top: Math.max(y, outer?.top ?? 0),
-        bottom: Math.min(y + content.height, outer?.bottom ?? content.screenHeight),
-        screenHeight: outer?.screenHeight ?? content.screenHeight
+        bottom: Math.min(y + content.height, outer?.bottom ?? content.screenHeight)
       };
     } finally {
       await element.dispose();
@@ -231,7 +234,6 @@ var __presenter = (() => {
   }
 
   // src/scrolling.ts
-  var END_GAP = 72;
   var SCROLL_MARGIN = 16;
   var POINTER_MARGIN = 48;
   async function scrollerOf(target) {
@@ -259,16 +261,31 @@ var __presenter = (() => {
     if (!view) return bounds;
     const top = Math.max(bounds.top + view.y, view.top);
     const bottom = Math.min(bounds.bottom + view.y, view.bottom);
-    return { ...bounds, top, bottom, below: view.screenHeight - bottom };
+    return {
+      ...bounds,
+      top,
+      bottom,
+      left: Math.max(bounds.left + view.x, view.left),
+      right: Math.min(bounds.right + view.x, view.right),
+      originX: bounds.originX + view.x,
+      originY: bounds.originY + view.y,
+      kind: bounds.kind === "viewport" ? "frame" : bounds.kind
+    };
   }
   async function scrollBoundsInFrame(scroller, target) {
     return await scroller.evaluate((el, target2) => {
       let top = 0;
       let bottom = innerHeight;
+      let originX = 0;
+      let originY = 0;
+      let right = innerWidth;
       let x = innerWidth / 2;
       if (el && el !== document.scrollingElement) {
         const rect = el.getBoundingClientRect();
-        top = Math.max(0, rect.top + el.clientTop);
+        originX = rect.left + el.clientLeft;
+        originY = rect.top + el.clientTop;
+        right = Math.min(innerWidth, originX + el.clientWidth);
+        top = Math.max(0, originY);
         bottom = Math.min(innerHeight, rect.top + el.clientTop + el.clientHeight);
         x = rect.left + rect.width / 2;
       }
@@ -286,17 +303,26 @@ var __presenter = (() => {
       return {
         top: inset,
         bottom,
-        below: innerHeight - bottom,
+        left: Math.max(0, originX),
+        right,
+        originX,
+        originY,
+        kind: !el ? "fixed" : el === document.scrollingElement ? "viewport" : "element",
+        scrollHeight: el?.scrollHeight ?? innerHeight,
         scrollX: el?.scrollLeft ?? 0,
         scrollY: el?.scrollTop ?? 0,
         maxScroll: el ? el.scrollHeight - el.clientHeight : 0
       };
     }, target);
   }
-  function scrollDeltaForArea(area, { top, bottom }, captionRoom2) {
-    if (area.y >= top && area.y + area.height <= bottom - END_GAP) return 0;
-    if (area.height > bottom - top - captionRoom2 - END_GAP) return area.y - top - SCROLL_MARGIN;
-    if (area.y + area.height > bottom - END_GAP) return area.y + area.height - bottom + END_GAP;
+  function scrollDeltaForArea(area, { top, bottom }, captionRoom2, bottomDistance) {
+    const lowestTip = bottom - bottomDistance;
+    if (area.y >= top && area.y + area.height <= lowestTip) return 0;
+    if (area.height > lowestTip - top - captionRoom2) {
+      if (area.y >= top && area.y <= lowestTip) return 0;
+      return area.y - top - SCROLL_MARGIN;
+    }
+    if (area.y + area.height > lowestTip) return area.y + area.height - lowestTip;
     return area.y - top - captionRoom2;
   }
   function scrollDeltaForBox(box, { top, bottom }, captionRoom2) {
@@ -314,21 +340,24 @@ var __presenter = (() => {
       `${what} can't be scrolled into view: it spans ${Math.round(box.y)}-${Math.round(box.y + box.height)}px, the visible area ${Math.round(top)}-${Math.round(bottom)}px`
     );
   }
-  async function scrollAlong(scroller, args) {
+  async function scrollAlong(scroller, ms, positions) {
     await scroller.evaluate(
-      (el, { scroll0, maxScroll, ms, area, bottom, endGap }) => new Promise((resolve) => {
+      (el, { ms: ms2, positions: positions2 }) => new Promise((resolve, reject) => {
         const start = performance.now();
+        const last = positions2.length - 1;
         const frame = (now) => {
-          const t = Math.max(0, Math.min(1, (now - start) / ms));
-          const yInPage = scroll0 + area.y + area.height * (1 - (1 - t) ** 3);
-          const scroll = Math.min(maxScroll, Math.max(scroll0, yInPage - bottom + endGap));
-          el?.scrollTo({ top: scroll, behavior: "instant" });
+          const t = Math.max(0, Math.min(1, (now - start) / ms2));
+          const index = Math.min(Math.floor(t * last), last - 1);
+          const from = positions2[index];
+          const to = positions2[index + 1];
+          if (from === void 0 || to === void 0) return reject(new Error("Missing highlight scroll position"));
+          el?.scrollTo({ top: from + (to - from) * (t * last - index), behavior: "instant" });
           if (t < 1) requestAnimationFrame(frame);
           else resolve();
         };
         requestAnimationFrame(frame);
       }),
-      { ...args, endGap: END_GAP }
+      { ms, positions }
     );
   }
   var SCROLL_MS = 700;
@@ -355,15 +384,6 @@ var __presenter = (() => {
     await presenterPage.wait(AFTER_SCROLL_MS);
     return (await scrollBounds(scroller)).scrollY - before;
   }
-  async function isPositionFixed(locator) {
-    return await locator.evaluateAll(
-      (elements) => elements.length > 0 && elements.every((el) => {
-        for (let a = el; a; a = a.parentElement)
-          if (getComputedStyle(a).position === "fixed") return true;
-        return false;
-      })
-    );
-  }
   async function scrollTo(presenterPage, locator, method, captionRoom2 = CAPTION_ROOM) {
     const scroller = await scrollerOf(locator);
     try {
@@ -381,8 +401,8 @@ var __presenter = (() => {
       });
     }
   }
-  async function scrollToArea(presenterPage, scroller, area, captionRoom2) {
-    const deltaFor = (a, bounds2) => scrollDeltaForArea(a, bounds2, captionRoom2);
+  async function scrollToArea(presenterPage, scroller, area, captionRoom2, bottomDistance) {
+    const deltaFor = (a, bounds2) => scrollDeltaForArea(a, bounds2, captionRoom2, bottomDistance);
     const shown = await scrollToFrame(presenterPage, await frameOf(scroller), area, deltaFor);
     const bounds = await scrollBounds(scroller, shown);
     const delta = deltaFor(shown, bounds);
@@ -415,76 +435,15 @@ var __presenter = (() => {
     }
   }
 
-  // src/actions-log.ts
-  var ActionsLog = class {
-    #actions = [];
-    snapshot() {
-      return this.#actions.map((action) => ({ ...action }));
-    }
-    /** Records the target before scrolling and the net scroll of its scroller once the action finishes. */
-    async measure(scroller, { method, caption, box, fixed, cursorSize }, action) {
-      if (!box) return await action();
-      const before = await scrollPosition(scroller).catch(() => void 0);
-      if (!before) return await action();
-      const highlighting = method === "highlight" || method === "highlightPageHeading";
-      const tipX = box.x + box.width / (highlighting ? 1 : 2);
-      const tipY = box.y + box.height / (highlighting ? 1 : 2);
-      const clearance = highlighting ? Math.max(END_GAP, cursorSize) : cursorSize;
-      const maxX = Math.max(box.x + box.width, tipX + cursorSize) + (fixed ? 0 : before.x);
-      const maxY = Math.max(box.y + box.height, tipY + clearance) + (fixed ? 0 : before.y + before.below);
-      const result = await action();
-      const after = await scrollPosition(scroller).catch(() => void 0);
-      const sameDocument = after?.timeOrigin === before.timeOrigin && after.url === before.url;
-      this.#actions.push({
-        method,
-        ...caption === void 0 ? {} : { caption },
-        maxX,
-        maxY,
-        scrollX: sameDocument ? after.x - before.x : 0,
-        scrollY: sameDocument ? after.y - before.y : 0
-      });
-      return result;
-    }
-  };
-  async function scrollPosition(scroller) {
-    const [bounds, document2] = await Promise.all([
-      scrollBounds(scroller),
-      scroller.evaluate(() => ({ timeOrigin: performance.timeOrigin, url: location.href }))
-    ]);
-    return { x: bounds.scrollX, y: bounds.scrollY, below: bounds.below, ...document2 };
-  }
-
-  // src/options.ts
-  var DEFAULT_FONT = "system-ui, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif";
-  var DEFAULTS = {
-    highlight: { caption: "#facc15", fill: "rgba(250, 204, 21, .38)" },
-    error: { caption: "#f87171", fill: "rgba(248, 113, 113, .38)" },
-    ripple: void 0,
-    font: DEFAULT_FONT,
-    cursorSize: 40,
-    speed: 1,
-    moveMs: 800,
-    fadeMs: 450,
-    startPauseMs: 1500,
-    enabled: "auto"
-  };
-  function resolveOptions(base, options) {
-    const { speed } = options;
-    if (speed !== void 0 && !(Number.isFinite(speed) && speed > 0))
-      throw new Error(`speed must be a finite number above 0, got ${speed}`);
-    const defined = (o) => Object.fromEntries(Object.entries(o ?? {}).filter(([, v]) => v !== void 0));
-    const { colors, ...rest } = options;
-    return {
-      ...base,
-      ...defined(rest),
-      highlight: { ...base.highlight, ...defined(colors?.highlight) },
-      error: { ...base.error, ...defined(colors?.error) },
-      ripple: colors?.ripple ?? base.ripple
-    };
-  }
-
   // src/cursor.ts
   var FINGERTIP = [10, 2.5];
+  function fingertipOffset(size) {
+    return { x: FINGERTIP[0] * size / 24, y: FINGERTIP[1] * size / 24 };
+  }
+  var MIN_SPACE_BELOW_CURSOR = 12;
+  function highlightBottomDistance(cursorSize) {
+    return Math.ceil(cursorSize - fingertipOffset(cursorSize).y + MIN_SPACE_BELOW_CURSOR);
+  }
   var PRESS_DOWN_MS = 200;
   var CLICK_DELAY_MS = 100;
   var PRESS_MS = 450;
@@ -493,8 +452,7 @@ var __presenter = (() => {
     return `<svg style="position:static; width:${size}px; height:${size}px; overflow:visible" viewBox="0 0 24 24" fill="white" stroke="black" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 4a1.5 1.5 0 0 1 3 0v6.3a1.5 1.5 0 0 1 3 .2a1.5 1.5 0 0 1 3 .3a1.5 1.5 0 0 1 3 .5V16c0 3.5-2.5 6-6 6h-2.2c-1.9 0-3.2-.7-4.4-1.9L3.9 16.1a1.4 1.4 0 0 1 2-2L8.5 16.5Z"/><path d="M11.5 10.3V13M14.5 10.5V13M17.5 10.8V13"/></svg>`;
   }
   function cursorHtml(x, y, size, animation = "") {
-    const hx = FINGERTIP[0] * size / 24;
-    const hy = FINGERTIP[1] * size / 24;
+    const { x: hx, y: hy } = fingertipOffset(size);
     return `<div style="position:absolute; left:${x - hx}px; top:${y - hy}px; transform-origin:${hx}px ${hy}px; ${animation}">${handSvg(size)}</div>`;
   }
   function clickHtml(id, x, y, size, color, ms, elapsedMs = 0) {
@@ -669,6 +627,127 @@ var __presenter = (() => {
       await presenterPage.wait(holdMs);
     }
   };
+
+  // src/actions-log.ts
+  var ActionsLog = class {
+    entries = [];
+    #registries = /* @__PURE__ */ new Map();
+    #nextId = 0;
+    async dispose() {
+      await Promise.all([...this.#registries.values()].map(({ ids }) => ids.dispose().catch(() => {
+      })));
+      this.#registries.clear();
+    }
+    /** Keep IDs local to the presenter without adding properties to the page or retaining detached elements. */
+    async #containerId(scroller, { timeOrigin, url }) {
+      const frame = await frameOf(scroller);
+      if (!frame) throw new Error("Missing scroller frame");
+      let registry = this.#registries.get(frame);
+      if (!registry || registry.timeOrigin !== timeOrigin || registry.url !== url) {
+        await registry?.ids.dispose().catch(() => {
+        });
+        const ids = await scroller.evaluateHandle(() => /* @__PURE__ */ new WeakMap());
+        registry = { timeOrigin, url, ids };
+        this.#registries.set(frame, registry);
+      }
+      return scroller.evaluate(
+        (el, { ids, next }) => {
+          const key = el ?? document;
+          const id = ids.get(key) ?? next;
+          ids.set(key, id);
+          return id;
+        },
+        { ids: registry.ids, next: this.#nextId++ }
+      );
+    }
+    /** Records the target before scrolling and the net scroll of its scroller once the action finishes. */
+    async measure(scroller, { method, caption, box, cursorSize }, action) {
+      let scrollDuringHighlight = false;
+      const run = () => action(() => {
+        scrollDuringHighlight = true;
+      });
+      if (!box) return run();
+      const before = await scrollPosition(scroller, box).catch(() => void 0);
+      if (!before) return run();
+      const id = await this.#containerId(scroller, before);
+      const container = {
+        id,
+        kind: before.kind,
+        x: before.left,
+        y: before.top,
+        width: Math.max(0, before.right - before.left),
+        height: Math.max(0, before.bottom - before.top),
+        insetTop: before.top - before.originY,
+        insetLeft: before.left - before.originX,
+        scrollTop: before.scrollY,
+        scrollLeft: before.scrollX,
+        scrollHeight: before.scrollHeight,
+        maxScrollTop: before.maxScroll
+      };
+      const highlighting = method === "highlight" || method === "highlightPageHeading";
+      const tipX = box.x + box.width / (highlighting ? 1 : 2);
+      const tipY = box.y + box.height / (highlighting ? 1 : 2);
+      const offset = fingertipOffset(cursorSize);
+      const left = Math.min(box.x, tipX - offset.x);
+      const top = Math.min(box.y, tipY - offset.y);
+      const clearance = highlighting ? highlightBottomDistance(cursorSize) : cursorSize - offset.y;
+      const area = {
+        x: left - before.originX + before.scrollX,
+        y: top - before.originY + before.scrollY,
+        width: Math.max(box.x + box.width, tipX - offset.x + cursorSize) - left,
+        height: Math.max(box.y + box.height, tipY + clearance) - top
+      };
+      const result = await run();
+      const after = await scrollPosition(scroller).catch(() => void 0);
+      const sameDocument = after?.timeOrigin === before.timeOrigin && after.url === before.url;
+      this.entries.push({
+        method,
+        ...caption === void 0 ? {} : { caption },
+        container,
+        area,
+        scrollX: sameDocument ? after.scrollX - before.scrollX : 0,
+        scrollY: sameDocument ? after.scrollY - before.scrollY : 0,
+        scrollDuringHighlight
+      });
+      return result;
+    }
+  };
+  async function scrollPosition(scroller, target) {
+    const [bounds, document2] = await Promise.all([
+      scrollBounds(scroller, target),
+      scroller.evaluate(() => ({ timeOrigin: performance.timeOrigin, url: location.href }))
+    ]);
+    return { ...bounds, ...document2 };
+  }
+
+  // src/options.ts
+  var DEFAULT_FONT = "system-ui, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif";
+  var DEFAULTS = {
+    highlight: { caption: "#facc15", fill: "rgba(250, 204, 21, .38)" },
+    error: { caption: "#f87171", fill: "rgba(248, 113, 113, .38)" },
+    ripple: void 0,
+    font: DEFAULT_FONT,
+    cursorSize: 40,
+    speed: 1,
+    moveMs: 800,
+    fadeMs: 450,
+    startPauseMs: 1500,
+    enabled: "auto"
+  };
+  function resolveOptions(base, options) {
+    const { speed } = options;
+    if (speed !== void 0 && !(Number.isFinite(speed) && speed > 0))
+      throw new Error(`speed must be a finite number above 0, got ${speed}`);
+    const defined = (o) => Object.fromEntries(Object.entries(o ?? {}).filter(([, v]) => v !== void 0));
+    const { colors, ...rest } = options;
+    return {
+      ...base,
+      ...defined(rest),
+      highlight: { ...base.highlight, ...defined(colors?.highlight) },
+      error: { ...base.error, ...defined(colors?.error) },
+      ripple: colors?.ripple ?? base.ripple
+    };
+  }
 
   // src/dialogs/common.ts
   var DIALOG_TIMEOUT = 5e3;
@@ -1179,16 +1258,24 @@ var __presenter = (() => {
     const bottom = Math.max(...boxes.map((b) => b.y + b.height)) + gap;
     return { x: left, y: top, width: right - left, height: bottom - top };
   }
-  function dragDuration(area) {
-    return Math.round(Math.min(1800, Math.max(700, 500 + Math.hypot(area.width, area.height))));
+  var HIGHLIGHT_SCROLL_PX_PER_SECOND = 600;
+  function dragDuration(area, scrollDistance) {
+    const base = Math.min(1800, Math.max(700, 500 + Math.hypot(area.width, area.height)));
+    return Math.round(base + scrollDistance * 1e3 / HIGHLIGHT_SCROLL_PX_PER_SECOND);
   }
-  function dragState(t, { area, scroll0, maxScroll, bottom, top: visibleTop }) {
-    const eased = 1 - (1 - t) ** 3;
-    const yInPage = scroll0 + area.y + area.height * eased;
-    const scroll = Math.min(maxScroll, Math.max(scroll0, yInPage - bottom + END_GAP));
+  function scrollingProgress(t) {
+    const ramp = 0.15;
+    const speed = 1 / (1 - ramp);
+    if (t < ramp) return speed * t * t / (2 * ramp);
+    if (t > 1 - ramp) return 1 - speed * (1 - t) ** 2 / (2 * ramp);
+    return speed * (t - ramp / 2);
+  }
+  function dragState(progress, { area, scroll0, maxScroll, lowestTip, top: visibleTop }) {
+    const yInPage = scroll0 + area.y + area.height * progress;
+    const scroll = Math.min(maxScroll, Math.max(scroll0, yInPage - lowestTip));
     const y = yInPage - scroll;
     const top = Math.max(area.y - (scroll - scroll0), visibleTop);
-    return { x: area.x + area.width * eased, y, top, scroll };
+    return { x: area.x + area.width * progress, y, top, scroll };
   }
   function dragHtml(id, area, steps, ms, fadeDelay, fadeMs, palette, cursorSize) {
     const last = steps.at(-1);
@@ -1237,7 +1324,7 @@ var __presenter = (() => {
     }
     return boxes;
   }
-  async function dragSelect(presenterPage, scroller, area, fadeOutAfter, colors) {
+  async function dragSelect(presenterPage, scroller, area, bottomDistance, onDragScroll, fadeOutAfter, colors) {
     const { cursor, options } = presenterPage;
     await cursor.moveTo(area.x, area.y);
     await presenterPage.wait(150);
@@ -1245,18 +1332,28 @@ var __presenter = (() => {
     const scroll0 = bounds.scrollY;
     const maxScroll = Math.max(scroll0, bounds.maxScroll);
     assertInView(area, bounds, "highlight: the selection", maxScroll - scroll0, DRAG_GAP + 1);
-    const dragMs = dragDuration(area);
-    const ms = presenterPage.ms(dragMs);
-    const context = { area, scroll0, maxScroll, bottom: bounds.bottom, top: bounds.top };
-    const steps = Array.from({ length: 61 }, (_, i) => [i / 60, dragState(i / 60, context)]);
+    const context = { area, scroll0, maxScroll, lowestTip: bounds.bottom - bottomDistance, top: bounds.top };
     const end = dragState(1, context);
+    const scrollDistance = end.scroll - scroll0;
+    if (scrollDistance > 0) onDragScroll();
+    const dragMs = dragDuration(area, scrollDistance);
+    const ms = presenterPage.ms(dragMs);
+    const steps = Array.from({ length: 61 }, (_, i) => {
+      const t = i / 60;
+      const progress = scrollDistance > 0 ? scrollingProgress(t) : 1 - (1 - t) ** 3;
+      return [t, dragState(progress, context)];
+    });
     const fadeDelay = dragMs + Math.max(0, fadeOutAfter - options.fadeMs);
     const id = presenterPage.nextId("drag");
     const fadeMs = presenterPage.ms(options.fadeMs);
     const drag = presenterPage.show(
       dragHtml(id, area, steps, ms, presenterPage.ms(fadeDelay), fadeMs, colors, options.cursorSize)
     );
-    const scrolling = end.scroll > scroll0 ? scrollAlong(scroller, { scroll0, maxScroll, ms, area, bottom: bounds.bottom }) : presenterPage.wait(dragMs);
+    const scrolling = scrollDistance > 0 ? scrollAlong(
+      scroller,
+      ms,
+      steps.map(([, state]) => state.scroll)
+    ) : presenterPage.wait(dragMs);
     const overlay = await drag;
     await cursor.hide();
     await scrolling;
@@ -1264,12 +1361,13 @@ var __presenter = (() => {
     presenterPage.removeAfter(overlay, fadeDelay - dragMs + options.fadeMs + 50);
     return { x: area.x, y: end.top, width: area.width, height: end.y - end.top };
   }
-  async function selectBoxes(presenterPage, scroller, selection, caption, colors) {
-    const measured = caption === void 0 ? void 0 : await measureCaption(presenterPage, caption);
-    const area = await scrollToArea(presenterPage, scroller, selection, captionRoom(measured?.size));
+  async function selectBoxes(presenterPage, scroller, selection, onDragScroll, caption, colors) {
+    const measured = await measureCaption(presenterPage, caption);
+    const bottomDistance = highlightBottomDistance(presenterPage.options.cursorSize);
+    const area = await scrollToArea(presenterPage, scroller, selection, captionRoom(measured.size), bottomDistance);
     const holdMs = holdTime(caption);
-    const selected = await dragSelect(presenterPage, scroller, area, holdMs, colors);
-    if (caption) await showCaption(presenterPage, caption, [selected], colors, holdMs, true, measured);
+    const selected = await dragSelect(presenterPage, scroller, area, bottomDistance, onDragScroll, holdMs, colors);
+    await showCaption(presenterPage, caption, [selected], colors, holdMs, true, measured);
     return holdMs;
   }
   async function highlight(presenterPage, method, locator, visible, caption, { style = "normal", area = "auto" } = {}) {
@@ -1279,16 +1377,17 @@ var __presenter = (() => {
     if (!boxes.length) throw new Error(`highlight: no visible element matches ${locator.toString()}`);
     const { options } = presenterPage;
     const colors = style === "error" ? options.error : options.highlight;
-    const positionFixed = await isPositionFixed(visible);
     const selection = areaOf(boxes);
-    const target = { method, caption, box: selection, fixed: positionFixed, cursorSize: options.cursorSize };
+    const target = { method, caption, box: selection, cursorSize: options.cursorSize };
     const scroller = await scrollerOf(visible);
     try {
-      return await presenterPage.actions.measure(scroller, target, async () => {
-        const holdMs = await selectBoxes(presenterPage, scroller, selection, caption, colors);
+      const run = async (onDragScroll) => {
+        const holdMs = await selectBoxes(presenterPage, scroller, selection, onDragScroll, caption, colors);
         await presenterPage.wait(holdMs + 500);
         return `Highlighted ${boxes.length} element(s).`;
-      });
+      };
+      return await (presenterPage.actions ? presenterPage.actions.measure(scroller, target, run) : run(() => {
+      }));
     } finally {
       await scroller.dispose().catch(() => {
       });
@@ -1308,11 +1407,10 @@ var __presenter = (() => {
     #pending = /* @__PURE__ */ new Map();
     /** The pointer being shown on a page that just opened: a helper waits for it, so it isn't shown twice. */
     #firstPointer;
-    constructor(page, options, actions) {
+    constructor(page, options) {
       this.page = page;
       this.options = options;
       this.dialogGuard = new DialogGuard(page);
-      this.actions = actions;
     }
     get enabled() {
       return this.options.enabled === "auto" ? this.page.video() !== null : this.options.enabled;
@@ -1373,13 +1471,13 @@ var __presenter = (() => {
       await this.#firstPointer;
       return await this.withDialogGuard(async () => {
         const visible = await this.#exactlyOne(method, locator);
-        const [box, fixed] = await Promise.all([visible.boundingBox(), isPositionFixed(visible)]).catch(
-          () => [null, false]
-        );
+        const { actions } = this;
+        if (!actions) return action(visible);
+        const box = await visible.boundingBox().catch(() => null);
         const { cursorSize } = this.options;
         const scroller = await scrollerOf(visible);
         try {
-          return await this.actions.measure(scroller, { method, caption, box, fixed, cursorSize }, () => action(visible));
+          return await actions.measure(scroller, { method, caption, box, cursorSize }, () => action(visible));
         } finally {
           await scroller.dispose().catch(() => {
           });
@@ -1543,9 +1641,8 @@ ${passed.join("\n")}` : "";
      * or the one the last helper acted on, whichever came later; closing it makes the previous one active again.
      */
     #pages = /* @__PURE__ */ new Map();
-    #actions = new ActionsLog();
-    /** How many scenarios are running: their pages' file choosers and dialogs are taken over. */
-    #scenarios = 0;
+    /** Shared across tabs only while a scenario is running. */
+    #actions;
     #onPage = (page) => void this.#addPage(page);
     constructor(context, options = {}) {
       this.#context = context;
@@ -1558,11 +1655,13 @@ ${passed.join("\n")}` : "";
      * `page`, it's the active page: the one opened last or the one the last helper acted on, whichever came later.
      */
     async highlightPageHeading(caption, page = [...this.#pages.keys()].at(-1)) {
+      requireHighlightCaption(caption, "highlightPageHeading");
       if (!page) throw new Error("highlightPageHeading: the browser context has no open page");
       return await this.#pageOf(page).highlightPageHeading(caption);
     }
     /** Drags one selection over the area of all visible matches (scrolling along), then shows the caption. */
     async highlight(locator, caption, options) {
+      requireHighlightCaption(caption, "highlight");
       return await this.#pageOf(locator.page()).highlight(locator, caption, options);
     }
     /**
@@ -1592,25 +1691,26 @@ ${passed.join("\n")}` : "";
     async fill(locator, text, caption) {
       return await this.#pageOf(locator.page()).fill(locator, text, caption);
     }
-    /** Returns a snapshot of measured actions across all pages since installation. */
-    getActions() {
-      return this.#actions.snapshot();
-    }
     /**
      * Runs a scenario as numbered steps: `step(title, action, check?)` runs the action, then the check that waits for
-     * what the step should show, and returns what the action returned; the check gets it too. Returns the steps that
-     * passed, each with its action's message. A failed step throws an error with its number and title, whether its
-     * action or its check failed, and the steps that passed before it.
+     * what the step should show, and returns what the action returned; the check gets it too. After all checks pass, returns the
+     * steps, active viewport and measured actions. A failed step reports its number, title, failed action or check
+     * and the steps that passed before it. Only one scenario can run at a time on a presenter.
      *
      * File choosers and dialogs of all pages are taken over while it runs, so they don't stop playwright-cli's
      * `run-code` midway: one that no click declares (`click(locator, caption, { dialog })`) fails the step, and a
      * dialog is dismissed.
      */
     async scenario(body) {
-      this.#scenarios++;
-      for (const presenterPage of this.#pages.values()) presenterPage.dialogGuard.enter();
+      if (this.#actions) throw new Error("A scenario is already running on this presenter");
+      const actions = new ActionsLog();
+      this.#actions = actions;
+      for (const presenterPage of this.#pages.values()) {
+        presenterPage.actions = actions;
+        presenterPage.dialogGuard.enter();
+      }
       try {
-        return await runScenario(async (step) => {
+        const steps = await runScenario(async (step) => {
           await this.#throwOnModals(
             () => body(
               (title, action, check) => step(
@@ -1621,9 +1721,15 @@ ${passed.join("\n")}` : "";
             )
           );
         });
+        const viewport = [...this.#pages.keys()].at(-1)?.viewportSize() ?? null;
+        return { steps, viewport, actions: actions.entries };
       } finally {
-        this.#scenarios--;
-        for (const presenterPage of this.#pages.values()) presenterPage.dialogGuard.exit();
+        this.#actions = void 0;
+        for (const presenterPage of this.#pages.values()) {
+          presenterPage.actions = void 0;
+          presenterPage.dialogGuard.exit();
+        }
+        await actions.dispose();
       }
     }
     /**
@@ -1644,9 +1750,12 @@ ${passed.join("\n")}` : "";
       await Promise.all([...this.#pages.values()].map((presenterPage) => presenterPage.dispose()));
     }
     #addPage(page) {
-      const presenterPage = new PresenterPage(page, this.#options, this.#actions);
+      const presenterPage = new PresenterPage(page, this.#options);
       this.#pages.set(page, presenterPage);
-      for (let i = 0; i < this.#scenarios; i++) presenterPage.dialogGuard.enter();
+      if (this.#actions) {
+        presenterPage.actions = this.#actions;
+        presenterPage.dialogGuard.enter();
+      }
       page.once("close", () => {
         this.#pages.delete(page);
         void presenterPage.dispose();
@@ -1683,6 +1792,11 @@ ${passed.join("\n")}` : "";
       return presenterPage;
     }
   };
+  function requireHighlightCaption(caption, method) {
+    if (typeof caption !== "string" || !caption.trim()) {
+      throw new TypeError(`${method}: a non-blank caption is required`);
+    }
+  }
   return __toCommonJS(index_exports);
 })();
 await page.presenter?.dispose().catch(() => {});
@@ -1693,5 +1807,5 @@ for (const p of context.pages()) attach(p);
 context.on('page', attach);
 const dispose = presenter.dispose.bind(presenter);
 presenter.dispose = async () => { context.off('page', attach); await dispose(); };
-return "Installed page.presenter: highlightPageHeading(caption, page), highlight(locator, caption, { style, area }), click(locator, caption, { dialog }), hover(locator, caption), fill(locator, text, caption), getActions(), scenario(async (step) => { await step(title, action, check) }), setOptions(options), getOptions().";
+return "Installed page.presenter: highlightPageHeading(caption, page), highlight(locator, caption, { style, area }), click(locator, caption, { dialog }), hover(locator, caption), fill(locator, text, caption), scenario(async (step) => { await step(title, action, check) }), setOptions(options), getOptions().";
 }

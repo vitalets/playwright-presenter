@@ -6,7 +6,9 @@ the presenter helpers.
 
 ## Ways to sign in
 
-Use what the caller gives; otherwise find what the project uses (below). Common forms:
+Use caller-supplied authentication first. Otherwise use the project's established method when available.
+When outside the project without supplied auth, when sign-in needs a person, or when the caller requests it,
+follow [Reuse the user's signed-in browser](#reuse-the-users-signed-in-browser).
 
 - **Storage state file** (cookies and local storage of a signed-in browser): the primary way with `playwright-cli`.
   Run `playwright-cli state-load <file>` before the first `goto`.
@@ -23,7 +25,8 @@ Use what the caller gives; otherwise find what the project uses (below). Common 
 
 After signing in any other way, save the state with `playwright-cli state-save <file>` (outside the output dir, which
 gets shared, and the repository) and `state-load` it after resetting the page or opening a new browser, so you sign in
-only once.
+only once. On every exit, delete temporary authentication state created by this run. Preserve
+caller-supplied and pre-existing state files.
 
 ## Finding how the project signs in
 
@@ -40,8 +43,7 @@ or sign-in helper, or repeat its requests or form steps with `playwright-cli`.
 
 ## Reuse the user's signed-in browser
 
-Use this when the skill runs outside the app's project (see step 1, "Collect context"), when signing in needs a
-person (e.g. single sign-on or a second factor), or when the user asks for it. Don't ask for approval in the
+Don't ask for approval in the
 conversation: when you attach, Chrome asks the user to allow it, and that is the approval (a Chrome started with
 `--remote-debugging-port` doesn't ask: the user allowed it by starting it so). When they deny it or attaching fails,
 ask the user how to sign in instead (see "Secrets" here and "Asking the user" in SKILL.md). Attach only to copy the
@@ -57,9 +59,8 @@ you can't connect, ask the user to switch on remote debugging, or use another wa
 **Copy the session.** Attach with a named session, `state-save` to a temporary file, cut it down to the app's origin
 with `node <skill-dir>/scripts/save-origin-state.mjs <full-state.json> <app origin> <out.json>`, then `detach`
 (never `close`, which may close the user's browser). The full state holds every site of their profile, so keep both
-files out of the output dir and out of Git (in the repository only in a git-ignored folder), and delete the app's
-state when the run ends. Then `open` a fresh browser, `state-load` the app's state and verify (below) before
-recording.
+files out of the output dir and out of Git (in the repository only in a git-ignored folder). Then `open` a fresh
+browser, `state-load` the app's state and verify (below) before recording.
 
 `attach` lists every open tab of the user (e.g. their mail): never repeat that list, cookie values or tokens in
 anything you write, record or report.
