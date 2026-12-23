@@ -9,7 +9,9 @@
     prompt: |-
       /playwright-presenter importing todos from a file.
       - Record at 640 px wide.
-      - use todos.txt for upload.
+      - Use todos.txt for upload.
+      - Highlight all imported todos.
+      - Then highlight the item count in the footer.
     addFiles:
       - path: todos.txt
         content: &todos |
