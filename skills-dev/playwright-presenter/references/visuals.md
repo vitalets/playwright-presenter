@@ -23,22 +23,16 @@ is just an ID). Choose whichever gives viewers more context.
 
 ## Write captions
 
-- **Captions are short and say what the highlight proves**, in plain words for stakeholders, with the key value:
+- **Every highlight needs a short caption that says what it shows or proves**, in plain words for stakeholders:
   e.g. "2 left to do" rather than "Todos: the counter shows 2 active items". No locators,
   code or technical terms.
 - **Don't repeat the text inside the selection**: viewers can already read it. Say why this region matters at
   this step. A counter showing "2 active items" after a todo was checked off gets "One less after checking it off",
   not "2 active items"; a newly added todo "Buy milk" gets "New, not done yet", not "Buy milk". When the selection
   covers several items, give their count and state ("5 todos, 2 done"), not a list of their names.
-- **Caption the actions that move the scenario forward when the caption tells viewers something the screen
-  doesn't**: why this step, why this control, or what it changes. Judge each action by that, not by its type:
-  - "Add to cart" on an Add to cart button repeats the label: leave it out, or say why ("Add a second pizza for the
-    group order").
-  - Typing a username and password in a sign-in form is self-explanatory: no caption.
-  - Filling one field of a long form can be the point of the step: say why that field ("Delivery date decides the
-    price").
-  - "Keep only active todos" on an "Active" filter says what the click changes.
-  - Skip a caption that the next highlight's caption already covers.
+- **Captions are optional for clicks and input steps.** Add one when it helps viewers understand what changed, why
+  it matters, or how the action connects to an earlier step. Leave it out when the screen and surrounding steps
+  already make that clear.
 
 ## Show errors and reproduced bugs
 

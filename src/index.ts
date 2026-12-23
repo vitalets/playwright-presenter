@@ -45,13 +45,15 @@ export class Presenter {
    * Drag-selects the page's main heading, then shows the caption that tells viewers which page they are on. Without
    * `page`, it's the active page: the one opened last or the one the last helper acted on, whichever came later.
    */
-  async highlightPageHeading(caption?: string, page = [...this.#pages.keys()].at(-1)): Promise<string> {
+  async highlightPageHeading(caption: string, page = [...this.#pages.keys()].at(-1)): Promise<string> {
+    requireHighlightCaption(caption, 'highlightPageHeading');
     if (!page) throw new Error('highlightPageHeading: the browser context has no open page');
     return await this.#pageOf(page).highlightPageHeading(caption);
   }
 
   /** Drags one selection over the area of all visible matches (scrolling along), then shows the caption. */
-  async highlight(locator: Locator, caption?: string, options?: HighlightOptions): Promise<string> {
+  async highlight(locator: Locator, caption: string, options?: HighlightOptions): Promise<string> {
+    requireHighlightCaption(caption, 'highlight');
     return await this.#pageOf(locator.page()).highlight(locator, caption, options);
   }
 
@@ -184,5 +186,12 @@ export class Presenter {
     this.#pages.delete(page);
     this.#pages.set(page, presenterPage);
     return presenterPage;
+  }
+}
+
+/** Rejects missing or blank captions from JavaScript callers. */
+function requireHighlightCaption(caption: string, method: 'highlight' | 'highlightPageHeading'): void {
+  if (typeof caption !== 'string' || !caption.trim()) {
+    throw new TypeError(`${method}: a non-blank caption is required`);
   }
 }

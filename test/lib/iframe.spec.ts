@@ -45,7 +45,7 @@ test.describe('in an offset iframe', () => {
   test('highlights text at its bottom edge in page coordinates, without scrolling', async ({ page, presenter }) => {
     const status = picker(page).getByText('3 files selected');
     const box = await status.boundingBox();
-    expect(await presenter.highlight(status)).toBe('Highlighted 1 element(s).');
+    expect(await presenter.highlight(status, 'Three files ready')).toBe('Highlighted 1 element(s).');
     expect(await scrollYOf(page)).toEqual([0, 0]);
     // The selection extends 8px past the text. Only 14 of the hand's 24 SVG units lie right of the fingertip.
     const { container, area } = presenter.getActions()[0]!;

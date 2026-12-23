@@ -1,6 +1,22 @@
 import { type HighlightOptions, Presenter } from '../../src/index.ts';
 import { expect, screenshotWithCaption, skipVisualOnCI, test } from '../helpers.ts';
 
+test('requires a non-blank caption for both highlight methods', async ({ page }) => {
+  const presenter = new Presenter(page.context(), { enabled: false });
+  const target = page.locator('h1');
+  // @ts-expect-error Simulates a JavaScript caller omitting the caption.
+  await expect(presenter.highlight(target)).rejects.toThrow('highlight: a non-blank caption is required');
+  // @ts-expect-error Simulates a JavaScript caller omitting the caption.
+  await expect(presenter.highlightPageHeading()).rejects.toThrow(
+    'highlightPageHeading: a non-blank caption is required',
+  );
+  await expect(presenter.highlight(target, '')).rejects.toThrow('highlight: a non-blank caption is required');
+  await expect(presenter.highlightPageHeading(' \t')).rejects.toThrow(
+    'highlightPageHeading: a non-blank caption is required',
+  );
+  await presenter.dispose();
+});
+
 test('ignores hidden duplicates without waiting for the timeout, and returns the number of elements', async ({
   page,
   open,
@@ -10,7 +26,7 @@ test('ignores hidden duplicates without waiting for the timeout, and returns the
   page.setDefaultTimeout(timeout);
   const presenter = new Presenter(page.context(), { startPauseMs: 0, enabled: true });
   const start = Date.now();
-  expect(await presenter.highlight(page.locator('.item'))).toBe('Highlighted 2 element(s).');
+  expect(await presenter.highlight(page.locator('.item'), 'Two visible items')).toBe('Highlighted 2 element(s).');
   expect(Date.now() - start).toBeLessThan(timeout);
   await presenter.dispose();
 });
@@ -22,7 +38,7 @@ test('fails when no element is visible, and counts the hidden matches', async ({
   });
   page.setDefaultTimeout(500);
   const presenter = new Presenter(page.context(), { enabled: true });
-  await expect(presenter.highlight(page.locator('.item'))).rejects.toThrow(
+  await expect(presenter.highlight(page.locator('.item'), 'Visible items')).rejects.toThrow(
     "highlight: no visible element matches locator('.item') (2 hidden matches)",
   );
   await presenter.dispose();
@@ -41,7 +57,7 @@ test('a tall highlight with a visible start scrolls only during the selection', 
     return show(html, options);
   };
 
-  await presenter.highlight(list, undefined, { area: 'box' });
+  await presenter.highlight(list, 'The full list', { area: 'box' });
   await presenter.dispose();
   expect(topBeforeMove).toBe(initial.y);
   const end = (await list.boundingBox())!;

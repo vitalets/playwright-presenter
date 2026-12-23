@@ -13,10 +13,10 @@ test('main-heading', async ({ page, open }) => {
 test('no-heading: section headings and h3 and deeper are not the page heading', async ({ page, open }) => {
   await open('sections');
   const presenter = new Presenter(page.context(), { startPauseMs: 0, enabled: true });
-  expect(await presenter.highlightPageHeading()).toBe('No heading found.');
+  expect(await presenter.highlightPageHeading('Sections page')).toBe('No heading found.');
   await page.locator('h2').evaluateAll((elements) => {
     for (const el of elements) el.remove();
   });
-  expect(await presenter.highlightPageHeading()).toBe('No heading found.');
+  expect(await presenter.highlightPageHeading('Sections page')).toBe('No heading found.');
   await presenter.dispose();
 });

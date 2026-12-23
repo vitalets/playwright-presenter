@@ -82,7 +82,7 @@ const presenter = new Presenter(context, { cursorSize: 48 });
 
 ## Page headings
 
-### `highlightPageHeading(caption?, page?)`
+### `highlightPageHeading(caption, page?)`
 
 Highlights the page's main heading with a caption, e.g. `'Todos page'`, so viewers know which page they are on. A
 shortcut for the call made on every page: it finds the heading itself (the only visible `h1`, or else the only
@@ -93,10 +93,10 @@ active page: the one opened last or the one the last helper acted on, whichever 
 
 ## Highlights
 
-### `highlight(locator, caption?, options?)`
+### `highlight(locator, caption, options?)`
 
-Drags one selection over the area of every visible match, then shows the caption, and keeps the page still
-meanwhile: the way to point viewers at what a step checks. When the matches don't fit on screen, it scrolls along
+Both highlight methods require a non-blank caption. This method drags one selection over the area of every visible
+match, then shows the caption while the page stays still. When the matches don't fit on screen, it scrolls along
 and stops a gap above the bottom. The caption goes inside the selection when there's enough room around it,
 otherwise outside it wherever there's room. Options:
 

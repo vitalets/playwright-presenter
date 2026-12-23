@@ -239,23 +239,23 @@ async function dragSelect(
 }
 
 /**
- * Scrolls the boxes into view within their scroller (see `Scroller`), drag-selects their area and shows the caption,
- * if any. Returns how long the caption stays on screen; it doesn't wait for that.
+ * Scrolls the boxes into view within their scroller (see `Scroller`), drag-selects their area and shows the caption.
+ * Returns how long the caption stays on screen.
  */
 async function selectBoxes(
   presenterPage: PresenterPage,
   scroller: Scroller,
   selection: Box,
   onDragScroll: () => void,
-  caption: string | undefined,
+  caption: string,
   colors: Palette,
 ) {
-  const measured = caption === undefined ? undefined : await measureCaption(presenterPage, caption);
+  const measured = await measureCaption(presenterPage, caption);
   const bottomDistance = highlightBottomDistance(presenterPage.options.cursorSize);
-  const area = await scrollToArea(presenterPage, scroller, selection, captionRoom(measured?.size), bottomDistance);
+  const area = await scrollToArea(presenterPage, scroller, selection, captionRoom(measured.size), bottomDistance);
   const holdMs = holdTime(caption);
   const selected = await dragSelect(presenterPage, scroller, area, bottomDistance, onDragScroll, holdMs, colors);
-  if (caption) await showCaption(presenterPage, caption, [selected], colors, holdMs, true, measured);
+  await showCaption(presenterPage, caption, [selected], colors, holdMs, true, measured);
   return holdMs;
 }
 
@@ -265,7 +265,7 @@ export async function highlight(
   method: 'highlight' | 'highlightPageHeading',
   locator: Locator,
   visible: Locator,
-  caption?: string,
+  caption: string,
   { style = 'normal', area = 'auto' }: HighlightOptions = {},
 ): Promise<string> {
   await presenterPage.cursor.show();

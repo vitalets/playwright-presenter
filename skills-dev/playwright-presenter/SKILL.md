@@ -77,7 +77,8 @@ Track every affected page as shown or follow-up. Reserve follow-ups for the repo
 Give each step a goal. A step passes when the app reaches that goal. For bug reproduction, title the plan
 after the bug and expect the reported error or wrong state. Reproducing it counts as success.
 
-Before choosing highlights and captions, read [visuals.md](references/visuals.md). Introduce each page.
+Before choosing highlights and captions, read [visuals.md](references/visuals.md). Introduce each page and caption
+every highlight.
 Verify evidence before highlighting it. Choose what to highlight based on what best proves the requested result.
 Open only the first URL directly, then use
 the app's links and menus except when [returning in a new tab](references/multi-tab.md).
@@ -152,8 +153,14 @@ on mismatch. Verify evidence before highlighting it. Save the verified steps in 
 Keep `plan.md` in sync as the flow changes. Preserve step goals. Correct expected text only when source
 confirms a misreading.
 
-If the app genuinely misses a goal after waiting, end the scenario there. For the recording, verify
-the observed outcome and [highlight it in red](references/visuals.md#show-errors-and-reproduced-bugs)
+When verifying a reported bug, check whether the reported behavior occurs. If it does, mark the
+reproduction step ✅ and report that the bug reproduced. Highlight an expected error message in yellow.
+If the bug appears as an incorrect state without an error message, highlight that state in red and still
+mark the reproduction step ✅. If the reported behavior does not occur, mark the reproduction step ❌
+and report what happened. See [the highlight rules](references/visuals.md#show-errors-and-reproduced-bugs).
+
+When verifying a feature, if the app genuinely misses a goal after waiting, end the scenario there.
+For the recording, verify the observed outcome and [highlight it in red](references/visuals.md#show-errors-and-reproduced-bugs)
 before any check can throw and prevent the highlight. For an unexpectedly missing element, omit the
 failing check and highlight its container if present. Even if the script demonstrates the failure
 successfully, mark the original goal as failed in both the plan and the report.

@@ -60,7 +60,7 @@ export class PresenterPage {
   }
 
   /** Drag-selects the text of the page's main heading, then shows the caption. */
-  async highlightPageHeading(caption?: string): Promise<string> {
+  async highlightPageHeading(caption: string): Promise<string> {
     await this.#firstPointer;
     if (!this.enabled) return 'Skipped: the presenter is disabled.';
     await this.cursor.show();
@@ -71,7 +71,7 @@ export class PresenterPage {
     return 'No heading found.';
   }
 
-  async highlight(locator: Locator, caption?: string, options?: HighlightOptions): Promise<string> {
+  async highlight(locator: Locator, caption: string, options?: HighlightOptions): Promise<string> {
     await this.#firstPointer;
     const visible = await this.#visibleMatches('highlight', locator);
     if (!this.enabled) return `Highlighted ${await visible.count()} element(s).`;
