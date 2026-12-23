@@ -37,6 +37,9 @@ playwright-cli --raw run-code 'page => page.presenter.getActions()' |
   node "$skill/scripts/viewport.mjs" recommend --width 640
 ```
 
+When choosing a free height without a requested ratio, the helper keeps the viewport within the widest
+aspect ratio of the oriented preset.
+
 The helper accounts for distant targets and horizontal clipping. If reflow could reduce incidental
 scrolling and width is free without a fixed ratio, try `recommend --widen 5`, then `--widen 10` if needed,
 with the same preferences and measurements. Verify each candidate before accepting it.

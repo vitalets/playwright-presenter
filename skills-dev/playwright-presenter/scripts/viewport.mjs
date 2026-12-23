@@ -138,13 +138,13 @@ function scale({ start, ratio, maxHeight }, actions) {
 /** Fit nearby actions and keep at least the starting height when distant actions still need scrolling. */
 function fitHeight({ start, vertical, maxHeight, ratios }, actions, width) {
   const limit = vertical ? maxHeight : Math.min(width, maxHeight);
-  let required = vertical ? width : 0;
+  let required = derived(width / Math.max(...ratios));
   let distant = false;
   for (const { maxY } of actions) {
     if (even(maxY) > limit) distant = true;
     else required = Math.max(required, maxY);
   }
-  if (required <= 0 || (distant && required <= start.height)) return start.height;
+  if (distant && required <= start.height) return start.height;
   const standard = Math.min(...ratios.map((r) => derived(width / r)).filter((h) => h >= required && h <= limit));
   return standard * 100 <= required * 115 ? standard : even(required);
 }
