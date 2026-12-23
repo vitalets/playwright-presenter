@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
 - Skill: change the mobile viewport preset from 390×844 to 390×694 (9:16), the ratio of Reels and Shorts, so mobile
   videos play without bars or cropping. 9:19.5 stays a standard mobile ratio for pages that need the height.
 - Fix `click()`, `hover()`, `fill()` and `highlight()` on elements inside an iframe that doesn't start at the top left
@@ -41,7 +43,8 @@
 
 - Initial release
 
-[unreleased]: https://github.com/vitalets/playwright-presenter/compare/v0.1.4...HEAD
+[unreleased]: https://github.com/vitalets/playwright-presenter/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/vitalets/playwright-presenter/compare/v0.1.4...v0.2.0
 [0.1.4]: https://github.com/vitalets/playwright-presenter/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/vitalets/playwright-presenter/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/vitalets/playwright-presenter/releases/tag/v0.1.2
