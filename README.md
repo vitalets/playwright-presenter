@@ -5,7 +5,7 @@
 [![npm version](https://img.shields.io/npm/v/playwright-presenter)](https://www.npmjs.com/package/playwright-presenter)
 [![license](https://img.shields.io/npm/l/playwright-presenter)](https://github.com/vitalets/playwright-presenter/blob/main/LICENSE)
 
-Agent skill and Playwright library for polished demo videos of web apps. [Install a skill](#1-install-the-playwright-presenter-skill), open any project and ask for a video.
+Agent skill and Playwright library for polished demo videos of web apps. [Install a skill](#how-to-install-the-skill), open any project and ask for a video.
 
 **Example prompt:**
 
@@ -117,7 +117,7 @@ The agent reuses the plan and scenario from the previous run, to save your time 
 
 > [!TIP]
 > Ensure you're on the latest version of the skill.
-> [Update](#1-install-the-playwright-presenter-skill) it regularly to get the bug fixes and new features.
+> [Update](#how-to-install-the-skill) it regularly to get the bug fixes and new features.
 
 ### Skill inputs
 
@@ -326,7 +326,7 @@ The full API and options are in the library reference:
 
 ## Feedback
 
-If a video comes out wrong, first try to [update](#1-install-the-playwright-presenter-skill) the skill and re-run in a fresh session. If it does not help, ask your agent to investigate what went wrong, then [open an issue](https://github.com/vitalets/playwright-presenter/issues) and attach the findings and the video. For example:
+If a video comes out wrong, first try to [update](#how-to-install-the-skill) the skill and re-run in a fresh session. If it does not help, ask your agent to investigate what went wrong, then [open an issue](https://github.com/vitalets/playwright-presenter/issues) and attach the findings and the video. For example:
 
 ```text
 The video doesn't look right
