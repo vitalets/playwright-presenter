@@ -19,6 +19,26 @@ https://github.com/user-attachments/assets/cfea7c6f-f9d3-4eda-a91f-980ad171d616
 
 [See more video examples](GALLERY.md).
 
+## How to install the skill
+
+Just ask your agent:
+
+```text
+Install or update the playwright-presenter skill:
+https://github.com/vitalets/playwright-presenter
+```
+
+Or use [skills.sh](https://www.skills.sh/):
+
+```bash
+npx skills add vitalets/playwright-presenter
+```
+
+We recommend installing globally, so it’s available in any project.
+
+The skill requires [Playwright CLI](https://playwright.dev/agent-cli/introduction) **1.59+**.
+If it's missing, the agent will suggest installing it on the first run.
+
 ## When to use it
 
 | Use case                         | Example prompt                                       |
