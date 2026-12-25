@@ -116,8 +116,8 @@ Skip the sign-up step and start from the dashboard
 The agent reuses the plan and scenario from the previous run, to save your time and tokens.
 
 > [!TIP]
-> Ensure you're on the latest version of the skill.
-> [Update](#how-to-install-the-skill) it regularly to get the bug fixes and new features.
+> Ensure you're on the **latest version** of the skill.
+> [Update it](#how-to-install-the-skill) regularly to get the bug fixes and new features.
 
 ### Skill inputs
 
@@ -326,7 +326,7 @@ The full API and options are in the library reference:
 
 ## Feedback
 
-If a video comes out wrong, first try to [update](#how-to-install-the-skill) the skill and re-run in a fresh session. If it does not help, ask your agent to investigate what went wrong, then [open an issue](https://github.com/vitalets/playwright-presenter/issues) and attach the findings and the video. For example:
+If a video comes out wrong, first try to [update the skill](#how-to-install-the-skill) and re-run the recording in a fresh session. If it does not help, ask your agent to investigate what went wrong, then [open an issue](https://github.com/vitalets/playwright-presenter/issues) and attach the findings and the video. For example:
 
 ```text
 The video doesn't look right
