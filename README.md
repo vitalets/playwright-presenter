@@ -102,12 +102,13 @@ Or invoke the skill explicitly using your agent's syntax:
 - **Claude Code**: `/playwright-presenter ...`
 - **Codex**: `$playwright-presenter ...`
 
-### 3. Refine the video if needed
+### 3. Improve the video (if needed)
 
-If something is wrong, ask for changes in a follow-up message:
+The skill tries to produce good videos in one shot. If something is wrong, ask for changes in a follow-up message:
 
 ```text
-Record one more time: highlight the total price before checkout
+Record one more time: 
+- highlight the total price before checkout, caption "The total price"
 ```
 
 ```text
@@ -115,6 +116,10 @@ Skip the sign-up step and start from the dashboard
 ```
 
 The agent reuses the plan and scenario from the previous run, to save your time and tokens.
+
+> [!TIP]
+> Ensure you're on the latest version of the skill.
+> [Update](#1-install-the-playwright-presenter-skill) it regularly to get the bug fixes and new features.
 
 ### Skill inputs
 
@@ -323,7 +328,7 @@ The full API and options are in the library reference:
 
 ## Feedback
 
-If a video comes out wrong, ask your agent to investigate what went wrong, then [open an issue](https://github.com/vitalets/playwright-presenter/issues) and attach its findings together with the video. For example:
+If a video comes out wrong, first try to [update](#1-install-the-playwright-presenter-skill) the skill and re-run in a fresh session. If it does not help, ask your agent to investigate what went wrong, then [open an issue](https://github.com/vitalets/playwright-presenter/issues) and attach the findings and the video. For example:
 
 ```text
 The video doesn't look right
