@@ -34,7 +34,7 @@ Or use [skills.sh](https://www.skills.sh/):
 npx skills add vitalets/playwright-presenter
 ```
 
-We recommend installing globally, so it’s available in any project.
+We recommend installing globally, so it's available in any project.
 
 The skill requires [Playwright CLI](https://playwright.dev/agent-cli/introduction) **1.59+**.
 If it's missing, the agent will suggest installing it on the first run.
@@ -89,29 +89,7 @@ This project builds on that API to produce a polished, ready-to-share video in o
 
 ## How to use
 
-### 1. Install the `playwright-presenter` skill
-
-Just ask your agent:
-
-```text
-Install or update the playwright-presenter skill:
-https://github.com/vitalets/playwright-presenter
-```
-
-Or use [skills.sh](https://www.skills.sh/):
-
-```bash
-npx skills add vitalets/playwright-presenter
-```
-
-We recommend installing globally, so it’s available in any project.
-
-The skill requires [Playwright CLI](https://playwright.dev/agent-cli/introduction) **1.59+**.
-If it's missing, the agent will suggest installing it on the first run.
-
-### 2. Ask your agent to make a video
-
-Mention the `playwright-presenter` skill and describe what to present:
+Mention `playwright-presenter` in the prompt and describe what to present:
 
 ```text
 Use playwright-presenter to <what to present>
@@ -122,13 +100,13 @@ Or invoke the skill explicitly using your agent's syntax:
 - **Claude Code**: `/playwright-presenter ...`
 - **Codex**: `$playwright-presenter ...`
 
-### 3. Improve the video (if needed)
-
-The skill tries to produce good videos in one shot. If something is wrong, ask for changes in a follow-up message:
+The skill tries to produce good videos in one shot.
+If something is wrong, ask for changes in a follow-up message:
 
 ```text
 Record one more time: 
-- highlight the total price before checkout, caption "The total price"
+- highlight the total price before checkout
+- change the caption to "The total price"
 ```
 
 ```text
