@@ -21,7 +21,7 @@ Agent skill and Playwright library for polished demo videos of web apps. [Instal
 
 ## How to install the skill
 
-Just ask your agent:
+Ask your agent:
 
 ```text
 Install or update the playwright-presenter skill:
