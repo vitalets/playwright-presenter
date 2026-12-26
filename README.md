@@ -15,7 +15,7 @@ Agent skill and Playwright library for polished demo videos of web apps. [Instal
 
 **Check the generated video:**
 
-https://github.com/user-attachments/assets/cfea7c6f-f9d3-4eda-a91f-980ad171d616
+![Pizza order demo](docs/videos/pizza-order.webp)
 
 [See more video examples](GALLERY.md).
 
