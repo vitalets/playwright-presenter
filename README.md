@@ -13,7 +13,7 @@ Agent skill and Playwright library for polished demo videos of web apps. [Instal
 /playwright-presenter make a video of a pizza ordering flow in my app
 ```
 
-**Check the generated video:**
+**Generated video:**
 
 ![Pizza order demo](docs/videos/pizza-order.webp)
 
